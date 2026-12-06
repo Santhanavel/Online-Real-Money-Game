@@ -20,6 +20,7 @@ apps/*/.next/
 .env.test.local
 .env.production.local
 *.env
+!**/.env.example
 
 # Logs and debug
 logs/
@@ -46,10 +47,12 @@ lerna-debug.log*
 Thumbs.db
 
 # Mobile (React Native / Android / iOS)
-apps/mobile/android/app/build/
-apps/mobile/android/.gradle/
-apps/mobile/ios/build/
-apps/mobile/ios/Pods/
+**/android/app/build/
+**/android/.gradle/
+**/android/.cxx/
+**/android/local.properties
+**/ios/build/
+**/ios/Pods/
 *.apk
 *.aab
 

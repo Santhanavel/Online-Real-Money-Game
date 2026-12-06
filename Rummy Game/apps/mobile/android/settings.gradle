@@ -1,6 +1,14 @@
-pluginManagement { includeBuild("../../../node_modules/@react-native/gradle-plugin") }
+pluginManagement {
+    def rnGradlePlugin = new File(settingsDir, "../node_modules/@react-native/gradle-plugin").exists()
+        ? "../node_modules/@react-native/gradle-plugin"
+        : "../../../node_modules/@react-native/gradle-plugin"
+    includeBuild(rnGradlePlugin)
+}
 plugins { id("com.facebook.react.settings") }
 extensions.configure(com.facebook.react.ReactSettingsExtension){ ex -> ex.autolinkLibrariesFromCommand() }
-rootProject.name = 'CardCulture'
+rootProject.name = 'RoyalDeckRummy'
 include ':app'
-includeBuild('../../../node_modules/@react-native/gradle-plugin')
+def rnGradlePluginBuild = new File(settingsDir, "../node_modules/@react-native/gradle-plugin").exists()
+    ? "../node_modules/@react-native/gradle-plugin"
+    : "../../../node_modules/@react-native/gradle-plugin"
+includeBuild(rnGradlePluginBuild)

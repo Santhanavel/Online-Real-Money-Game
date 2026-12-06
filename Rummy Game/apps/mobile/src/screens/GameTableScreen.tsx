@@ -1,0 +1,2613 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Alert,
+  Animated,
+  Easing,
+  Image,
+  ImageBackground,
+  LayoutAnimation,
+  Modal,
+  PanResponder,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  UIManager,
+  View,
+} from 'react-native';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { DealHistoryModal } from '../components/DealHistoryModal';
+import { MiniTableBubble } from '../components/MiniTableBubble';
+import { PlayingCard } from '../components/PlayingCard';
+import { ReaIcon } from '../components/ReaIcon';
+import { TurnTimerRing } from '../components/TurnTimerRing';
+import {
+  calculateHandPoints,
+  type DealPlayerRow,
+  evaluateHandMelds,
+  getContiguousGroups,
+  getNextActiveTurn,
+  getPoolConfig,
+  hasValidDeclarationStructure,
+  isWildCard,
+  performBotTurn,
+  type RummyCard,
+  sortHandBySuit,
+  startNewDeal,
+} from '../engine/localBotRummy';
+import { getTableSeatLayout } from '../engine/playerSeatLayout';
+import {
+  createTurnTimerPatch,
+  getRemainingSecondsFromExpiry,
+} from '../engine/tableTimerManager';
+import {
+  CardShiftState,
+  flattenGroupsToHand,
+  getCardsShiftValue,
+  getHandDeckWidth,
+  getIsGroupOfOneCardConditionSatisfiedAndNewCardsObj,
+  getMyCardsObjWithSingleCardsAtEnd,
+  getNewMyCardObjOnDragEnd,
+  HAND_CARD_H,
+  HAND_CARD_VISIBLE_W,
+  HAND_CARD_W,
+  HAND_GROUP_GAP,
+  HAND_MELD_W,
+  type HandCardLayout,
+  hasCardGroupingDiverged,
+  isPanCardInTableDeckRange,
+  isPanInCardBoundaries,
+} from '../engine/reaCardEngine';
+import type { MainStackParamList } from '../navigation/types';
+import {
+  mapServerStateToLocalMatchState,
+  onlineMultiplayerClient,
+  toSharedCard,
+} from '../services/onlineMultiplayerClient';
+import { soundManager } from '../services/soundManager';
+import { isTableEnded, useAppStore } from '../store/useAppStore';
+import { CARD_THEMES, COLORS, FONTS, type CardThemeId } from '../theme/tokens';
+
+if (
+  Platform.OS === 'android' &&
+  UIManager.setLayoutAnimationEnabledExperimental
+) {
+  UIManager.setLayoutAnimationEnabledExperimental(true);
+}
+
+const GAMETABLE_IMG = require('../assets/ui/gametable.png');
+const BOT_AVATAR_IMG = require('../assets/ui/avatar_bot.png');
+const PLAYER_AVATAR_IMG = require('../assets/ui/avatar_player.png');
+const CARD_GLOW_IMG = require('../assets/ui/cardborder.png');
+const DISCARDED_BTN_IMG = require('../assets/ui/discarded_card_button.png');
+const GAME_HISTORY_IMG = require('../assets/ui/gamehistory.png');
+const SHOW_ICON_IMG = require('../assets/ui/showicon.png');
+const DISCARD_ICON_IMG = require('../assets/ui/discardicon.png');
+const GROUP_ICON_IMG = require('../assets/ui/groupicon.png');
+
+type Props = NativeStackScreenProps<MainStackParamList, 'GameTable'>;
+
+interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+const HAND_ANIM_MS = 200;
+
+interface DraggableHandCardProps {
+  card: RummyCard;
+  baseX: number;
+  isWild: boolean;
+  selected: boolean;
+  isDragging: boolean;
+  shiftX: number;
+  zIndex: number;
+  themeId: CardThemeId;
+  onTap: () => void;
+  onDragStart: (cardId: string, baseX: number, baseZ: number) => void;
+  onDragMove: (
+    cardId: string,
+    dx: number,
+    dy: number,
+    moveX: number,
+    moveY: number,
+  ) => void;
+  onDragEnd: (
+    cardId: string,
+    moveX: number,
+    moveY: number,
+    dx: number,
+    dy: number,
+  ) => boolean;
+}
+
+function DraggableHandCard({
+  card,
+  baseX,
+  isWild,
+  selected,
+  isDragging,
+  shiftX,
+  zIndex,
+  themeId,
+  onTap,
+  onDragStart,
+  onDragMove,
+  onDragEnd,
+}: DraggableHandCardProps) {
+  const pan = useRef(new Animated.ValueXY()).current;
+  const animX = useRef(new Animated.Value(baseX)).current;
+  const scale = useRef(new Animated.Value(1)).current;
+  const baseXRef = useRef(baseX);
+  const baseZRef = useRef(zIndex);
+  baseXRef.current = baseX;
+  baseZRef.current = zIndex;
+
+  useEffect(() => {
+    if (!isDragging) {
+      Animated.timing(animX, {
+        toValue: baseX + shiftX,
+        duration: HAND_ANIM_MS,
+        useNativeDriver: false,
+      }).start();
+    }
+  }, [animX, baseX, isDragging, shiftX]);
+
+  const callbacksRef = useRef({ onDragStart, onDragMove, onDragEnd });
+  callbacksRef.current = { onDragStart, onDragMove, onDragEnd };
+
+  const panResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => false,
+        onMoveShouldSetPanResponder: (_, g) =>
+          Math.abs(g.dx) > 5 || Math.abs(g.dy) > 5,
+        onPanResponderGrant: () => {
+          pan.setValue({ x: 0, y: 0 });
+          animX.setValue(baseXRef.current);
+          scale.setValue(1.06);
+          callbacksRef.current.onDragStart(card.id, baseXRef.current, baseZRef.current);
+        },
+        onPanResponderMove: (_, g) => {
+          pan.setValue({ x: g.dx, y: g.dy });
+          callbacksRef.current.onDragMove(card.id, g.dx, g.dy, g.moveX, g.moveY);
+        },
+        onPanResponderRelease: (_, g) => {
+          scale.setValue(1);
+          const releaseX = baseXRef.current + g.dx;
+          const handledImmediately = callbacksRef.current.onDragEnd(
+            card.id,
+            g.moveX,
+            g.moveY,
+            g.dx,
+            g.dy,
+          );
+          if (handledImmediately) {
+            animX.setValue(releaseX);
+            pan.setValue({ x: 0, y: 0 });
+          } else {
+            Animated.spring(pan, {
+              toValue: { x: 0, y: 0 },
+              useNativeDriver: false,
+            }).start();
+          }
+        },
+        onPanResponderTerminate: () => {
+          scale.setValue(1);
+          callbacksRef.current.onDragEnd(card.id, 0, 0, 0, 0);
+          Animated.spring(pan, {
+            toValue: { x: 0, y: 0 },
+            useNativeDriver: false,
+          }).start();
+        },
+      }),
+    [animX, card.id, pan, scale],
+  );
+
+  return (
+    <Animated.View
+      {...panResponder.panHandlers}
+      style={[
+        styles.absHandCard,
+        { zIndex },
+        isDragging && zIndex >= 999 && styles.draggingCard,
+        {
+          transform: [
+            { translateX: isDragging ? Animated.add(animX, pan.x) : animX },
+            { translateY: isDragging ? pan.y : 0 },
+            { scale },
+          ],
+        },
+      ]}>
+      <PlayingCard
+        suit={card.suit}
+        rank={card.rank}
+        isWildJoker={isWild}
+        selected={selected}
+        themeId={themeId}
+        width={HAND_CARD_W}
+        height={HAND_CARD_H}
+        onPress={onTap}
+      />
+    </Animated.View>
+  );
+}
+
+export function GameTableScreen({ navigation, route }: Props) {
+  const {
+    tableId: routeTableId,
+    mode: routeMode,
+    maxPlayers: routeMaxPlayers = 2,
+    entryFeePaise: routeFee,
+  } = route.params;
+  const cardTheme = useAppStore(s => s.cardTheme);
+  const setCardTheme = useAppStore(s => s.setCardTheme);
+  const soundEnabled = useAppStore(s => s.soundEnabled);
+  const setSoundEnabled = useAppStore(s => s.setSoundEnabled);
+  const vibrationEnabled = useAppStore(s => s.vibrationEnabled);
+  const setVibrationEnabled = useAppStore(s => s.setVibrationEnabled);
+  const dropAfterMoves = useAppStore(s => s.dropAfterMoves);
+  const setDropAfterMoves = useAppStore(s => s.setDropAfterMoves);
+  const wallet = useAppStore(s => s.wallet);
+
+  const tables = useAppStore(s => s.tables);
+  const activeTableId = useAppStore(s => s.activeTableId);
+  const addOrSelectTable = useAppStore(s => s.addOrSelectTable);
+  const updateTable = useAppStore(s => s.updateTable);
+  const removeTable = useAppStore(s => s.removeTable);
+  const setActiveTableId = useAppStore(s => s.setActiveTableId);
+  const reconcileTableTimer = useAppStore(s => s.reconcileTableTimer);
+  const token = useAppStore(s => s.token);
+  const userId = useAppStore(s => s.userId);
+  const syncOnlineTableState = useAppStore(s => s.syncOnlineTableState);
+
+  const currentTableId =
+    activeTableId && tables[activeTableId] ? activeTableId : routeTableId;
+  const localMatch = tables[currentTableId] ?? null;
+  const onlineMeta = useAppStore(s => s.onlineMeta[currentTableId]);
+  const isOnlineTable = Boolean(onlineMeta);
+
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [dragZIndex, setDragZIndex] = useState<number>(2);
+  const [shiftMap, setShiftMap] = useState<Record<string, number>>({});
+  const [handAreaWidth, setHandAreaWidth] = useState(640);
+  const [showOpenHistory, setShowOpenHistory] = useState(false);
+  const [showDealHistory, setShowDealHistory] = useState(false);
+  const [showDeclareConfirm, setShowDeclareConfirm] = useState(false);
+  const [showDropConfirm, setShowDropConfirm] = useState(false);
+  const [showQuickSettings, setShowQuickSettings] = useState(false);
+  const [showDeclareChecks, setShowDeclareChecks] = useState(false);
+  const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
+  const [isHoveringShow, setIsHoveringShow] = useState(false);
+  const [turnSeconds, setTurnSeconds] = useState(24);
+  const [isExtraTime, setIsExtraTime] = useState(false);
+  const isExtraTimeRef = useRef(false);
+  const [botDeclareSeconds, setBotDeclareSeconds] = useState(20);
+  const missedMovesRef = useRef(0);
+  const autoDropRef = useRef<(forceMiddle?: boolean) => void>(() => {});
+  const autoSkipTurnRef = useRef<() => void>(() => {});
+  const isSubmittingRef = useRef(false);
+
+  const closeAllModals = useCallback(() => {
+    setShowOpenHistory(false);
+    setShowDealHistory(false);
+    setShowDeclareConfirm(false);
+    setShowDropConfirm(false);
+    setShowQuickSettings(false);
+    setShowDeclareChecks(false);
+    setShowLeaveConfirm(false);
+  }, []);
+
+  const dragOriginXRef = useRef<number>(0);
+  const dragZIndexRef = useRef<number>(2);
+  const cardShiftStateRef = useRef<CardShiftState>(new CardShiftState());
+  const showBoxRef = useRef<React.ComponentRef<typeof View>>(null);
+  const showRectRef = useRef<Rect | null>(null);
+  const openDeckRef = useRef<React.ComponentRef<typeof View>>(null);
+  const openRectRef = useRef<Rect | null>(null);
+  const closedDeckRef = useRef<React.ComponentRef<typeof View>>(null);
+  const closedRectRef = useRef<Rect | null>(null);
+  const handAreaRef = useRef<React.ComponentRef<typeof View>>(null);
+  const handAreaRectRef = useRef<Rect | null>(null);
+  const rootRef = useRef<React.ComponentRef<typeof View>>(null);
+  const rootRectRef = useRef<Rect | null>(null);
+  const botSeatRef = useRef<React.ComponentRef<typeof View>>(null);
+  const botRectRef = useRef<Rect | null>(null);
+  const botSeatRefs = useRef<Record<string, React.ComponentRef<typeof View> | null>>({});
+  const botRectsRef = useRef<Record<string, Rect>>({});
+  const [flyingDiscard, setFlyingDiscard] = useState<RummyCard | null>(null);
+  const flyPos = useRef(new Animated.ValueXY()).current;
+  const flyScale = useRef(new Animated.Value(1)).current;
+
+  const activeMode = localMatch?.mode ?? routeMode;
+  const activeFeePaise = localMatch?.entryFeePaise ?? routeFee;
+  const poolCfg = useMemo(() => getPoolConfig(activeMode), [activeMode]);
+
+  const matchTurn = localMatch?.turn;
+  const matchDeal = localMatch?.dealNumber;
+  const matchPhase = localMatch?.phase;
+  const lastDealtKeyRef = useRef<string | null>(null);
+  const prevTurnRef = useRef<string | undefined>(undefined);
+  const dealAnim = useRef(new Animated.Value(1)).current;
+  const [isDealing, setIsDealing] = useState(false);
+
+  useEffect(() => {
+    if (!isOnlineTable || !token || !userId) return undefined;
+    onlineMultiplayerClient.connect(token);
+    onlineMultiplayerClient.subscribe(currentTableId);
+    const unsub = onlineMultiplayerClient.onMessage(msg => {
+      if (msg.type === 'room:state' && msg.tableId === currentTableId && msg.payload) {
+        const prev = useAppStore.getState().tables[currentTableId];
+        const mapped = mapServerStateToLocalMatchState(msg.payload, userId, prev);
+        syncOnlineTableState(currentTableId, mapped, {
+          serverVersion: msg.payload.version,
+          serverPhase: msg.payload.phase,
+          inviteCode: msg.payload.config?.inviteCode,
+          winnerId: msg.payload.winnerId,
+        });
+      } else if (msg.type === 'game:action_ack' && msg.tableId === currentTableId && !msg.ok) {
+        Alert.alert('Action Rejected', msg.error?.message ?? 'Invalid move');
+      }
+    });
+    return unsub;
+  }, [currentTableId, isOnlineTable, syncOnlineTableState, token, userId]);
+
+  useEffect(() => {
+    if (!isOnlineTable || !onlineMeta) return;
+    if (onlineMeta.serverPhase === 'scoreboard' || onlineMeta.serverPhase === 'completed') {
+      navigation.replace('Scoreboard', {
+        tableId: currentTableId,
+        dealNumber: localMatch?.dealNumber ?? 1,
+      });
+    }
+  }, [currentTableId, isOnlineTable, localMatch?.dealNumber, navigation, onlineMeta]);
+
+  useEffect(() => {
+    if (!localMatch && !isOnlineTable) {
+      addOrSelectTable(
+        currentTableId,
+        startNewDeal(routeMode, routeFee, 1, 0, 0, [], undefined, routeMaxPlayers),
+      );
+    }
+  }, [addOrSelectTable, currentTableId, isOnlineTable, localMatch, routeFee, routeMaxPlayers, routeMode]);
+
+  useEffect(() => {
+    if (!matchPhase || matchPhase === 'ended') return undefined;
+    const dealKey = `${currentTableId}:${matchDeal ?? 1}`;
+    if (lastDealtKeyRef.current === dealKey) return undefined;
+    lastDealtKeyRef.current = dealKey;
+    prevTurnRef.current = matchTurn;
+    setIsDealing(true);
+    dealAnim.setValue(0);
+    let anim: Animated.CompositeAnimation | null = null;
+    const rafId = requestAnimationFrame(() => {
+      soundManager.play('deal', 0.85);
+      anim = Animated.timing(dealAnim, {
+        toValue: 1,
+        duration: 550,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      });
+      anim.start(({ finished }) => {
+        setIsDealing(false);
+        if (finished && matchTurn === 'player') {
+          soundManager.play('player_turn', 0.75);
+        }
+      });
+    });
+    return () => {
+      cancelAnimationFrame(rafId);
+      anim?.stop();
+      setIsDealing(false);
+      soundManager.stop('deal');
+    };
+  }, [currentTableId, dealAnim, matchDeal, matchPhase, matchTurn]);
+
+  useEffect(() => {
+    if (
+      prevTurnRef.current &&
+      prevTurnRef.current !== 'player' &&
+      matchTurn === 'player' &&
+      matchPhase === 'draw' &&
+      !isDealing
+    ) {
+      soundManager.play('player_turn', 0.75);
+    }
+    prevTurnRef.current = matchTurn;
+  }, [isDealing, matchPhase, matchTurn]);
+
+  useEffect(() => {
+    isSubmittingRef.current = false;
+  }, [currentTableId, matchDeal, matchPhase]);
+  const wildRank = localMatch?.wildRank ?? '7';
+
+  const botTurnLockRef = useRef<string | null>(null);
+
+  // Reconcile elapsed background time when mounting or switching to this table
+  useEffect(() => {
+    reconcileTableTimer(currentTableId, Date.now());
+  }, [currentTableId, reconcileTableTimer]);
+
+  // Timestamp-driven 1s display ticker (never resets timer on table switch)
+  useEffect(() => {
+    const syncDisplay = () => {
+      const m = useAppStore.getState().tables[currentTableId];
+      if (!m || m.phase === 'ended' || m.phase === 'bot_declared') return;
+      const now = Date.now();
+      if (m.turnExpiryAt && now >= m.turnExpiryAt) {
+        reconcileTableTimer(currentTableId, now);
+        return;
+      }
+      const secs = getRemainingSecondsFromExpiry(m.turnExpiryAt, now, 25);
+      setTurnSeconds(secs);
+      const extra = Boolean(m.isExtraTime);
+      isExtraTimeRef.current = extra;
+      setIsExtraTime(extra);
+      if (secs > 0 && secs <= 5 && m.turn === 'player') {
+        soundManager.play('timer_tick', 0.45);
+      }
+    };
+
+    syncDisplay();
+    const interval = setInterval(syncDisplay, 1000);
+    return () => clearInterval(interval);
+  }, [currentTableId, reconcileTableTimer]);
+
+  useEffect(() => {
+    if (!localMatch || localMatch.phase !== 'draw' || localMatch.turn === 'player') {
+      return undefined;
+    }
+    const activeTurnId = localMatch.turn;
+    const lockKey = `${currentTableId}:${localMatch.dealNumber}:${localMatch.turnId ?? 1}`;
+    if (botTurnLockRef.current === lockKey) {
+      return undefined;
+    }
+    botTurnLockRef.current = lockKey;
+    soundManager.play('other_player_turn_sound', 0.65);
+    const remainingMs = localMatch.turnExpiryAt
+      ? Math.max(800, localMatch.turnExpiryAt - Date.now())
+      : 5000 + Math.floor(Math.random() * 5001);
+    let flyAnim: Animated.CompositeAnimation | null = null;
+    const timer = setTimeout(() => {
+      const latest = useAppStore.getState().tables[currentTableId];
+      if (
+        !latest ||
+        latest.phase !== 'draw' ||
+        latest.turn !== activeTurnId ||
+        `${currentTableId}:${latest.dealNumber}:${latest.turnId ?? 1}` !== lockKey
+      ) {
+        return;
+      }
+      const { nextState: botRes, discarded, botDeclared } = performBotTurn(latest);
+      const nextTurnId = (latest.turnId ?? 1) + 1;
+      const nextState = botDeclared
+        ? { ...botRes, turnId: nextTurnId }
+        : {
+            ...botRes,
+            ...createTurnTimerPatch(botRes.turn, nextTurnId, Date.now()),
+          };
+      const bRect = botRectsRef.current[activeTurnId] ?? botRectRef.current;
+      const oRect = openRectRef.current;
+      const rRect = rootRectRef.current;
+      const rx = rRect?.x ?? 0;
+      const ry = rRect?.y ?? 0;
+
+      if (botDeclared) {
+        soundManager.play('declare', 0.85);
+        updateTable(currentTableId, nextState);
+        return;
+      }
+
+      if (bRect && oRect) {
+        const endOffsetX = (HAND_CARD_W - oRect.w) / 2;
+        const endOffsetY = (HAND_CARD_H - oRect.h) / 2;
+        soundManager.play('discard_card', 0.75);
+        setFlyingDiscard(discarded);
+        flyPos.setValue({
+          x: bRect.x - rx + Math.max(0, (bRect.w - HAND_CARD_W) / 2),
+          y: bRect.y - ry + 6,
+        });
+        flyScale.setValue(0.6);
+        flyAnim = Animated.parallel([
+          Animated.timing(flyPos, {
+            toValue: {
+              x: oRect.x - rx - endOffsetX,
+              y: oRect.y - ry - endOffsetY,
+            },
+            duration: 240,
+            useNativeDriver: true,
+          }),
+          Animated.timing(flyScale, {
+            toValue: oRect.w / HAND_CARD_W,
+            duration: 240,
+            useNativeDriver: true,
+          }),
+        ]);
+        flyAnim.start(() => {
+          setFlyingDiscard(null);
+          updateTable(currentTableId, nextState);
+        });
+      } else {
+        soundManager.play('discard_card', 0.75);
+        updateTable(currentTableId, nextState);
+      }
+    }, remainingMs);
+    return () => {
+      clearTimeout(timer);
+      flyAnim?.stop();
+    };
+  }, [currentTableId, flyPos, flyScale, localMatch, updateTable]);
+
+  const hand = useMemo(() => localMatch?.playerHand ?? [], [localMatch?.playerHand]);
+  const openDeck = useMemo(() => localMatch?.openDeck ?? [], [localMatch?.openDeck]);
+  const isPlayerTurn = localMatch?.turn === 'player';
+  const canDraw = isPlayerTurn && localMatch?.phase === 'draw';
+  const isPostDraw = isPlayerTurn && localMatch?.phase === 'discard';
+  const isBotDeclared = localMatch?.phase === 'bot_declared';
+
+  const groupedHand = useMemo(() => getContiguousGroups(hand), [hand]);
+
+  const finalizeBotDeclaration = useCallback(() => {
+    if (!localMatch) return;
+    const cappedPts = evaluateHandMelds(hand, wildRank).points;
+    const nextPlayerGame = localMatch.playerGameScore + cappedPts;
+    const winnerId = localMatch.declaringBotId ?? 'bot';
+    const opponents = localMatch.opponents ?? [
+      {
+        id: 'bot',
+        name: 'RummyBot',
+        hand: localMatch.botHand,
+        gameScore: localMatch.botGameScore,
+        dropped: false,
+        eliminated: false,
+      },
+    ];
+    const nextOpponents = opponents.map(opp => {
+      if (opp.id === winnerId || opp.eliminated) return opp;
+      const oppPts = calculateHandPoints(opp.hand, wildRank);
+      const nextScore = opp.gameScore + oppPts;
+      return { ...opp, gameScore: nextScore, eliminated: nextScore >= poolCfg.limit };
+    });
+    const winnerBot = nextOpponents.find(o => o.id === winnerId) ?? nextOpponents[0];
+    const sortedBot = sortHandBySuit(winnerBot.hand, wildRank);
+    const playerRows: DealPlayerRow[] = [
+      {
+        id: 'player',
+        name: 'You',
+        isSelf: true,
+        isWinner: false,
+        isDropped: false,
+        cards: hand,
+        dealScore: cappedPts,
+        gameScore: nextPlayerGame,
+      },
+      ...nextOpponents.map(opp => ({
+        id: opp.id,
+        name: opp.name,
+        isSelf: false,
+        isWinner: opp.id === winnerId,
+        isDropped: opp.dropped,
+        cards: sortHandBySuit(opp.hand, wildRank),
+        dealScore: opp.id === winnerId ? 0 : Math.max(0, opp.gameScore - (opponents.find(o => o.id === opp.id)?.gameScore ?? opp.gameScore)),
+        gameScore: opp.gameScore,
+      })),
+    ];
+    const result = {
+      dealNumber: localMatch.dealNumber,
+      winner: 'bot' as const,
+      winnerName: winnerBot.name,
+      reason: 'bot_declare' as const,
+      playerDealScore: cappedPts,
+      botDealScore: 0,
+      playerGameScore: nextPlayerGame,
+      botGameScore: nextOpponents[0]?.gameScore ?? localMatch.botGameScore,
+      playerCards: hand,
+      botCards: sortedBot,
+      playerRows,
+    };
+    updateTable(currentTableId, {
+      ...localMatch,
+      phase: 'ended',
+      opponents: nextOpponents,
+      botGameScore: nextOpponents[0]?.gameScore ?? localMatch.botGameScore,
+      playerGameScore: nextPlayerGame,
+      lastDealResult: result,
+      dealHistory: [...localMatch.dealHistory, result],
+    });
+    navigation.navigate('Scoreboard', {
+      tableId: currentTableId,
+      dealNumber: localMatch.dealNumber,
+    });
+  }, [currentTableId, hand, localMatch, navigation, poolCfg.limit, updateTable, wildRank]);
+
+  useEffect(() => {
+    if (!isBotDeclared) return;
+    setBotDeclareSeconds(20);
+    const interval = setInterval(() => {
+      setBotDeclareSeconds(prev => {
+        if (prev <= 1) {
+          clearInterval(interval);
+          finalizeBotDeclaration();
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [isBotDeclared, finalizeBotDeclaration]);
+
+  const toggleSelect = (id: string) => {
+    soundManager.playWithHaptic('hand_action', 12);
+    setSelectedIds(prev =>
+      prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id],
+    );
+  };
+
+  const discardCardById = useCallback(
+    (cardId: string, silent = false) => {
+      if (!localMatch || !isPostDraw) return;
+      if (isOnlineTable && onlineMeta) {
+        if (!silent) {
+          soundManager.playWithHaptic('discard_card', 20);
+        }
+        try {
+          onlineMultiplayerClient.sendAction(currentTableId, onlineMeta.serverVersion, {
+            type: 'discard',
+            cardId,
+          });
+          setSelectedIds([]);
+        } catch (err) {
+          Alert.alert('Connection Error', err instanceof Error ? err.message : 'Retry');
+        }
+        return;
+      }
+      const card = hand.find(c => c.id === cardId);
+      if (!card) return;
+      if (!silent) {
+        soundManager.playWithHaptic('discard_card', 20);
+      }
+      const nextTurn = getNextActiveTurn('player', localMatch.opponents);
+      const nextTurnId = (localMatch.turnId ?? 1) + 1;
+      const nextBotName =
+        localMatch.opponents?.find(o => o.id === nextTurn)?.name ?? 'RummyBot';
+      updateTable(currentTableId, {
+        ...localMatch,
+        playerHand: hand.filter(c => c.id !== cardId),
+        openDeck: [...openDeck, card],
+        turn: nextTurn,
+        phase: 'draw',
+        drawnCardId: null,
+        ...createTurnTimerPatch(nextTurn, nextTurnId, Date.now()),
+        lastActionText: `You discarded ${card.rank}. ${nextBotName}'s turn...`,
+      });
+      setSelectedIds([]);
+    },
+    [currentTableId, hand, isPostDraw, localMatch, openDeck, updateTable],
+  );
+
+  const evaluatedMelds = useMemo(
+    () => evaluateHandMelds(hand, wildRank),
+    [hand, wildRank],
+  );
+
+  const handLayouts = useMemo(() => {
+    const totalW = getHandDeckWidth(groupedHand);
+    let curX = Math.max(4, Math.floor((handAreaWidth - totalW) / 2));
+    let curZ = 2;
+    const list: HandCardLayout[] = [];
+    const byId: Record<string, HandCardLayout> = {};
+    const melds: { key: string; left: number; label: string; valid: boolean }[] = [];
+    groupedHand.forEach((grp, gIdx) => {
+      const grpStartX = curX;
+      const grpWidth = (grp.length - 1) * HAND_CARD_VISIBLE_W + HAND_CARD_W;
+      const cls = evaluatedMelds.melds[gIdx] ?? {
+        label: 'Invalid',
+        valid: false,
+        tone: 'invalid' as const,
+        points: 0,
+      };
+      melds.push({
+        key: `${gIdx}_${grp[0]?.id ?? gIdx}`,
+        left: grpStartX + grpWidth / 2 - HAND_MELD_W / 2,
+        label: cls.label,
+        valid: cls.valid,
+      });
+      grp.forEach((c, cIdx) => {
+        const entry: HandCardLayout = {
+          id: c.id,
+          card: c,
+          x: curX,
+          zIndex: curZ,
+          groupIdx: gIdx,
+          isVeryFirstCard: gIdx === 0 && cIdx === 0,
+          isFirstCard: cIdx === 0,
+          isLastCard: cIdx === grp.length - 1,
+          isVeryLastCard: gIdx === groupedHand.length - 1 && cIdx === grp.length - 1,
+        };
+        list.push(entry);
+        byId[c.id] = entry;
+        curX += HAND_CARD_VISIBLE_W;
+        curZ += 2;
+      });
+      curX += HAND_CARD_W - HAND_CARD_VISIBLE_W + HAND_GROUP_GAP;
+    });
+    return { list, byId, melds };
+  }, [evaluatedMelds.melds, groupedHand, handAreaWidth]);
+
+  const handleDragStart = useCallback((cardId: string, baseX: number, baseZ: number) => {
+    dragOriginXRef.current = baseX;
+    dragZIndexRef.current = baseZ;
+    cardShiftStateRef.current.resetShift();
+    cardShiftStateRef.current.setIsPanInProgress(true);
+    setShiftMap({});
+    setDraggingId(cardId);
+    setDragZIndex(baseZ);
+    setSelectedIds([]);
+  }, []);
+
+  const handleDragMove = useCallback(
+    (cardId: string, dx: number, dy: number, moveX: number, moveY: number) => {
+      if (dy < -65) {
+        dragZIndexRef.current = 999;
+        setDragZIndex(999);
+        const overShow = isPanCardInTableDeckRange(
+          moveX - HAND_CARD_W / 2,
+          moveY - HAND_CARD_H / 2,
+          showRectRef.current,
+          0.2,
+        );
+        setIsHoveringShow(prev => (prev === overShow ? prev : overShow));
+        return;
+      }
+      setIsHoveringShow(prev => (prev ? false : prev));
+      const origX = dragOriginXRef.current;
+      const dragX = origX + dx;
+      let nextZ: number | null = null;
+      for (const other of handLayouts.list) {
+        if (other.id === cardId) continue;
+        const shift = cardShiftStateRef.current.getShift(other.id);
+        const [relPos, inBounds] = isPanInCardBoundaries(dragX, other, shift, false);
+        if (inBounds) {
+          nextZ = relPos === 'left' ? other.zIndex - 1 : other.zIndex + 1;
+          break;
+        }
+      }
+      if (nextZ !== null) {
+        dragZIndexRef.current = nextZ;
+        setDragZIndex(prev => (prev === nextZ ? prev : nextZ!));
+        let changed = false;
+        for (const other of handLayouts.list) {
+          if (other.id === cardId) continue;
+          const curShift = cardShiftStateRef.current.getShift(other.id);
+          const [shouldShift, nextShift] = getCardsShiftValue(other.x, curShift, origX, dx);
+          if (shouldShift && nextShift !== curShift) {
+            cardShiftStateRef.current.setShift(other.id, nextShift);
+            changed = true;
+          }
+        }
+        if (changed) {
+          setShiftMap(cardShiftStateRef.current.getAll());
+        }
+      }
+    },
+    [handLayouts.list],
+  );
+
+  const handleDragEnd = useCallback(
+    (
+      cardId: string,
+      moveX: number,
+      moveY: number,
+      dx: number,
+      dy: number,
+    ): boolean => {
+      cardShiftStateRef.current.setIsPanInProgress(false);
+      setShiftMap({});
+      setDraggingId(null);
+      setIsHoveringShow(false);
+
+      if (!localMatch) {
+        cardShiftStateRef.current.resetShift();
+        return false;
+      }
+
+      // 1. Check upward drop onto SHOW HERE or Open Deck via REA isPanCardInTableDeckRange
+      if (dy < -65) {
+        const droppedOnShow = isPanCardInTableDeckRange(
+          moveX - HAND_CARD_W / 2,
+          moveY - HAND_CARD_H / 2,
+          showRectRef.current,
+          0.2,
+        );
+
+        if (droppedOnShow) {
+          cardShiftStateRef.current.resetShift();
+          setSelectedIds([cardId]);
+          soundManager.play('dialog');
+          setShowDeclareConfirm(true);
+          return true;
+        }
+        if (isPostDraw) {
+          cardShiftStateRef.current.resetShift();
+          const cardObj = hand.find(c => c.id === cardId);
+          const oRect = openRectRef.current;
+          if (cardObj && oRect) {
+            const rx = rootRectRef.current?.x ?? 0;
+            const ry = rootRectRef.current?.y ?? 0;
+            const endOffsetX = (HAND_CARD_W - oRect.w) / 2;
+            const endOffsetY = (HAND_CARD_H - oRect.h) / 2;
+            soundManager.playWithHaptic('discard_card', 20);
+            setFlyingDiscard(cardObj);
+            flyPos.setValue({
+              x: moveX - rx - HAND_CARD_W / 2,
+              y: moveY - ry - HAND_CARD_H / 2,
+            });
+            flyScale.setValue(1);
+            Animated.parallel([
+              Animated.timing(flyPos, {
+                toValue: {
+                  x: oRect.x - rx - endOffsetX,
+                  y: oRect.y - ry - endOffsetY,
+                },
+                duration: 240,
+                useNativeDriver: true,
+              }),
+              Animated.timing(flyScale, {
+                toValue: oRect.w / HAND_CARD_W,
+                duration: 240,
+                useNativeDriver: true,
+              }),
+            ]).start(() => {
+              setFlyingDiscard(null);
+              discardCardById(cardId, true);
+            });
+          } else {
+            discardCardById(cardId);
+          }
+          return true;
+        }
+        cardShiftStateRef.current.resetShift();
+        return false;
+      }
+
+      const draggedLayout = handLayouts.byId[cardId];
+      if (!draggedLayout || Math.abs(dx) < 8) {
+        cardShiftStateRef.current.resetShift();
+        return false;
+      }
+
+      // 2. Exact REA module_1039.js getIsGroupOfOneCardConditionSatisfiedAndNewCardsObj
+      const [singleGroupOk, singleGroupResult] =
+        getIsGroupOfOneCardConditionSatisfiedAndNewCardsObj(
+          handLayouts.byId,
+          dx,
+          dy,
+          groupedHand,
+          cardId,
+          cardShiftStateRef.current,
+        );
+      if (singleGroupOk && singleGroupResult) {
+        cardShiftStateRef.current.resetShift();
+        const nextCards = flattenGroupsToHand(singleGroupResult);
+        soundManager.playWithHaptic('hand_action', 15);
+        updateTable(currentTableId, { ...localMatch, playerHand: nextCards });
+        return true;
+      }
+
+      // 3. Exact REA module_1039.js getNewMyCardObjOnDragEnd
+      const nextGroups = getNewMyCardObjOnDragEnd(
+        draggedLayout,
+        dx,
+        groupedHand,
+        handLayouts.byId,
+        cardShiftStateRef.current,
+      );
+      cardShiftStateRef.current.resetShift();
+      const nextCards = flattenGroupsToHand(nextGroups);
+      if (!hasCardGroupingDiverged(hand, nextCards)) return false;
+
+      soundManager.playWithHaptic('hand_action', 12);
+      updateTable(currentTableId, { ...localMatch, playerHand: nextCards });
+      return true;
+    },
+    [
+      currentTableId,
+      discardCardById,
+      flyPos,
+      flyScale,
+      groupedHand,
+      hand,
+      handLayouts.byId,
+      isPostDraw,
+      localMatch,
+      updateTable,
+    ],
+  );
+
+  const handleGroup = () => {
+    if (!localMatch || selectedIds.length < 2) return;
+    soundManager.playWithHaptic('hand_action', 18);
+    const nextGroup = Math.max(...hand.map(c => c.groupIndex), 0) + 1;
+    const selected = hand
+      .filter(c => selectedIds.includes(c.id))
+      .map(c => ({ ...c, groupIndex: nextGroup }));
+    const restGroups = getContiguousGroups(
+      hand.filter(c => !selectedIds.includes(c.id)),
+    );
+    const normalized = getMyCardsObjWithSingleCardsAtEnd([
+      ...restGroups,
+      selected,
+    ]);
+    updateTable(currentTableId, {
+      ...localMatch,
+      playerHand: flattenGroupsToHand(normalized),
+    });
+    setSelectedIds([]);
+  };
+
+  const animatePickToHandEnd = (
+    drawn: RummyCard,
+    fromRect: Rect | null,
+    onLand: () => void,
+  ) => {
+    const hRect = handAreaRectRef.current;
+    if (!fromRect || !hRect) {
+      onLand();
+      return;
+    }
+    const rx = rootRectRef.current?.x ?? 0;
+    const ry = rootRectRef.current?.y ?? 0;
+    const areaW = hRect.w > 0 ? hRect.w : handAreaWidth;
+    const nextGroups =
+      groupedHand.length > 0
+        ? groupedHand.map((grp, idx) =>
+            idx === groupedHand.length - 1 ? [...grp, drawn] : grp,
+          )
+        : [[drawn]];
+    const nextTotalW = getHandDeckWidth(nextGroups);
+    const targetX =
+      hRect.x -
+      rx +
+      Math.max(4, Math.floor((areaW - nextTotalW) / 2)) +
+      nextTotalW -
+      HAND_CARD_W;
+    const targetY = hRect.y - ry + 14;
+    const startOffsetX = (HAND_CARD_W - fromRect.w) / 2;
+    const startOffsetY = (HAND_CARD_H - fromRect.h) / 2;
+    setFlyingDiscard(drawn);
+    flyPos.setValue({
+      x: fromRect.x - rx - startOffsetX,
+      y: fromRect.y - ry - startOffsetY,
+    });
+    flyScale.setValue(fromRect.w / HAND_CARD_W);
+    Animated.parallel([
+      Animated.timing(flyPos, {
+        toValue: { x: targetX, y: targetY },
+        duration: 280,
+        useNativeDriver: true,
+      }),
+      Animated.timing(flyScale, {
+        toValue: 1,
+        duration: 280,
+        useNativeDriver: true,
+      }),
+    ]).start(() => {
+      setFlyingDiscard(null);
+      onLand();
+    });
+  };
+
+  const animateButtonFlyToTarget = (
+    cardId: string,
+    targetRect: Rect | null,
+    onDone: () => void,
+  ) => {
+    const cardObj = hand.find(c => c.id === cardId);
+    const layout = handLayouts.byId[cardId];
+    const hRect = handAreaRectRef.current;
+    if (!cardObj || !layout || !hRect || !targetRect) {
+      onDone();
+      return;
+    }
+    const rx = rootRectRef.current?.x ?? 0;
+    const ry = rootRectRef.current?.y ?? 0;
+    const liftedOffset = selectedIds.includes(cardId) ? -12 : 0;
+    const endOffsetX = (HAND_CARD_W - targetRect.w) / 2;
+    const endOffsetY = (HAND_CARD_H - targetRect.h) / 2;
+    setFlyingDiscard(cardObj);
+    flyPos.setValue({
+      x: hRect.x - rx + layout.x,
+      y: hRect.y - ry + 14 + liftedOffset,
+    });
+    flyScale.setValue(1);
+    Animated.parallel([
+      Animated.timing(flyPos, {
+        toValue: {
+          x: targetRect.x - rx - endOffsetX,
+          y: targetRect.y - ry - endOffsetY,
+        },
+        duration: 230,
+        useNativeDriver: true,
+      }),
+      Animated.timing(flyScale, {
+        toValue: targetRect.w / HAND_CARD_W,
+        duration: 230,
+        useNativeDriver: true,
+      }),
+    ]).start(() => {
+      setFlyingDiscard(null);
+      onDone();
+    });
+  };
+
+  autoSkipTurnRef.current = () => {
+    if (!localMatch || localMatch.turn !== 'player' || localMatch.phase === 'ended') return;
+    if (localMatch.phase === 'draw') {
+      const closed = [...localMatch.closedDeck];
+      const drawn = closed.pop();
+      if (!drawn) return;
+      const nextTurn = getNextActiveTurn('player', localMatch.opponents);
+      const nextTurnId = (localMatch.turnId ?? 1) + 1;
+      soundManager.play('discard_card', 0.75);
+      updateTable(currentTableId, {
+        ...localMatch,
+        closedDeck: closed,
+        openDeck: [...localMatch.openDeck, drawn],
+        turn: nextTurn,
+        phase: 'draw',
+        drawnCardId: null,
+        ...createTurnTimerPatch(nextTurn, nextTurnId, Date.now()),
+      });
+    } else if (localMatch.phase === 'discard' && hand.length > 0) {
+      discardCardById(hand[hand.length - 1].id);
+    }
+  };
+
+  const handleDrawClosed = () => {
+    if (!localMatch || !canDraw || flyingDiscard) return;
+    if (isOnlineTable && onlineMeta) {
+      soundManager.playWithHaptic('pick_card', 20);
+      try {
+        onlineMultiplayerClient.sendAction(currentTableId, onlineMeta.serverVersion, {
+          type: 'draw',
+          source: 'closed',
+        });
+      } catch (err) {
+        Alert.alert('Connection Error', err instanceof Error ? err.message : 'Retry');
+      }
+      return;
+    }
+    let closed = [...localMatch.closedDeck];
+    let open = [...localMatch.openDeck];
+    if (closed.length === 0 && open.length > 1) {
+      const top = open[open.length - 1];
+      closed = open.slice(0, -1).reverse();
+      open = [top];
+    }
+    if (closed.length === 0) return;
+    soundManager.playWithHaptic('pick_card', 20);
+    missedMovesRef.current = 0;
+    isExtraTimeRef.current = false;
+    setIsExtraTime(false);
+    const drawn = closed.pop()!;
+    const lastGroup = hand.length > 0 ? hand[hand.length - 1].groupIndex : 0;
+    animatePickToHandEnd(drawn, closedRectRef.current, () => {
+      updateTable(currentTableId, {
+        ...localMatch,
+        closedDeck: closed,
+        openDeck: open,
+        playerHand: [...hand, { ...drawn, groupIndex: lastGroup }],
+        phase: 'discard',
+        hasPlayerDrawnThisDeal: true,
+        drawnCardId: drawn.id,
+        missedMoves: 0,
+        lastActionText: `Picked ${drawn.rank} from Closed Deck.`,
+      });
+    });
+  };
+
+  const handleDrawOpen = () => {
+    if (!localMatch || !canDraw || flyingDiscard) return;
+    if (openDeck.length === 0) return;
+    if (isOnlineTable && onlineMeta) {
+      soundManager.playWithHaptic('pick_card', 20);
+      try {
+        onlineMultiplayerClient.sendAction(currentTableId, onlineMeta.serverVersion, {
+          type: 'draw',
+          source: 'open',
+        });
+      } catch (err) {
+        Alert.alert('Connection Error', err instanceof Error ? err.message : 'Retry');
+      }
+      return;
+    }
+    soundManager.playWithHaptic('pick_card', 20);
+    missedMovesRef.current = 0;
+    isExtraTimeRef.current = false;
+    setIsExtraTime(false);
+    const open = [...openDeck];
+    const drawn = open.pop()!;
+    const lastGroup = hand.length > 0 ? hand[hand.length - 1].groupIndex : 0;
+    animatePickToHandEnd(drawn, openRectRef.current, () => {
+      updateTable(currentTableId, {
+        ...localMatch,
+        openDeck: open,
+        playerHand: [...hand, { ...drawn, groupIndex: lastGroup }],
+        phase: 'discard',
+        hasPlayerDrawnThisDeal: true,
+        drawnCardId: drawn.id,
+        missedMoves: 0,
+        lastActionText: `Picked ${drawn.rank} from Open Deck.`,
+      });
+    });
+  };
+
+  const handleConfirmDrop = (forceMiddleDrop = false) => {
+    setShowDropConfirm(false);
+    if (!localMatch || localMatch.phase === 'ended' || isSubmittingRef.current) return;
+    if (isOnlineTable && onlineMeta) {
+      soundManager.playWithHaptic('drop', 30);
+      try {
+        onlineMultiplayerClient.sendAction(currentTableId, onlineMeta.serverVersion, {
+          type: 'drop',
+        });
+      } catch (err) {
+        Alert.alert('Connection Error', err instanceof Error ? err.message : 'Retry');
+      }
+      return;
+    }
+    isSubmittingRef.current = true;
+    soundManager.playWithHaptic('drop', 30);
+    const isFirstDrop = !forceMiddleDrop && !localMatch.hasPlayerDrawnThisDeal;
+    const dropPts = isFirstDrop ? poolCfg.firstDrop : poolCfg.middleDrop;
+    const nextPlayerGame = localMatch.playerGameScore + dropPts;
+    const opponents = localMatch.opponents ?? [
+      {
+        id: 'bot',
+        name: 'RummyBot',
+        hand: localMatch.botHand,
+        gameScore: localMatch.botGameScore,
+        dropped: false,
+        eliminated: false,
+      },
+    ];
+    const winnerBot = opponents.find(o => !o.eliminated) ?? opponents[0];
+    const sortedBot = sortHandBySuit(winnerBot.hand, wildRank);
+    const playerRows: DealPlayerRow[] = [
+      {
+        id: 'player',
+        name: 'You',
+        isSelf: true,
+        isWinner: false,
+        isDropped: true,
+        cards: localMatch.playerHand,
+        dealScore: dropPts,
+        gameScore: nextPlayerGame,
+      },
+      ...opponents.map(opp => ({
+        id: opp.id,
+        name: opp.name,
+        isSelf: false,
+        isWinner: opp.id === winnerBot.id,
+        isDropped: opp.dropped,
+        cards: sortHandBySuit(opp.hand, wildRank),
+        dealScore: 0,
+        gameScore: opp.gameScore,
+      })),
+    ];
+    const result = {
+      dealNumber: localMatch.dealNumber,
+      winner: 'bot' as const,
+      winnerName: winnerBot.name,
+      reason: 'drop' as const,
+      playerDealScore: dropPts,
+      botDealScore: 0,
+      playerGameScore: nextPlayerGame,
+      botGameScore: localMatch.botGameScore,
+      playerCards: localMatch.playerHand,
+      botCards: sortedBot,
+      playerRows,
+    };
+    updateTable(currentTableId, {
+      ...localMatch,
+      phase: 'ended',
+      playerGameScore: nextPlayerGame,
+      lastDealResult: result,
+      dealHistory: [...localMatch.dealHistory, result],
+    });
+    navigation.navigate('Scoreboard', {
+      tableId: currentTableId,
+      dealNumber: localMatch.dealNumber,
+    });
+  };
+  autoDropRef.current = handleConfirmDrop;
+
+  const handleConfirmDeclare = () => {
+    if (!localMatch || localMatch.phase === 'ended' || isSubmittingRef.current) return;
+    if (isOnlineTable && onlineMeta) {
+      setShowDeclareConfirm(false);
+      const closingId =
+        hand.length === 14 && selectedIds.length === 1 ? selectedIds[0] : undefined;
+      const cards13 = closingId ? hand.filter(c => c.id !== closingId) : hand.slice(0, 13);
+      const grouped = getContiguousGroups(cards13).map((g, idx) => ({
+        id: `g_${idx}`,
+        cards: g.map(toSharedCard),
+      }));
+      try {
+        soundManager.playWithHaptic('declare', 35);
+        onlineMultiplayerClient.sendAction(currentTableId, onlineMeta.serverVersion, {
+          type: 'declare',
+          groups: grouped,
+          closingDiscardId: closingId,
+        });
+      } catch (err) {
+        Alert.alert('Connection Error', err instanceof Error ? err.message : 'Retry');
+      }
+      return;
+    }
+    isSubmittingRef.current = true;
+    setShowDeclareConfirm(false);
+    const handToEval =
+      hand.length === 14 && selectedIds.length === 1
+        ? hand.filter(c => c.id !== selectedIds[0])
+        : hand.slice(0, 13);
+
+    const isValid = hasValidDeclarationStructure(handToEval, wildRank);
+    const opponents = localMatch.opponents ?? [
+      {
+        id: 'bot',
+        name: 'RummyBot',
+        hand: localMatch.botHand,
+        gameScore: localMatch.botGameScore,
+        dropped: false,
+        eliminated: false,
+      },
+    ];
+    const sortedBot = sortHandBySuit(opponents[0]?.hand ?? localMatch.botHand, wildRank);
+    if (isValid) {
+      soundManager.playWithHaptic('declare', 35);
+      const nextOpponents = opponents.map(opp => {
+        if (opp.eliminated) return opp;
+        const pts = calculateHandPoints(opp.hand, wildRank);
+        const nextScore = opp.gameScore + pts;
+        return { ...opp, gameScore: nextScore, eliminated: nextScore >= poolCfg.limit };
+      });
+      const firstOppDealPts = nextOpponents[0]
+        ? nextOpponents[0].gameScore - opponents[0].gameScore
+        : 0;
+      const nextBotGame = nextOpponents[0]?.gameScore ?? localMatch.botGameScore;
+      const playerRows: DealPlayerRow[] = [
+        {
+          id: 'player',
+          name: 'You',
+          isSelf: true,
+          isWinner: true,
+          isDropped: false,
+          cards: handToEval,
+          dealScore: 0,
+          gameScore: localMatch.playerGameScore,
+        },
+        ...nextOpponents.map((opp, idx) => ({
+          id: opp.id,
+          name: opp.name,
+          isSelf: false,
+          isWinner: false,
+          isDropped: opp.dropped,
+          cards: sortHandBySuit(opp.hand, wildRank),
+          dealScore: Math.max(0, opp.gameScore - (opponents[idx]?.gameScore ?? opp.gameScore)),
+          gameScore: opp.gameScore,
+        })),
+      ];
+      const result = {
+        dealNumber: localMatch.dealNumber,
+        winner: 'player' as const,
+        winnerName: 'You',
+        reason: 'declare' as const,
+        playerDealScore: 0,
+        botDealScore: firstOppDealPts,
+        playerGameScore: localMatch.playerGameScore,
+        botGameScore: nextBotGame,
+        playerCards: handToEval,
+        botCards: sortedBot,
+        playerRows,
+      };
+      updateTable(currentTableId, {
+        ...localMatch,
+        phase: 'ended',
+        opponents: nextOpponents,
+        botGameScore: nextBotGame,
+        lastDealResult: result,
+        dealHistory: [...localMatch.dealHistory, result],
+      });
+    } else {
+      soundManager.playWithHaptic('wrong_declare', 45);
+      const nextPlayerGame = localMatch.playerGameScore + 80;
+      const winnerBot = opponents.find(o => !o.eliminated) ?? opponents[0];
+      const playerRows: DealPlayerRow[] = [
+        {
+          id: 'player',
+          name: 'You',
+          isSelf: true,
+          isWinner: false,
+          isDropped: false,
+          cards: handToEval,
+          dealScore: 80,
+          gameScore: nextPlayerGame,
+        },
+        ...opponents.map(opp => ({
+          id: opp.id,
+          name: opp.name,
+          isSelf: false,
+          isWinner: opp.id === winnerBot.id,
+          isDropped: opp.dropped,
+          cards: sortHandBySuit(opp.hand, wildRank),
+          dealScore: 0,
+          gameScore: opp.gameScore,
+        })),
+      ];
+      const result = {
+        dealNumber: localMatch.dealNumber,
+        winner: 'bot' as const,
+        winnerName: winnerBot.name,
+        reason: 'wrong_declare' as const,
+        playerDealScore: 80,
+        botDealScore: 0,
+        playerGameScore: nextPlayerGame,
+        botGameScore: localMatch.botGameScore,
+        playerCards: handToEval,
+        botCards: sortedBot,
+        playerRows,
+      };
+      updateTable(currentTableId, {
+        ...localMatch,
+        phase: 'ended',
+        playerGameScore: nextPlayerGame,
+        lastDealResult: result,
+        dealHistory: [...localMatch.dealHistory, result],
+      });
+    }
+    navigation.navigate('Scoreboard', {
+      tableId: currentTableId,
+      dealNumber: localMatch.dealNumber,
+    });
+  };
+
+  const handleAddGame = () => {
+    closeAllModals();
+    if (Object.keys(tables).length >= 3) {
+      Alert.alert('Table Limit Reached', 'You can play on up to 3 tables at a time.');
+      return;
+    }
+    navigation.navigate('Lobby');
+  };
+
+  const handleLeaveTable = () => {
+    closeAllModals();
+    removeTable(currentTableId);
+    navigation.popToTop();
+  };
+
+  const topOpenCard = useMemo(() => openDeck[openDeck.length - 1], [openDeck]);
+  const totalPlayers =
+    1 + (localMatch?.opponents?.length ?? (routeMaxPlayers === 6 ? 5 : 1));
+  const prizePoolInr = Math.round((activeFeePaise / 100) * totalPlayers * 0.9);
+  const walletInr = (wallet.availableBalancePaise / 100).toFixed(2);
+  const history = localMatch?.dealHistory ?? [];
+  const tableEntries = Object.entries(tables);
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <View
+        ref={rootRef}
+        style={styles.root}
+        testID="route-GameTable"
+        onLayout={() => {
+          rootRef.current?.measureInWindow((x, y, w, h) => {
+            if (w > 0) rootRectRef.current = { x, y, w, h };
+          });
+        }}>
+        {/* Top Sleek Pill Header */}
+        <View style={styles.topPillBar}>
+          <Pressable
+            style={styles.exitBtn}
+            onPress={() => {
+              soundManager.play('dialog');
+              setShowLeaveConfirm(true);
+            }}>
+            <ReaIcon name="leave" size={14} />
+          </Pressable>
+
+          <View style={styles.centerMeta}>
+            <Text style={styles.matchHeader}>
+              {poolCfg.label} • 👤 {routeMaxPlayers} • ₹{activeFeePaise / 100} • 🏆 ₹{prizePoolInr} ›
+            </Text>
+            <Text style={styles.dealPill}>
+              Deal {localMatch?.dealNumber ?? 1} • #{currentTableId.slice(-8)}
+            </Text>
+          </View>
+
+          <View style={styles.topRight}>
+            <Pressable
+              style={styles.walletPill}
+              onPress={() => navigation.navigate('Deposit')}>
+              <Text style={styles.walletText}>{walletInr}</Text>
+              <View style={styles.plusBadge}>
+                <Text style={styles.plusBadgeText}>+</Text>
+              </View>
+            </Pressable>
+            <Pressable
+              style={styles.menuBtn}
+              onPress={() => {
+                soundManager.play('dialog');
+                setShowQuickSettings(true);
+              }}>
+              <ReaIcon name="settings" size={14} />
+            </Pressable>
+          </View>
+        </View>
+
+        {/* Corner Utility Icons (Top-Left Discarded Cards, Top-Right Game History) */}
+        <View style={styles.subRow}>
+          <Pressable
+            style={styles.subIconBtn}
+            onPress={() => {
+              soundManager.play('dialog');
+              setShowOpenHistory(v => !v);
+            }}>
+            <Image source={DISCARDED_BTN_IMG} style={styles.subIconImg} resizeMode="contain" />
+          </Pressable>
+          <View style={styles.topRightSubRow}>
+            <Pressable
+              style={styles.checksPillBtn}
+              onPress={() => {
+                soundManager.play('dialog');
+                setShowDeclareChecks(v => !v);
+              }}>
+              <Text style={styles.checksPillText}>
+                {evaluatedMelds.isPureSeq && evaluatedMelds.isSequence ? '✓ Ready' : 'Checks'}
+              </Text>
+            </Pressable>
+            <Pressable
+              style={styles.subIconBtn}
+              onPress={() => {
+                soundManager.play('dialog');
+                setShowDealHistory(true);
+              }}>
+              <Image source={GAME_HISTORY_IMG} style={styles.subIconImg} resizeMode="contain" />
+            </Pressable>
+          </View>
+        </View>
+
+        {showDeclareChecks ? (
+          <View style={styles.declareChecksCard}>
+            <View style={styles.declareChecksTop}>
+              <Text style={styles.declareChecksHeader}>Declare Checks</Text>
+              <Pressable onPress={() => setShowDeclareChecks(false)}>
+                <Text style={styles.declareChecksClose}>✕</Text>
+              </Pressable>
+            </View>
+            <View style={styles.declareCheckRow}>
+              <Text style={styles.declareCheckLabel}>Pure Sequence</Text>
+              <Text style={evaluatedMelds.isPureSeq ? styles.meldTick : styles.meldCross}>
+                {evaluatedMelds.isPureSeq ? '✓' : '✕'}
+              </Text>
+            </View>
+            <View style={styles.declareCheckRow}>
+              <Text style={styles.declareCheckLabel}>2nd Sequence</Text>
+              <Text style={evaluatedMelds.isSequence ? styles.meldTick : styles.meldCross}>
+                {evaluatedMelds.isSequence ? '✓' : '✕'}
+              </Text>
+            </View>
+            <View style={styles.declareCheckRow}>
+              <Text style={styles.declareCheckLabel}>Deadwood Pts</Text>
+              <Text style={styles.declareCheckPts}>{evaluatedMelds.points}</Text>
+            </View>
+          </View>
+        ) : null}
+
+        {isBotDeclared ? (
+          <View style={styles.botDeclareBanner}>
+            <Text style={styles.botDeclareText}>
+              RummyBot declared! Group your cards ({botDeclareSeconds}s)
+            </Text>
+            <Pressable style={styles.declareNowBtn} onPress={finalizeBotDeclaration}>
+              <Text style={styles.actionText}>Declare Now</Text>
+            </Pressable>
+          </View>
+        ) : null}
+
+        {/* Table Play Area (#380000 backdrop + proportional 2.58:1 oval table) */}
+        <View style={styles.felt}>
+          <Image
+            source={GAMETABLE_IMG}
+            style={styles.tableOvalImg}
+            resizeMode="contain"
+          />
+          {/* Top Rim Seats via shared REA seat layout (re-seats automatically on elimination) */}
+          {(() => {
+            if (localMatch && (routeMaxPlayers === 6 || (localMatch.opponents?.length ?? 0) > 1)) {
+              const { rest } = getTableSeatLayout(localMatch, {
+                includeEliminated: false,
+                playerLimit: poolCfg.limit,
+              });
+              return (
+                <View style={styles.topSeatsRow6}>
+                  {rest.map(seat => {
+                    const isActiveBot = seat.isActiveTurn && localMatch.phase === 'draw';
+                    return (
+                      <View
+                        key={seat.id}
+                        ref={el => {
+                          botSeatRefs.current[seat.id] = el;
+                        }}
+                        style={[styles.absTopSeat, { left: `${seat.xPercent}%`, top: seat.yPercent }]}
+                        onLayout={() => {
+                          LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+                          botSeatRefs.current[seat.id]?.measureInWindow((x, y, w, h) => {
+                            if (w > 0) botRectsRef.current[seat.id] = { x, y, w, h };
+                          });
+                        }}>
+                        <TurnTimerRing
+                          secondsRemaining={isActiveBot ? turnSeconds : 24}
+                          totalSeconds={24}
+                          active={isActiveBot}
+                          avatarSource={BOT_AVATAR_IMG}
+                          namePill={
+                            seat.dropped
+                              ? `Drop • ${seat.name}`
+                              : `${seat.gameScore} pts • ${seat.name}`
+                          }
+                        />
+                      </View>
+                    );
+                  })}
+                </View>
+              );
+            }
+            return (
+              <View
+                ref={botSeatRef}
+                style={styles.topSeat}
+                onLayout={() => {
+                  botSeatRef.current?.measureInWindow((x, y, w, h) => {
+                    if (w > 0) {
+                      botRectRef.current = { x, y, w, h };
+                      botRectsRef.current.bot = { x, y, w, h };
+                    }
+                  });
+                }}>
+                <TurnTimerRing
+                  secondsRemaining={!isPlayerTurn ? turnSeconds : 24}
+                  totalSeconds={24}
+                  active={!isPlayerTurn}
+                  avatarSource={BOT_AVATAR_IMG}
+                  namePill={`${localMatch?.botGameScore ?? 0} pts • RummyBot`}
+                />
+              </View>
+            );
+          })()}
+
+          <View style={styles.centerDecks}>
+            <View style={styles.closedWithWildWrap}>
+              <View style={styles.wildTucked}>
+                <PlayingCard
+                  suit="hearts"
+                  rank={wildRank}
+                  isWildJoker
+                  themeId={cardTheme}
+                  width={38}
+                  height={54}
+                />
+              </View>
+              <View
+                ref={closedDeckRef}
+                style={styles.deckGlowWrap}
+                onLayout={() => {
+                  closedDeckRef.current?.measureInWindow((x, y, w, h) => {
+                    if (w > 0) closedRectRef.current = { x, y, w, h };
+                  });
+                }}>
+                {canDraw ? (
+                  <Image source={CARD_GLOW_IMG} style={styles.deckGlow} resizeMode="stretch" />
+                ) : null}
+                <PlayingCard
+                  suit="spades"
+                  rank="A"
+                  faceDown
+                  themeId={cardTheme}
+                  width={46}
+                  height={64}
+                  onPress={handleDrawClosed}
+                />
+              </View>
+            </View>
+
+            <View
+              ref={openDeckRef}
+              style={styles.openDeckSlotWrap}
+              onLayout={() => {
+                openDeckRef.current?.measureInWindow((x, y, w, h) => {
+                  if (w > 0) openRectRef.current = { x, y, w, h };
+                });
+              }}>
+              <Pressable
+                style={styles.deckGlowWrap}
+                onLongPress={() => setShowOpenHistory(true)}>
+                {canDraw ? (
+                  <Image source={CARD_GLOW_IMG} style={styles.deckGlow} resizeMode="stretch" />
+                ) : null}
+                {topOpenCard ? (
+                  <PlayingCard
+                    suit={topOpenCard.suit}
+                    rank={topOpenCard.rank}
+                    isWildJoker={isWildCard(topOpenCard, wildRank)}
+                    themeId={cardTheme}
+                    width={46}
+                    height={64}
+                    onPress={handleDrawOpen}
+                  />
+                ) : (
+                  <View style={styles.emptySlot} />
+                )}
+              </Pressable>
+            </View>
+
+            <View
+              ref={showBoxRef}
+              style={styles.showHereSlotWrap}
+              onLayout={() => {
+                showBoxRef.current?.measureInWindow((x, y, w, h) => {
+                  if (w > 0) showRectRef.current = { x, y, w, h };
+                });
+              }}>
+              <Pressable
+                style={[styles.showTarget, isHoveringShow && styles.showTargetHover]}
+                onPress={() => {
+                  if (isPostDraw && selectedIds.length === 1) {
+                    soundManager.play('dialog');
+                    setShowDeclareConfirm(true);
+                  }
+                }}>
+                <Text style={styles.showTargetText}>FINISH{'\n'}HERE</Text>
+              </Pressable>
+            </View>
+          </View>
+
+          {/* Player Hand Fan INSIDE Green Felt (Exact APK 2-4-6-8 zIndex, melds & shift animation) */}
+          <Animated.View
+            ref={handAreaRef}
+            style={[
+              styles.handArea,
+              {
+                opacity: dealAnim.interpolate({
+                  inputRange: [0, 0.15, 1],
+                  outputRange: [0, 1, 1],
+                }),
+                transform: [
+                  {
+                    translateY: dealAnim.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [-72, 0],
+                    }),
+                  },
+                  {
+                    scale: dealAnim.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [0.7, 1],
+                    }),
+                  },
+                ],
+              },
+            ]}
+            onLayout={e => {
+              const w = e.nativeEvent.layout.width;
+              if (w > 0 && Math.abs(w - handAreaWidth) > 2) {
+                setHandAreaWidth(w);
+              }
+              handAreaRef.current?.measureInWindow((x, y, mw, mh) => {
+                if (mw > 0) handAreaRectRef.current = { x, y, w: mw, h: mh };
+              });
+            }}>
+            {handLayouts.melds.map(m => (
+              <View
+                key={m.key}
+                style={[
+                  styles.meldLabelBox,
+                  {
+                    left: m.left,
+                    backgroundColor: m.valid ? '#055843' : '#740009',
+                    borderRadius: 6,
+                    paddingHorizontal: 4,
+                    paddingVertical: 1,
+                  },
+                ]}>
+                <Text style={m.valid ? styles.meldTick : styles.meldCross}>
+                  {m.valid ? '✓' : '✕'}
+                </Text>
+                <Text style={styles.meldLabelText} numberOfLines={1}>
+                  {m.label}
+                </Text>
+              </View>
+            ))}
+            {handLayouts.list.map(layout => {
+              if (flyingDiscard?.id === layout.id) return null;
+              const isCardDragging = draggingId === layout.id;
+              return (
+                <DraggableHandCard
+                  key={layout.id}
+                  card={layout.card}
+                  baseX={layout.x}
+                  isWild={isWildCard(layout.card, wildRank)}
+                  selected={selectedIds.includes(layout.id)}
+                  isDragging={isCardDragging}
+                  shiftX={isCardDragging ? 0 : (shiftMap[layout.id] ?? 0)}
+                  zIndex={isCardDragging ? dragZIndex : layout.zIndex}
+                  themeId={cardTheme}
+                  onTap={() => toggleSelect(layout.id)}
+                  onDragStart={handleDragStart}
+                  onDragMove={handleDragMove}
+                  onDragEnd={handleDragEnd}
+                />
+              );
+            })}
+          </Animated.View>
+
+          {/* Bottom Rim Seat (You Centered at 50%) + Drop Pill */}
+          <View style={styles.bottomSeatRow}>
+            <TurnTimerRing
+              secondsRemaining={isPlayerTurn ? turnSeconds : 24}
+              totalSeconds={isExtraTime ? 45 : 24}
+              isExtraTime={isPlayerTurn && isExtraTime}
+              active={isPlayerTurn}
+              avatarSource={PLAYER_AVATAR_IMG}
+              namePill={`${localMatch?.playerGameScore ?? 0} pts • You`}
+            />
+            {!isPostDraw && localMatch?.phase !== 'ended' ? (
+              <Pressable
+                style={styles.dropPillBtn}
+                onPress={() => {
+                  soundManager.play('dialog');
+                  setShowDropConfirm(true);
+                }}>
+                <Text style={styles.dropPillText}>Drop</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        </View>
+
+        {/* Floating Bottom-Left: Joined Tables (up to 3) + Green "+ Game" Pill */}
+        <View style={styles.floatingBottomLeft}>
+          {tableEntries.map(([tid, tMatch]) => {
+            const isActive = tid === currentTableId;
+            const tEnded = isTableEnded(tMatch);
+            return (
+              <Pressable
+                key={tid}
+                onPress={() => {
+                  closeAllModals();
+                  setSelectedIds([]);
+                  setActiveTableId(tid);
+                  if (tEnded) {
+                    navigation.navigate('Scoreboard', {
+                      tableId: tid,
+                      dealNumber: tMatch.dealNumber,
+                    });
+                  }
+                }}>
+                <MiniTableBubble
+                  tableId={tid}
+                  match={tMatch}
+                  isSelected={isActive}
+                  variant="mini"
+                />
+              </Pressable>
+            );
+          })}
+
+          <Pressable style={styles.addGamePill} onPress={handleAddGame}>
+            <Text style={styles.addGamePillText}>+ Game</Text>
+          </Pressable>
+        </View>
+
+        {/* Floating Bottom-Right Contextual Action Buttons */}
+        <View style={styles.floatingBottomRight}>
+          {selectedIds.length >= 2 ? (
+            <Pressable style={styles.groupPillBtn} onPress={handleGroup}>
+              <Image source={GROUP_ICON_IMG} style={styles.actionBtnIcon} resizeMode="contain" />
+              <Text style={styles.darkActionText}>Group</Text>
+            </Pressable>
+          ) : null}
+          {isPostDraw && selectedIds.length === 1 ? (
+            <>
+              <Pressable
+                style={styles.showPillBtn}
+                onPress={() => {
+                  soundManager.play('dialog');
+                  setShowDeclareConfirm(true);
+                }}>
+                <Image source={SHOW_ICON_IMG} style={styles.actionBtnIcon} resizeMode="contain" />
+                <Text style={styles.actionText}>Show</Text>
+              </Pressable>
+              <Pressable
+                style={styles.groupPillBtn}
+                onPress={() => {
+                  const id = selectedIds[0];
+                  soundManager.playWithHaptic('discard_card', 20);
+                  animateButtonFlyToTarget(id, openRectRef.current, () => {
+                    discardCardById(id, true);
+                  });
+                }}>
+                <Image
+                  source={DISCARD_ICON_IMG}
+                  style={styles.actionBtnIcon}
+                  resizeMode="contain"
+                />
+                <Text style={styles.darkActionText}>Discard</Text>
+              </Pressable>
+            </>
+          ) : null}
+          {isBotDeclared ? (
+            <Pressable style={styles.showPillBtn} onPress={finalizeBotDeclaration}>
+              <Image source={SHOW_ICON_IMG} style={styles.actionBtnIcon} resizeMode="contain" />
+              <Text style={styles.actionText}>Declare Now</Text>
+            </Pressable>
+          ) : null}
+        </View>
+
+        {/* Flying Discard Overlay (module_1716.js Animated.parallel to Open Deck) */}
+        {flyingDiscard ? (
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              styles.flyOverlay,
+              {
+                transform: [
+                  { translateX: flyPos.x },
+                  { translateY: flyPos.y },
+                  { scale: flyScale },
+                ],
+              },
+            ]}>
+            <PlayingCard
+              suit={flyingDiscard.suit}
+              rank={flyingDiscard.rank}
+              isWildJoker={isWildCard(flyingDiscard, wildRank)}
+              themeId={cardTheme}
+              width={HAND_CARD_W}
+              height={HAND_CARD_H}
+            />
+          </Animated.View>
+        ) : null}
+
+        {/* REA Discarded Cards Floating Panel (module_2625.js + module_2626.js) */}
+        {showOpenHistory ? (
+          <View style={styles.discardedPanel}>
+            <View style={styles.discardedHeader}>
+              <Text style={styles.discardedTitle}>Discarded Cards</Text>
+              <Pressable
+                style={styles.discardedCloseBtn}
+                onPress={() => setShowOpenHistory(false)}>
+                <Text style={styles.discardedCloseText}>✕</Text>
+              </Pressable>
+            </View>
+            <ScrollView
+              style={styles.discardedScroll}
+              contentContainerStyle={styles.discardedGrid}
+              showsVerticalScrollIndicator={false}>
+              {openDeck.map((c, idx) => {
+                const isTopOpen = idx === openDeck.length - 1;
+                return (
+                  <View key={`${c.id}_${idx}`} style={styles.discardedCardSlot}>
+                    <PlayingCard
+                      suit={c.suit}
+                      rank={c.rank}
+                      isWildJoker={isWildCard(c, wildRank)}
+                      themeId={cardTheme}
+                      width={34}
+                      height={46}
+                      borderRadius={3}
+                    />
+                    {isTopOpen ? (
+                      <View style={styles.discardedOpenBadge}>
+                        <Text style={styles.discardedOpenBadgeText}>OPEN</Text>
+                      </View>
+                    ) : null}
+                  </View>
+                );
+              })}
+            </ScrollView>
+          </View>
+        ) : null}
+
+        {/* Previous Deals Scorecard History Modal (REA Right-Side Drawer) */}
+        <DealHistoryModal
+          visible={showDealHistory}
+          history={history}
+          wildRank={wildRank}
+          cardTheme={cardTheme}
+          tableLabel={poolCfg.label}
+          entryInr={activeFeePaise / 100}
+          tableId={currentTableId}
+          onClose={() => setShowDealHistory(false)}
+        />
+
+        {/* Drop Confirmation Modal */}
+        <Modal visible={showDropConfirm} transparent animationType="fade">
+          <View style={styles.modalOverlay}>
+            <View style={styles.maroonModalCard}>
+              <Text style={styles.modalTitle}>
+                Are you sure you want to drop from this deal?
+              </Text>
+              <View style={styles.modalBtnRow}>
+                <Pressable
+                  style={styles.outlineOrangeBtn}
+                  onPress={() => setShowDropConfirm(false)}>
+                  <Text style={styles.outlineOrangeText}>No</Text>
+                </Pressable>
+                <Pressable
+                  style={styles.filledOrangeBtn}
+                  onPress={() => handleConfirmDrop(false)}>
+                  <Text style={styles.darkActionText}>Yes</Text>
+                </Pressable>
+              </View>
+            </View>
+          </View>
+        </Modal>
+
+        {/* Show / Declare Confirmation Modal */}
+        <Modal visible={showDeclareConfirm} transparent animationType="fade">
+          <View style={styles.modalOverlay}>
+            <View style={styles.maroonModalCard}>
+              <Pressable
+                style={styles.modalCloseX}
+                onPress={() => setShowDeclareConfirm(false)}>
+                <Text style={styles.modalCloseXText}>✕</Text>
+              </Pressable>
+              <Text style={styles.modalTitle}>Are you sure you want to declare?</Text>
+              <View style={styles.modalBtnRow}>
+                <Pressable
+                  style={styles.outlineOrangeBtn}
+                  onPress={() => setShowDeclareConfirm(false)}>
+                  <Text style={styles.outlineOrangeText}>No</Text>
+                </Pressable>
+                <Pressable
+                  style={styles.filledOrangeBtn}
+                  onPress={() => {
+                    if (isSubmittingRef.current || flyingDiscard) return;
+                    if (hand.length === 14 && selectedIds.length === 1) {
+                      setShowDeclareConfirm(false);
+                      animateButtonFlyToTarget(
+                        selectedIds[0],
+                        showRectRef.current,
+                        handleConfirmDeclare,
+                      );
+                    } else {
+                      handleConfirmDeclare();
+                    }
+                  }}>
+                  <Text style={styles.darkActionText}>Yes</Text>
+                </Pressable>
+              </View>
+            </View>
+          </View>
+        </Modal>
+
+        {/* In-Game Quick Settings Modal (module_2709.js) */}
+        <Modal visible={showQuickSettings} transparent animationType="fade">
+          <View style={styles.modalOverlay}>
+            <View style={styles.modalCard}>
+              <Text style={styles.modalTitle}>Settings</Text>
+              <View style={styles.modalBtnRow}>
+                <Pressable
+                  style={styles.settingToggle}
+                  onPress={() => setSoundEnabled(!soundEnabled)}>
+                  <Text style={styles.settingLabel}>
+                    Sound: {soundEnabled ? 'ON' : 'OFF'}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  style={styles.settingToggle}
+                  onPress={() => {
+                    const next = !vibrationEnabled;
+                    setVibrationEnabled(next);
+                    if (next) soundManager.haptic(25);
+                  }}>
+                  <Text style={styles.settingLabel}>
+                    Vibration: {vibrationEnabled ? 'ON' : 'OFF'}
+                  </Text>
+                </Pressable>
+              </View>
+              <View style={styles.themeRow}>
+                {(Object.keys(CARD_THEMES) as CardThemeId[]).map(id => (
+                  <Pressable
+                    key={id}
+                    style={[
+                      styles.themeBtn,
+                      cardTheme === id && styles.themeBtnActive,
+                    ]}
+                    onPress={() => {
+                      setCardTheme(id);
+                      soundManager.play('hand_action');
+                    }}>
+                    <Text style={styles.themeBtnText}>
+                      {CARD_THEMES[id].label} {cardTheme === id ? '✓' : ''}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+              <Pressable
+                style={styles.settingToggle}
+                onPress={() => {
+                  soundManager.play('hand_action');
+                  setDropAfterMoves(
+                    dropAfterMoves === 3 ? 1 : ((dropAfterMoves + 1) as 1 | 2 | 3),
+                  );
+                }}>
+                <Text style={styles.settingLabel}>
+                  Drop after {dropAfterMoves} missed {dropAfterMoves > 1 ? 'moves' : 'move'} ▾
+                </Text>
+              </Pressable>
+              <Pressable
+                style={styles.groupPillBtn}
+                onPress={() => setShowQuickSettings(false)}>
+                <Text style={styles.darkActionText}>Resume</Text>
+              </Pressable>
+            </View>
+          </View>
+        </Modal>
+        {/* Leave Table Confirmation Modal (REA Leave Flow) */}
+        <Modal visible={showLeaveConfirm} transparent animationType="fade">
+          <View style={styles.modalOverlay}>
+            <View style={styles.maroonModalCard}>
+              <Text style={styles.modalTitle}>Leave this table?</Text>
+              <Text style={styles.modalBody}>
+                Leaving mid-deal will end this table from your active games.
+              </Text>
+              <View style={styles.modalBtnRow}>
+                <Pressable
+                  style={styles.outlineOrangeBtn}
+                  onPress={() => setShowLeaveConfirm(false)}>
+                  <Text style={styles.outlineOrangeText}>Stay</Text>
+                </Pressable>
+                <Pressable
+                  style={styles.filledOrangeBtn}
+                  onPress={() => {
+                    setShowLeaveConfirm(false);
+                    handleLeaveTable();
+                  }}>
+                  <Text style={styles.darkActionText}>Leave Table</Text>
+                </Pressable>
+              </View>
+            </View>
+          </View>
+        </Modal>
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: '#380000' },
+  root: { flex: 1, backgroundColor: '#380000', paddingHorizontal: 10, paddingTop: 4 },
+  topPillBar: {
+    width: '86%',
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#111419',
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.12)',
+    paddingHorizontal: 14,
+    paddingVertical: 3,
+  },
+  exitBtn: { padding: 4 },
+  exitText: { color: '#E2E8F0', fontFamily: FONTS.bold, fontSize: 13 },
+  centerMeta: { alignItems: 'center' },
+  matchHeader: { color: '#FFFFFF', fontFamily: FONTS.bold, fontSize: 12 },
+  dealPill: { color: '#94A3B8', fontFamily: FONTS.medium, fontSize: 9 },
+  topRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  walletPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#1A1E26',
+    borderRadius: 14,
+    paddingLeft: 10,
+    paddingRight: 3,
+    paddingVertical: 2,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.14)',
+  },
+  walletText: { color: '#FFFFFF', fontFamily: FONTS.bold, fontSize: 11 },
+  plusBadge: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  plusBadgeText: { color: '#111827', fontFamily: FONTS.bold, fontSize: 12, lineHeight: 14 },
+  menuBtn: { paddingHorizontal: 4 },
+  menuText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
+  subRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 8,
+    marginTop: 2,
+    marginBottom: -18,
+    zIndex: 8,
+  },
+  subIconBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: '#14171D',
+    borderWidth: 1,
+    borderColor: 'rgba(212,160,36,0.55)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  subIconImg: { width: 22, height: 22 },
+  topRightSubRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  checksPillBtn: {
+    backgroundColor: 'rgba(14,17,22,0.88)',
+    borderWidth: 1,
+    borderColor: 'rgba(212,160,36,0.65)',
+    borderRadius: 14,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  checksPillText: {
+    color: '#FDE68A',
+    fontFamily: FONTS.semiBold,
+    fontSize: 10,
+  },
+  declareChecksTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 4,
+  },
+  declareChecksClose: {
+    color: '#CBD5E1',
+    fontFamily: FONTS.bold,
+    fontSize: 12,
+    paddingLeft: 8,
+  },
+  declareChecksBtn: {
+    backgroundColor: '#14171D',
+    borderWidth: 1,
+    borderColor: 'rgba(212,160,36,0.45)',
+    borderRadius: 12,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  declareChecksBtnText: { color: '#FDE68A', fontFamily: FONTS.bold, fontSize: 10 },
+  declareChecksCard: {
+    position: 'absolute',
+    right: 16,
+    top: 76,
+    zIndex: 30,
+    backgroundColor: '#191D1F',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.2)',
+    borderRadius: 10,
+    padding: 10,
+    width: 155,
+    gap: 6,
+  },
+  declareChecksHeader: { color: '#FDC830', fontFamily: FONTS.bold, fontSize: 11 },
+  declareCheckRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  declareCheckLabel: { color: '#FFFFFF', fontFamily: FONTS.medium, fontSize: 10 },
+  declareCheckPts: { color: '#FDC830', fontFamily: FONTS.bold, fontSize: 10 },
+  discardedPanel: {
+    position: 'absolute',
+    top: 48,
+    left: 10,
+    width: 196,
+    maxHeight: 186,
+    backgroundColor: '#4D0B0C',
+    borderRadius: 10,
+    paddingBottom: 10,
+    zIndex: 950,
+    elevation: 18,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.16)',
+  },
+  discardedHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 12,
+    paddingTop: 10,
+    paddingBottom: 8,
+  },
+  discardedTitle: {
+    color: '#FFFFFF',
+    fontFamily: FONTS.bold,
+    fontSize: 12,
+  },
+  discardedCloseBtn: {
+    width: 22,
+    height: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  discardedCloseText: {
+    color: '#FFFFFF',
+    fontFamily: FONTS.bold,
+    fontSize: 13,
+  },
+  discardedScroll: {
+    maxHeight: 138,
+  },
+  discardedGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    paddingHorizontal: 10,
+    gap: 8,
+  },
+  discardedCardSlot: {
+    position: 'relative',
+    alignItems: 'center',
+  },
+  discardedOpenBadge: {
+    position: 'absolute',
+    bottom: 2,
+    backgroundColor: '#F59E0B',
+    borderRadius: 3,
+    paddingHorizontal: 4,
+    paddingVertical: 1,
+  },
+  discardedOpenBadgeText: {
+    color: '#111827',
+    fontFamily: FONTS.bold,
+    fontSize: 7,
+  },
+  botDeclareBanner: {
+    position: 'absolute',
+    top: 46,
+    alignSelf: 'center',
+    zIndex: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: '#1F1608',
+    borderWidth: 1,
+    borderColor: '#F5B800',
+    borderRadius: 16,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+  },
+  botDeclareText: { color: '#FDE68A', fontFamily: FONTS.bold, fontSize: 11 },
+  declareNowBtn: {
+    backgroundColor: '#22C55E',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  felt: {
+    flex: 1,
+    backgroundColor: '#380000',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: 4,
+    paddingBottom: 10,
+    position: 'relative',
+  },
+  tableOvalImg: {
+    position: 'absolute',
+    top: 18,
+    width: '74%',
+    maxWidth: 520,
+    aspectRatio: 2.58,
+    alignSelf: 'center',
+  },
+  topSeat: { marginTop: -4 },
+  topSeatsRow6: {
+    width: '100%',
+    height: 66,
+    position: 'relative',
+    marginTop: 2,
+    zIndex: 6,
+  },
+  absTopSeat: {
+    position: 'absolute',
+    top: 0,
+    marginLeft: -56,
+    width: 112,
+    alignItems: 'center',
+  },
+  absTopSeatCenter: { left: '50%' },
+  absTopSeatDim: {
+    position: 'absolute',
+    top: 4,
+    marginLeft: -22,
+    width: 44,
+    alignItems: 'center',
+    opacity: 0.45,
+  },
+  emptySeatAvatar: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.35)',
+  },
+  emptySeatLabel: {
+    color: '#CBD5E1',
+    fontFamily: FONTS.medium,
+    fontSize: 8,
+    marginTop: 2,
+  },
+  turnNotePill: {
+    backgroundColor: 'rgba(0,0,0,0.48)',
+    paddingHorizontal: 10,
+    paddingVertical: 2,
+    borderRadius: 10,
+  },
+  turnNoteText: { color: '#FDE68A', fontFamily: FONTS.medium, fontSize: 9 },
+  centerDecks: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingLeft: 16,
+  },
+  openDeckSlotWrap: {
+    marginLeft: 18,
+  },
+  showHereSlotWrap: {
+    marginLeft: 56,
+  },
+  closedWithWildWrap: { flexDirection: 'row', alignItems: 'center' },
+  wildTucked: {
+    position: 'absolute',
+    left: -24,
+    top: 4,
+    transform: [{ rotate: '-90deg' }],
+  },
+  deckGlowWrap: { alignItems: 'center', justifyContent: 'center' },
+  deckGlow: { position: 'absolute', width: 56, height: 74 },
+  emptySlot: {
+    width: 46,
+    height: 64,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.25)',
+  },
+  showTarget: {
+    width: 50,
+    height: 64,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    borderColor: 'rgba(255, 255, 255, 0.7)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(0,0,0,0.2)',
+  },
+  showTargetHover: {
+    borderColor: '#4ADE80',
+    backgroundColor: 'rgba(34,197,94,0.28)',
+  },
+  showTargetText: {
+    color: 'rgba(255,255,255,0.65)',
+    fontFamily: FONTS.bold,
+    fontSize: 9,
+    textAlign: 'center',
+  },
+  handArea: {
+    width: '100%',
+    height: HAND_CARD_H + 18,
+    position: 'relative',
+    zIndex: 10,
+  },
+  meldLabelBox: {
+    position: 'absolute',
+    top: 0,
+    width: HAND_MELD_W,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
+  },
+  meldTick: { color: '#4ADE80', fontFamily: FONTS.bold, fontSize: 9 },
+  meldCross: { color: '#EF4444', fontFamily: FONTS.bold, fontSize: 9 },
+  meldLabelText: { color: '#FFFFFF', fontFamily: FONTS.semiBold, fontSize: 9 },
+  absHandCard: {
+    position: 'absolute',
+    left: 0,
+    top: 14,
+  },
+  draggingCard: { zIndex: 999, elevation: 16 },
+  flyOverlay: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    zIndex: 1000,
+    elevation: 20,
+  },
+  bottomSeatRow: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
+  },
+  dropPillBtn: {
+    position: 'absolute',
+    left: '59%',
+    borderWidth: 1.5,
+    borderColor: '#9F041B',
+    backgroundColor: '#F5515F',
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 16,
+  },
+  dropPillText: { color: '#FFFFFF', fontFamily: FONTS.bold, fontSize: 11 },
+  floatingBottomLeft: {
+    position: 'absolute',
+    left: 14,
+    bottom: 6,
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: 8,
+    zIndex: 15,
+  },
+  floatingBottomRight: {
+    position: 'absolute',
+    right: 14,
+    bottom: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    zIndex: 15,
+  },
+  addGamePill: {
+    backgroundColor: '#219921',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    marginBottom: 8,
+  },
+  addGamePillText: { color: '#FFFFFF', fontFamily: FONTS.bold, fontSize: 11 },
+  miniTableWrap: { alignItems: 'center', gap: 2 },
+  miniOval: {
+    width: 64,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: '#111419',
+    borderWidth: 1.5,
+    borderColor: 'rgba(255,255,255,0.25)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  miniOvalActive: {
+    borderColor: '#4ADE80',
+  },
+  miniDotsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 6,
+  },
+  miniDot: { width: 5, height: 5, borderRadius: 2.5, backgroundColor: '#CBD5E1' },
+  miniDotPlaying: { backgroundColor: '#4ADE80' },
+  miniDotDropped: { backgroundColor: '#EF4444' },
+  miniDotActive: { backgroundColor: '#F5B800' },
+  miniSubLabel: { color: '#CBD5E1', fontFamily: FONTS.medium, fontSize: 8 },
+  groupPillBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#FFE84C',
+    paddingHorizontal: 18,
+    paddingVertical: 9,
+    borderRadius: 20,
+  },
+  showPillBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#219921',
+    paddingHorizontal: 18,
+    paddingVertical: 9,
+    borderRadius: 20,
+  },
+  actionBtnIcon: { width: 16, height: 16 },
+  actionText: { color: '#FFFFFF', fontFamily: FONTS.bold, fontSize: 13 },
+  darkActionText: { color: '#111827', fontFamily: FONTS.bold, fontSize: 13 },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.72)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalCard: {
+    backgroundColor: COLORS.authCard,
+    borderRadius: 14,
+    padding: 16,
+    width: 380,
+    alignItems: 'center',
+    gap: 12,
+    borderWidth: 1,
+    borderColor: COLORS.borderSubtle,
+  },
+  maroonModalCard: {
+    backgroundColor: '#2B0608',
+    borderRadius: 14,
+    padding: 18,
+    width: 370,
+    alignItems: 'center',
+    gap: 12,
+    borderWidth: 1.5,
+    borderColor: 'rgba(245,158,11,0.45)',
+  },
+  modalCloseX: { position: 'absolute', right: 12, top: 10, padding: 4 },
+  modalCloseXText: { color: '#CBD5E1', fontSize: 14, fontWeight: '700' },
+  modalTitle: { color: '#FFFFFF', fontFamily: FONTS.bold, fontSize: 15, textAlign: 'center' },
+  modalBody: { color: '#CBD5E1', fontFamily: FONTS.regular, fontSize: 12, textAlign: 'center' },
+  modalBtnRow: { flexDirection: 'row', gap: 12 },
+  outlineOrangeBtn: {
+    borderWidth: 1.5,
+    borderColor: '#F59E0B',
+    paddingHorizontal: 22,
+    paddingVertical: 8,
+    borderRadius: 16,
+  },
+  outlineOrangeText: { color: '#F59E0B', fontFamily: FONTS.bold, fontSize: 12 },
+  filledOrangeBtn: {
+    backgroundColor: '#F59E0B',
+    paddingHorizontal: 22,
+    paddingVertical: 8,
+    borderRadius: 16,
+  },
+  historyGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: 'center' },
+  histScroll: { width: '100%', maxHeight: 140 },
+  histRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingVertical: 6,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255,255,255,0.08)',
+  },
+  histDeal: { color: '#FDE68A', fontFamily: FONTS.bold, fontSize: 12 },
+  histPts: { color: '#FFFFFF', fontFamily: FONTS.medium, fontSize: 12 },
+  settingToggle: {
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 8,
+  },
+  settingLabel: { color: '#FFFFFF', fontFamily: FONTS.bold, fontSize: 12 },
+  themeRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap', justifyContent: 'center' },
+  themeBtn: {
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 6,
+    borderWidth: 1.5,
+    borderColor: 'transparent',
+  },
+  themeBtnActive: { borderColor: COLORS.ctaGoldBright },
+  themeBtnText: { color: '#FFFFFF', fontFamily: FONTS.bold, fontSize: 11 },
+});

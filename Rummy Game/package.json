@@ -1,5 +1,5 @@
 {
-  "name": "cardculture-monorepo",
+  "name": "rummy-platform",
   "version": "1.0.0",
   "private": true,
   "workspaces": [
@@ -7,12 +7,22 @@
     "apps/*"
   ],
   "scripts": {
-    "test:engine": "npm --workspace=@cardculture/rummy-engine test",
-    "test:backend": "npm --workspace=@cardculture/backend test",
-    "test:mobile": "npm --workspace=@cardculture/mobile test",
-    "test": "npm run test:engine && npm run test:backend && npm run test:mobile",
-    "dev:backend": "npm --workspace=@cardculture/backend run dev",
-    "build:engine": "npm --workspace=@cardculture/rummy-engine run build",
-    "build:backend": "npm --workspace=@cardculture/backend run build"
+    "test:shared": "npm --workspace=@royaldeck/shared test",
+    "test:validation": "npm --workspace=@royaldeck/validation test",
+    "test:server": "npm --workspace=@royaldeck/backend test",
+    "test:mobile": "npm --workspace=RoyalDeckRummy test",
+    "test": "npm run test:shared && npm run test:validation && npm run test:server && npm run test:mobile",
+    "typecheck:shared": "npm --workspace=@royaldeck/shared run typecheck",
+    "typecheck:validation": "npm --workspace=@royaldeck/validation run typecheck",
+    "typecheck:server": "npm --workspace=@royaldeck/backend run typecheck",
+    "typecheck:mobile": "npm --workspace=RoyalDeckRummy run typecheck",
+    "typecheck": "npm run typecheck:shared && npm run typecheck:validation && npm run typecheck:server && npm run typecheck:mobile",
+    "dev:server": "npm --workspace=@royaldeck/backend run dev",
+    "start:mobile": "npm --workspace=RoyalDeckRummy run start",
+    "android:mobile": "npm --workspace=RoyalDeckRummy run android",
+    "ios:mobile": "npm --workspace=RoyalDeckRummy run ios",
+    "build:shared": "npm --workspace=@royaldeck/shared run build",
+    "build:validation": "npm --workspace=@royaldeck/validation run build",
+    "build:server": "npm --workspace=@royaldeck/backend run build"
   }
 }

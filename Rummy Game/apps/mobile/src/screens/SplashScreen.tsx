@@ -1,107 +1,98 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import React, { useEffect } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
-import LinearGradient from 'react-native-linear-gradient';
-import Orientation from 'react-native-orientation-locker';
-import { useDispatch } from 'react-redux';
-import { api, setApiToken } from '../services/api';
-import { realtime } from '../services/socket';
-import { setAuth } from '../store/store';
-import { COLORS, FONTS } from '../theme/tokens';
+import React, { useEffect, useRef } from 'react';
+import { Animated, Image, StyleSheet, Text, View } from 'react-native';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import type { AuthStackParamList } from '../navigation/types';
+import { FONTS } from '../theme/tokens';
+import { soundManager } from '../services/soundManager';
 
-export const SplashScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
-  const dispatch = useDispatch();
+const LOGO_IMG = require('../assets/branding/rummyculture_logo.png');
+
+type Props = NativeStackScreenProps<AuthStackParamList, 'Splash'>;
+
+export function SplashScreen({ navigation }: Props) {
+  const fadeAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    Orientation.lockToPortrait();
-    let mounted = true;
-
-    const bootstrap = async () => {
-      try {
-        const token = await AsyncStorage.getItem('cc_token');
-        if (token) {
-          setApiToken(token);
-          const { user } = await api.getSession();
-          if (!mounted) return;
-          dispatch(setAuth({ token, user }));
-          realtime.connect(token);
-          navigation.replace('LobbyStack');
-          return;
-        }
-      } catch {
-        await AsyncStorage.removeItem('cc_token');
-        setApiToken(null);
-      }
-      if (mounted) navigation.replace('Login');
-    };
-
-    const timer = setTimeout(bootstrap, 900);
-    return () => {
-      mounted = false;
-      clearTimeout(timer);
-    };
-  }, [dispatch, navigation]);
+    soundManager.play('animation_sound', 0.7);
+    Animated.timing(fadeAnim, {
+      toValue: 1,
+      duration: 500,
+      useNativeDriver: true,
+    }).start();
+    const timer = setTimeout(() => {
+      navigation.replace('Login');
+    }, 950);
+    return () => clearTimeout(timer);
+  }, [fadeAnim, navigation]);
 
   return (
-    <LinearGradient colors={[COLORS.MAROON_G1, COLORS.APP_THEME, COLORS.DARK_RED]} style={styles.container}>
-      <View style={styles.emblemOuter}>
-        <LinearGradient colors={[COLORS.MAROON_G2, COLORS.MAROON_G3]} style={styles.emblemInner}>
-          <Text style={styles.suitsTop}>♠  ♥</Text>
-          <Text style={styles.brandMonogram}>CC</Text>
-          <Text style={styles.suitsBot}>♦  ♣</Text>
-        </LinearGradient>
-      </View>
-      <Text style={styles.title}>CardCulture</Text>
-      <Text style={styles.subtitle}>INDIA'S FINEST RUMMY EXPERIENCE</Text>
-      <View style={styles.loaderWrap}>
-        <ActivityIndicator color={COLORS.SUNGLOW} size="large" />
-        <Text style={styles.loadingText}>Loading tables...</Text>
-      </View>
-    </LinearGradient>
+    <SafeAreaView style={styles.container}>
+      <Animated.View style={[styles.center, { opacity: fadeAnim }]} testID="route-Splash">
+        <Image source={LOGO_IMG} style={styles.logo} resizeMode="contain" />
+        <Text style={styles.practiceBadge}>PRACTICE</Text>
+
+        <View style={styles.footer}>
+          <Text style={styles.tagline}>INDIA&apos;S MOST TRUSTED RUMMY</Text>
+          <View style={styles.trustRow}>
+            <Text style={styles.trustText}>✓ RNG Certified</Text>
+            <Text style={styles.trustSep}>|</Text>
+            <Text style={styles.trustText}>100% Safe &amp; Secure</Text>
+            <Text style={styles.trustSep}>|</Text>
+            <Text style={styles.trustText}>18+ Only</Text>
+          </View>
+        </View>
+      </Animated.View>
+    </SafeAreaView>
   );
-};
+}
 
 const styles = StyleSheet.create({
-  container: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  emblemOuter: {
-    width: 118,
-    height: 118,
-    borderRadius: 59,
-    borderWidth: 2.5,
-    borderColor: COLORS.SUNGLOW,
-    padding: 5,
-    elevation: 10,
-  },
-  emblemInner: {
+  container: {
     flex: 1,
-    borderRadius: 54,
-    justifyContent: 'center',
+    backgroundColor: '#240507',
+  },
+  center: {
+    flex: 1,
     alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24,
   },
-  suitsTop: { color: COLORS.SUNGLOW, fontSize: 16, letterSpacing: 4 },
-  brandMonogram: {
-    color: COLORS.TEXT_PRIMARY_SOLID,
-    fontFamily: FONTS.HEADING,
-    fontSize: 34,
-    fontWeight: 'bold',
-    marginVertical: 2,
+  logo: {
+    width: 240,
+    height: 64,
   },
-  suitsBot: { color: COLORS.SUNGLOW, fontSize: 16, letterSpacing: 4 },
-  title: {
-    marginTop: 20,
-    color: COLORS.SUNGLOW,
-    fontFamily: FONTS.HEADING,
-    fontSize: 34,
-    fontWeight: 'bold',
-    letterSpacing: 1,
+  practiceBadge: {
+    color: '#F5B800',
+    fontFamily: FONTS.bold,
+    fontSize: 13,
+    letterSpacing: 3,
+    marginTop: 6,
   },
-  subtitle: {
-    color: COLORS.TEXT_PRIMARY,
-    fontFamily: FONTS.BODY_MEDIUM,
+  footer: {
+    position: 'absolute',
+    bottom: 36,
+    alignItems: 'center',
+    gap: 8,
+  },
+  tagline: {
+    color: '#FDE68A',
+    fontFamily: FONTS.semiBold,
+    fontSize: 12,
+    letterSpacing: 1.2,
+  },
+  trustRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  trustText: {
+    color: '#CBD5E1',
+    fontFamily: FONTS.medium,
     fontSize: 11,
-    letterSpacing: 2,
-    marginTop: 4,
   },
-  loaderWrap: { position: 'absolute', bottom: 48, alignItems: 'center' },
-  loadingText: { color: COLORS.TEXT_SECONDARY, fontFamily: FONTS.BODY, fontSize: 12, marginTop: 8 },
+  trustSep: {
+    color: '#64748B',
+    fontSize: 11,
+  },
 });
