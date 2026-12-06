@@ -1,0 +1,3 @@
+// Module ID: 1913
+// Dependencies: [1,172,2,1911,1622,1666]
+function(g,r,i,a,m,e,d){var t=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var l=t(r(d[1])),u=r(d[2]),n=t(r(d[3])),f=t(r(d[4])),c=t(r(d[5])),o=function(t){var o=t.onPress,s=t.icon,v=t.title;return l.default.createElement(c.default,{onPress:o},l.default.createElement(u.View,{style:n.default.items},l.default.createElement(u.View,{style:n.default.titleContainer},l.default.createElement(f.default,{style:n.default.itemTitle},v)),l.default.createElement(u.Image,{source:s,style:n.default.itemIcon})))};e.default=o}

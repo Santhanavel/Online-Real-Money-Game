@@ -1,0 +1,3 @@
+// Module ID: 2467
+// Dependencies: [2466]
+function(g,r,_i,a,m,_e,d){!(function(e,t){'use strict';'function'==typeof define&&define.amd?define('stack-generator',['stackframe'],t):'object'==typeof _e?m.exports=t(r(d[0])):e.StackGenerator=t(e.StackFrame)})(this,function(e){return{backtrace:function(t){var n=[],c=10;'object'==typeof t&&'number'==typeof t.maxStackSize&&(c=t.maxStackSize);for(var o=arguments.callee;o&&n.length<c&&o.arguments;){for(var f=new Array(o.arguments.length),i=0;i<f.length;++i)f[i]=o.arguments[i];/function(?:\s+([\w$]+))+\s*\(/.test(o.toString())?n.push(new e({functionName:RegExp.$1||void 0,args:f})):n.push(new e({args:f}));try{o=o.caller}catch(e){break}}return n}}})}

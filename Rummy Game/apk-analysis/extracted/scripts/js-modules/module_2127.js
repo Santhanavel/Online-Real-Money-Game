@@ -1,0 +1,3 @@
+// Module ID: 2127
+// Dependencies: [2,968]
+function(g,r,i,a,m,e,d){Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var t=r(d[0]),n=r(d[1]),o=t.StyleSheet.create({TableSelectorView:{alignItems:'center',justifyContent:'center',height:.8*n.CONTROLS_HEIGHT},GameDetails:{flexDirection:'row',alignItems:'center',justifyContent:'center'},GamePointsTitleText:{fontSize:.15*n.CONTROLS_HEIGHT,color:'#FFFFFF',lineHeight:.19*n.CONTROLS_HEIGHT},Icon:{height:.16*n.CONTROLS_HEIGHT,aspectRatio:1,marginRight:.03*n.CONTROLS_HEIGHT},GamePointsRupeeIcon:{fontSize:.15*n.CONTROLS_HEIGHT,color:'#FFFFFF',marginRight:.03*n.CONTROLS_HEIGHT,lineHeight:.19*n.CONTROLS_HEIGHT}});e.default=o}

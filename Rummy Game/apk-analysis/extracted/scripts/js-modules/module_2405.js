@@ -1,0 +1,3 @@
+// Module ID: 2405
+// Dependencies: [2,969]
+function(g,r,i,a,m,e,d){Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var t=r(d[0]),n=r(d[1]),o=t.StyleSheet.create({text:{color:'#ffffff',textAlign:'center',opacity:.8,fontSize:n.SIZES.s_12},actionsContainer:{flexDirection:'row',marginTop:n.SIZES.s_16,justifyContent:'center',alignContent:'center',minHeight:n.SIZES.s_32},btnContainer:{flexBasis:'auto',paddingHorizontal:n.SIZES.s_12},actionBtnText:{paddingHorizontal:n.SIZES.s_8},bodyContentView:{flexBasis:'auto'},practiceAppClickableText:{fontSize:n.SIZES.s_12,color:'white',opacity:.64,marginBottom:n.SIZES.s_10,textAlign:'center'},textUnderline:{textDecorationLine:'underline'},bottomSpace:{marginBottom:n.SIZES.s_4}});e.default=o}

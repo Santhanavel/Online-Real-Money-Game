@@ -1,0 +1,13 @@
+package com.google.android.datatransport.runtime.a0;
+
+/* JADX INFO: compiled from: TimeModule.java */
+/* JADX INFO: loaded from: classes2.dex */
+public abstract class b {
+    static a a() {
+        return new f();
+    }
+
+    static a b() {
+        return new e();
+    }
+}

@@ -1,0 +1,3 @@
+// Module ID: 3546
+// Dependencies: [1,172,2,2926,2871,3547]
+function(g,r,i,a,m,e,d){var t=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var l=t(r(d[1])),c=r(d[2]),n=r(d[3]),o=t(r(d[4])),u=t(r(d[5])),f=function(t){var f=t.checked,s=t.onPress,v=void 0===s?function(){}:s,y=t.imageStyle;return l.default.createElement(c.View,{style:u.default.container},l.default.createElement(o.default,{onPress:v},l.default.createElement(c.View,{style:[u.default.controlBar,f?u.default.controlBarChecked:{}]},f?l.default.createElement(c.Image,{source:n.Images.borderCheckIcon,style:[u.default.control,y]}):l.default.createElement(c.Image,{source:n.Images.borderUncheckIcon,style:[u.default.control,y]}))))};e.default=f}

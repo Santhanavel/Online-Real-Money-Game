@@ -1,0 +1,3 @@
+// Module ID: 3636
+// Dependencies: [2,2853,3591]
+function(g,r,i,a,m,e,d){Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var t=r(d[0]),o=r(d[1]),n=r(d[2]),l=t.StyleSheet.create({image:{resizeMode:'cover',height:'100%',width:'100%'},amountHeaderText:{fontSize:14,color:n.TEXT_COLORS.PRIMARY_SOLID,paddingLeft:o.SIZES.s_12},paymentModesContainer:{paddingHorizontal:o.SIZES.s_24,paddingVertical:o.SIZES.s_6,flex:1},loadingText:{fontSize:12,color:n.TEXT_COLORS.PRIMARY_SOLID,fontFamily:'Barlow'},loader:{position:'absolute',top:0,left:0,width:'100%',height:'100%',backgroundColor:'#00000079',justifyContent:'center'}});e.default=l}

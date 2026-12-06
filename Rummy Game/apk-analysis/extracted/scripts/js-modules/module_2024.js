@@ -1,0 +1,3 @@
+// Module ID: 2024
+// Dependencies: [1,172,614,1050,2025,1018,970]
+function(g,r,i,a,m,e,d){var n=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var t=n(r(d[1])),o=r(d[2]),u=n(r(d[3])),l=n(r(d[4])),c=r(d[5]),f=r(d[6]),s=(0,o.connect)(function(n){return{joinedGames:n.joinedGamesReducer.joinedGames}})(function(n){var o=n.joinedGames;return!o||u.default.isEmpty(o)?null:Object.keys(o).map(function(n){var u=parseInt(n,10),s=(0,c.getZionRoomNameFromTableId)(u);return o[n].tableType===f.TABLE_TYPE.PRIVATE?t.default.createElement(l.default,{key:s,zionRoomName:s}):null})});e.default=s}

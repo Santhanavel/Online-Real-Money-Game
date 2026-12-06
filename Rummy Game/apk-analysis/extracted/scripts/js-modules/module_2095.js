@@ -1,0 +1,3 @@
+// Module ID: 2095
+// Dependencies: [1,172,2,1603,2096,1629,2097,1113]
+function(g,r,i,a,m,e,d){var t=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var l=t(r(d[1])),o=r(d[2]),u=t(r(d[3])),n=t(r(d[4])),f=t(r(d[5])),c=t(r(d[6])),s=r(d[7]),p=function(t){var p=t.title,E=t.handleClose,v=t.removeCloseOption;return l.default.createElement(u.default,{colors:s.THEME.popup.header},l.default.createElement(o.View,{style:[n.default.container,{borderBottomColor:s.THEME.popup.separatorColor}]},l.default.createElement(f.default,{style:n.default.title,weight:"bold"},p),!v&&l.default.createElement(o.View,{style:n.default.closeButton},l.default.createElement(c.default,{onPress:E}))))};e.default=p}

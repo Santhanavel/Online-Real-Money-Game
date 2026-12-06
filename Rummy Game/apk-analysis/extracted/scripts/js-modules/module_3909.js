@@ -1,0 +1,3 @@
+// Module ID: 3909
+// Dependencies: [2,2853]
+function(g,r,i,a,m,e,d){Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var n=r(d[0]),t=r(d[1]),o=n.StyleSheet.create({agreeBtnContainer:{width:t.SIZES.s_90,alignSelf:'flex-end'},anotherBankBtnContainer:{width:t.SIZES.s_150,alignSelf:'flex-end'},modalContainer:{backgroundColor:'#fff',paddingVertical:t.SIZES.s_24,paddingHorizontal:t.SIZES.s_40,borderRadius:t.SIZES.s_12,borderWidth:1.5,borderColor:'#E0E0E0',position:'relative'},ctaContainer:{display:'flex',flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginHorizontal:t.SIZES.s_34},consentText:{marginLeft:t.SIZES.s_8,color:'#141414',fontSize:t.SIZES.s_14,lineHeight:t.SIZES.s_20}});e.default=o}

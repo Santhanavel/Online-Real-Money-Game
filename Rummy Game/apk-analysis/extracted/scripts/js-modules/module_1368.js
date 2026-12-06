@@ -1,0 +1,3 @@
+// Module ID: 1368
+// Dependencies: [1367]
+function(g,r,_i,a,m,e,d){"use strict";Object.defineProperty(e,"__esModule",{value:!0}),e.compare=void 0;var t=r(d[0]);function n(t,n){var o=t.length;if(o!==n.length)return!1;for(var u=0;u<o;u++)if(!c(t[u],n[u]))return!1;return!0}function o(n,o){var u=Object.keys(n),f=Object.keys(o),i=u.length;if(i!==f.length)return!1;for(var v=0;v<i;v++){var l=u[v];if(!t.hasOwnProperty.call(o,l)||!c(n[l],o[l]))return!1}return!0}function c(c,u){if(c===u)return!0;var f=t.objectType(c),i=t.objectType(u);return'array'==f&&'array'==i?n(c,u):'object'==f&&'object'==i&&o(c,u)}e.compare=c}

@@ -1,0 +1,3 @@
+// Module ID: 2101
+// Dependencies: [1,22,93,172,1730,2,2102,969]
+function(g,r,i,a,m,e,d){var t=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var n=t(r(d[1])),l=t(r(d[2])),u=t(r(d[3])),o=t(r(d[4])),I=r(d[5]),A=t(r(d[6])),O=r(d[7]),c=["children","isVisible","containerStyle"],M=function(t){var M=t.children,N=t.isVisible,_=t.containerStyle,f=(0,l.default)(t,c);return u.default.createElement(o.default,(0,n.default)({isVisible:N,animationIn:O.MODAL_ANIMATION_IN,animationOut:O.MODAL_ANIMATION_OUT,backdropOpacity:.6,useNativeDriver:!0,hideModalContentWhileAnimating:!0,animationInTiming:O.MODAL_ANIMATION_TIMING.in,animationOutTiming:O.MODAL_ANIMATION_TIMING.out},f),u.default.createElement(I.View,{style:[A.default.container,_&&_]},M))};e.default=M}

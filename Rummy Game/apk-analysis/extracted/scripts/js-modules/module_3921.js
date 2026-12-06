@@ -1,0 +1,3 @@
+// Module ID: 3921
+// Dependencies: [2]
+function(g,r,i,a,m,e,d){Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var t=r(d[0]).StyleSheet.create({timeCont:{flexDirection:'row',justifyContent:'center'},timeTxt:{color:'#FFFFFF',marginVertical:2,backgroundColor:'transparent'},timeInnerCont:{flexDirection:'row',justifyContent:'center',alignItems:'center'},digitCont:{borderRadius:9,marginHorizontal:2,alignItems:'center',justifyContent:'center'},doubleDigitCont:{justifyContent:'center',alignItems:'center'},digitTxt:{color:'#FFFFFF',fontVariant:['tabular-nums']},separatorTxt:{backgroundColor:'transparent',fontWeight:'bold'}});e.default=t}

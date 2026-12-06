@@ -1,0 +1,3 @@
+// Module ID: 2214
+// Dependencies: [1,172,2,614,2215,2216]
+function(g,r,i,a,m,e,d){var t=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var l=t(r(d[1])),n=r(d[2]),u=r(d[3]),c=t(r(d[4])),f=t(r(d[5])),o=((0,u.connect)(function(t){var l=t.gameRoomLobbyReducer,n=t.langReducer;return{currentGameType:l.currentGameType,appLanguage:n.appLanguage}},{}),function(t){return l.default.createElement(l.default.Fragment,null,l.default.createElement(n.View,{style:c.default.Container},l.default.createElement(n.View,{style:c.default.SelectorsAndHelpView},l.default.createElement(n.View,{style:c.default.ActionSelectorView},l.default.createElement(f.default,null)),l.default.createElement(n.View,{style:c.default.HelpView}))))});e.default=o}

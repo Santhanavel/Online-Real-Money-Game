@@ -1,0 +1,3 @@
+// Module ID: 1914
+// Dependencies: [2,1614,969,1053]
+function(g,r,i,a,m,e,d){Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var t=r(d[0]),o=r(d[1]),n=r(d[2]),S=r(d[3]),l=t.StyleSheet.create({container:{flexBasis:o.CONTROLS_HEIGHT,zIndex:n.Z_INDEX.sm,position:'absolute',left:0,flex:1,paddingHorizontal:.5*o.CONTROLS_HEIGHT,paddingVertical:.5*o.CONTROLS_HEIGHT,alignItems:'center',justifyContent:'space-between'},icon:{paddingBottom:S.SIZES.s_16,zIndex:1},iconStyle:{height:S.SIZES.s_32,width:S.SIZES.s_32,tintColor:S.COLORS.white},gameId:{transform:[{rotate:'-90deg'}],position:'absolute',top:'110%',width:'500%'},gameIdText:{color:S.COLORS.white,opacity:.24,fontSize:S.SIZES.s_8}});e.default=l}

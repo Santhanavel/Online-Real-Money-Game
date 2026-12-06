@@ -1,0 +1,3 @@
+// Module ID: 3363
+// Dependencies: [1,172,2,2869,2926,2860,3364]
+function(g,r,i,a,m,e,d){var t=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var l=t(r(d[1])),u=r(d[2]),f=t(r(d[3])),n=r(d[4]),c=t(r(d[5])),s=t(r(d[6])),o=function(t){var o=t.containerStyle;return l.default.createElement(u.View,{style:o},l.default.createElement(u.View,{style:s.default.container},l.default.createElement(f.default,{style:s.default.primaryText},"Playship Ver. ",c.default.getHostAppVersion()),l.default.createElement(f.default,{style:s.default.separator},"|"),l.default.createElement(f.default,{style:s.default.primaryText},"Made with  ",l.default.createElement(u.Image,{source:n.Images.redHeart,style:s.default.heartIcon})," in India")))};e.default=o}

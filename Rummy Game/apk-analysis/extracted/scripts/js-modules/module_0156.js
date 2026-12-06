@@ -1,0 +1,3 @@
+// Module ID: 156
+// Dependencies: [157,158,162,164]
+function(g,r,i,a,m,e,d){'use strict';var t,n,s,u,o=r(d[0]),f=r(d[1]),c=r(d[2]).pickScale;function l(){if(u)return u;var t=g.nativeExtensions&&g.nativeExtensions.SourceCode;return t||(t=r(d[3]).default),u=t.getConstants().scriptURL}function v(){if(void 0===n){var t=l(),s=t&&t.match(/^https?:\/\/.*?\//);n=s?s[0]:null}return n}function p(t){if(t){if(t.startsWith('assets://'))return null;(t=t.substring(0,t.lastIndexOf('/')+1)).includes('://')||(t='file://'+t)}return t}m.exports=function(n){if('object'==typeof n)return n;var u=o.getAssetByID(n);if(!u)return null;var c=new f(v(),(void 0===s&&(s=p(l())),s),u);return t?t(c):c.defaultAsset()},m.exports.pickScale=c,m.exports.setCustomSourceTransformer=function(n){t=n}}

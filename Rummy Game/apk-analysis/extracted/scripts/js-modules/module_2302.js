@@ -1,0 +1,3 @@
+// Module ID: 2302
+// Dependencies: [1,22,2,968,969]
+function(g,r,i,a,m,e,d){var t=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var o=t(r(d[1])),_=r(d[2]),l=r(d[3]),n=r(d[4]),D=_.StyleSheet.create({openDeckContainer:{position:'relative',alignSelf:'center',width:l.TABLE_DECK_CARD_SIZE.width,height:l.TABLE_DECK_CARD_SIZE.height,backgroundColor:'#00000060',borderRadius:l.TABLE_DECK_CARD_SIZE.borderRadius,zIndex:n.Z_INDEX.xs},openDeckCard:(0,o.default)({},_.StyleSheet.absoluteFillObject,{zIndex:n.Z_INDEX.xs}),raiseAboveOtherDeckCard:{zIndex:n.Z_INDEX.sm}});e.default=D}

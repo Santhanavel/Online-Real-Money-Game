@@ -1,0 +1,53 @@
+import React, { useEffect } from 'react';
+import { NavigationContainer } from '@react-navigation/native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { AppState, StatusBar, StyleSheet, View } from 'react-native';
+import { RootNavigator } from './navigation/RootNavigator';
+import { useAppStore } from './store/useAppStore';
+
+export function App() {
+  const hydrateSession = useAppStore(s => s.hydrateSession);
+  const reconcileAllActiveTables = useAppStore(s => s.reconcileAllActiveTables);
+  const isHydrated = useAppStore(s => s.isHydrated);
+
+  useEffect(() => {
+    hydrateSession();
+  }, [hydrateSession]);
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', nextState => {
+      if (nextState === 'active') {
+        reconcileAllActiveTables(Date.now());
+      }
+    });
+    return () => sub.remove();
+  }, [reconcileAllActiveTables]);
+
+  return (
+    <GestureHandlerRootView style={styles.root}>
+      <StatusBar hidden />
+      <SafeAreaProvider>
+        {isHydrated ? (
+          <NavigationContainer>
+            <RootNavigator />
+          </NavigationContainer>
+        ) : (
+          <View style={styles.loading} />
+        )}
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+  },
+  loading: {
+    flex: 1,
+    backgroundColor: '#240507',
+  },
+});
+
+export default App;

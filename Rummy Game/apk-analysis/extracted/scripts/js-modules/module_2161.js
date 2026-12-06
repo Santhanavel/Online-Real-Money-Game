@@ -1,0 +1,3 @@
+// Module ID: 2161
+// Dependencies: [2,969]
+function(g,r,i,a,m,e,d){Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var t=r(d[0]),o=r(d[1]),n=t.StyleSheet.create({tagBackground:{flex:1,flexDirection:'row',width:'100%',justifyContent:'center',alignItems:'center',borderTopLeftRadius:o.SIZES.s_8,borderTopRightRadius:o.SIZES.s_8,paddingVertical:o.SIZES.s_4},starImage:{height:o.SIZES.s_14,aspectRatio:1},tagTextStyle:{fontSize:o.SIZES.s_14,lineHeight:o.SIZES.s_18,fontWeight:'bold',color:'#222B45'},transform360deg:{transform:[{rotate:'180deg'}]},starsImageView:{marginHorizontal:o.SIZES.s_6,justifyContent:'center',alignItems:'center'}});e.default=n}

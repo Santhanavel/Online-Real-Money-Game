@@ -1,0 +1,14 @@
+package com.google.android.play.core.internal;
+
+import java.io.File;
+
+/* JADX INFO: loaded from: classes2.dex */
+final class n0 implements y {
+    n0() {
+    }
+
+    @Override // com.google.android.play.core.internal.y
+    public final boolean a(Object obj, File file, File file2) {
+        return true;
+    }
+}

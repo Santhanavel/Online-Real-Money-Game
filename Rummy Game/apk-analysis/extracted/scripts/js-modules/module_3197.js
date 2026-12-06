@@ -1,0 +1,3 @@
+// Module ID: 3197
+// Dependencies: [1,2,2918]
+function(g,r,i,a,m,e,d){var n=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var t=r(d[1]),o=n(r(d[2])),u=t.NativeModules.RummyEventEmitter,v=function(){return null!=u||(o.default.write('WARN: React Bridge not registered in Native. Ignore if using uncompiled SDK'),!1)},s={isBridgeActive:v,sendEvent:function(n){v()&&u.sendMessageToNative(n)},sendError:function(n){v()&&u.sendMessageToNative(n)},logEvent:function(n,t){var o={eventName:n,properties:t};v()&&u.logEvent(o)},navigate:function(n,t){var o={action:n,additionalParams:t};v()&&u.navigate(o)},sendJSInit:function(){v()&&u.sendJSInit()},navigateToHostApp:function(){v()&&u.handleBackButton()}};e.default=s}

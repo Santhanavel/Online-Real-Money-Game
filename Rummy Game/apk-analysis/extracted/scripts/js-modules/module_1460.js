@@ -1,0 +1,3 @@
+// Module ID: 1460
+// Dependencies: [9,10]
+function(g,r,i,a,m,e,d){"use strict";var t=r(d[0]),n=r(d[1]);Object.defineProperty(e,"__esModule",{value:!0});var o=(function(){function o(n,f,s){t(this,o);var u=s.MCS||s||{};this.region=u.region||s.region,this.baseUrl=(void 0===this.region?'https://mcs.us1.twilio.com':"https://mcs."+this.region+".twilio.com")+f,this.token=n,this.retryWhenThrottledOverride=u.retryWhenThrottledOverride,this.backoffConfigOverride=u.backoffConfigOverride}return n(o,[{key:"updateToken",value:function(t){this.token=t}}],[{key:"backoffConfigDefault",get:function(){return{min:1e3,max:4e3,maxAttemptsCount:3}}},{key:"retryWhenThrottledDefault",get:function(){return!0}}]),o})();e.Configuration=o}

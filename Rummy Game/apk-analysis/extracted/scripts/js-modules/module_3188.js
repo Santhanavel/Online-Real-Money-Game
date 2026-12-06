@@ -1,0 +1,3 @@
+// Module ID: 3188
+// Dependencies: [2446]
+function(g,r,i,a,m,e,d){Object.defineProperty(e,"__esModule",{value:!0}),e.default=function(n){if(!(0,t.isObject)(n))throw new Error("'dynamicLinksParams.social' must be an object.");var s={};if(n.descriptionText){if(!(0,t.isString)(n.descriptionText))throw new Error("'dynamicLinksParams.social.descriptionText' must be a string.");s.descriptionText=n.descriptionText}if(n.imageUrl){if(!(0,t.isString)(n.imageUrl))throw new Error("'dynamicLinksParams.social.imageUrl' must be a string.");s.imageUrl=n.imageUrl}if(n.title){if(!(0,t.isString)(n.title))throw new Error("'dynamicLinksParams.social.title' must be a string.");s.title=n.title}return s};var t=r(d[0])}

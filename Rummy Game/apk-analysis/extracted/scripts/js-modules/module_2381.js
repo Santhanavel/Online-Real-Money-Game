@@ -1,0 +1,3 @@
+// Module ID: 2381
+// Dependencies: [1,279,2382,959]
+function(g,r,i,a,m,e,d){var n=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.imageToBase64=e.default=void 0;var t=n(r(d[1])),u=n(r(d[2])),o=n(r(d[3])),c=function(n){return t.default.async(function(t){for(;;)switch(t.prev=t.next){case 0:return t.abrupt("return",new Promise(function(t,c){u.default.getBase64String(n).then(function(n){t("data:image/png;base64,"+n)}).catch(function(n){o.default.write(n,' while converting image to base64'),c(n)})}));case 1:case"end":return t.stop()}},null,null,null,Promise)};e.imageToBase64=c;var l=c;e.default=l}

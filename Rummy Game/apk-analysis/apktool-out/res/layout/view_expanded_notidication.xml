@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout android:id="@id/notification_container" android:layout_width="match_parent" android:layout_height="wrap_content"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <RelativeLayout android:id="@id/icon_container" android:layout_width="wrap_content" android:layout_height="wrap_content">
+        <ImageView android:id="@id/big_icon" android:paddingLeft="8.0dp" android:paddingTop="2.0dp" android:paddingRight="2.0dp" android:paddingBottom="1.0dp" android:layout_width="50.0dp" android:layout_height="50.0dp" android:src="@drawable/notification_red" />
+    </RelativeLayout>
+    <LinearLayout android:gravity="center_vertical" android:orientation="vertical" android:id="@id/notification_main" android:paddingLeft="10.0dp" android:layout_width="wrap_content" android:layout_height="50.0dp" android:layout_toRightOf="@id/icon_container" android:layout_alignParentBottom="false">
+        <TextView android:textSize="14.0dp" android:textStyle="bold" android:id="@id/content_title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Rummyculture App" android:singleLine="true" />
+        <TextView android:textSize="12.0dp" android:ellipsize="none" android:id="@id/content_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="RummyCulture App!" android:maxLines="2" />
+    </LinearLayout>
+    <LinearLayout android:orientation="horizontal" android:id="@id/notification_info" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="1.0dp" android:layout_below="@id/icon_container">
+        <ImageView android:id="@id/notification_img" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2.0dp" android:scaleType="fitXY" android:adjustViewBounds="true" android:maxHeight="156.0dp" />
+    </LinearLayout>
+    <LinearLayout android:orientation="horizontal" android:id="@id/notification_ctas" android:visibility="gone" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_below="@id/notification_info" android:layout_centerInParent="true">
+        <Button android:textStyle="bold" android:id="@id/left_button" android:background="#eeeeee" android:visibility="gone" android:layout_width="0.0dp" android:layout_height="50.0dp" android:text="HIDE" android:layout_weight="1.0" />
+        <Button android:textStyle="bold" android:id="@id/right_button" android:background="#eeeeee" android:visibility="gone" android:layout_width="0.0dp" android:layout_height="50.0dp" android:text="CLICK ME" android:layout_weight="1.0" />
+    </LinearLayout>
+</RelativeLayout>

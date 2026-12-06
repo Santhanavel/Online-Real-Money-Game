@@ -1,0 +1,3 @@
+// Module ID: 3521
+// Dependencies: [1,22,2,2853,2857]
+function(g,r,i,a,m,e,d){var t=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var o=t(r(d[1])),S=r(d[2]),n=r(d[3]),l=r(d[4]),c=S.StyleSheet.create({mainContainer:{marginTop:n.SIZES.s_16},container:{width:n.SIZES.s_280,paddingVertical:n.SIZES.s_12,paddingHorizontal:n.SIZES.s_10},sectionTextStyle:(0,o.default)({},l.textStyles.fontSize14,{color:n.COLORS.white,textAlignVertical:'top',paddingBottom:n.SIZES.s_8}),subSectionTextStyle:(0,o.default)({},l.textStyles.fontSize12,{color:n.COLORS.white,textAlignVertical:'top',paddingBottom:n.SIZES.s_8})});e.default=c}

@@ -1,0 +1,3 @@
+// Module ID: 2548
+// Dependencies: [1,46,172,1603,2439,2549]
+function(g,r,i,a,m,e,d){var t=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var l=t(r(d[1])),o=t(r(d[2])),n=t(r(d[3])),u=r(d[4]),f=t(r(d[5])),c=function(t){var c,v,s=t.children,_=t.skin,O=void 0===_?'dark':_,b=t.hasBorder,y=t.styles,A=void 0===y?[]:y;return o.default.createElement(n.default,{colors:null==(c=u.TOAST_COLOR_MAP[O])?void 0:c.gradient,style:[f.default.container,b&&f.default.borderStyle,b&&{borderColor:(null==(v=u.TOAST_COLOR_MAP[O])?void 0:v.border)||'transparent'}].concat((0,l.default)(A))},s)};e.default=c}

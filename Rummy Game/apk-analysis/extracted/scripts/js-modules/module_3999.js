@@ -1,0 +1,3 @@
+// Module ID: 3999
+// Dependencies: [2,2986]
+function(g,r,i,a,m,e,d){Object.defineProperty(e,"__esModule",{value:!0}),e.generateWhatsAppInfo=e.default=void 0;var t=r(d[0]),n=r(d[1]),o=function(){var t=(0,n.getReferralCode)(),o="https://links.rummyculture.com/?link=https://www.rummyculture.com/deeplink/55?ref%3D"+t+"&apn=com.gameskraft.rummyculture&afl=https://www.rummyculture.com/instant-cash-for-referees/?ref%3D"+t+"_2"+"%26autoDownload%3Dtrue";return{body:'Hey! Check out the Game Performance feature where you can see your past games score and tips to improve. Sign up with my link here: <<Link>>'.replace('<<Link>>',o),referralCode:t,createLinkWhatsapp:o}};e.generateWhatsAppInfo=o;var u=function(){t.Linking.openURL("whatsapp://send?text="+o().body)};e.default=u}

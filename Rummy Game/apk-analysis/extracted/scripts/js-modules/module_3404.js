@@ -1,0 +1,3 @@
+// Module ID: 3404
+// Dependencies: [2]
+function(g,r,i,a,m,e,d){Object.defineProperty(e,"__esModule",{value:!0}),e.AnimatedTiming=e.AnimatedSpring=e.AnimateWiggle=void 0;var n=r(d[0]),t=function(t,u,o){var v=!(arguments.length>3&&void 0!==arguments[3])||arguments[3];return n.Animated.timing(t,{toValue:u,duration:o,useNativeDriver:v})};e.AnimatedTiming=t;e.AnimatedSpring=function(t,u){var o=!(arguments.length>2&&void 0!==arguments[2])||arguments[2];return n.Animated.spring(t,{toValue:u,useNativeDriver:o})};e.AnimateWiggle=function(u){n.Animated.sequence([t(u,10,100,!0),t(u,-10,100,!0),t(u,10,100,!0),t(u,0,100,!0)]).start()}}

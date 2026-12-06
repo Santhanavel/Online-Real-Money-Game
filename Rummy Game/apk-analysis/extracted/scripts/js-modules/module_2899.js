@@ -1,0 +1,3 @@
+// Module ID: 2899
+// Dependencies: [2886]
+function(g,r,i,a,m,e,d){'use strict';var n=r(d[0]);m.exports=n.isStandardBrowserEnv()?{write:function(t,o,u,s,c,p){var h=[];h.push(t+'='+encodeURIComponent(o)),n.isNumber(u)&&h.push('expires='+new Date(u).toGMTString()),n.isString(s)&&h.push('path='+s),n.isString(c)&&h.push('domain='+c),!0===p&&h.push('secure'),document.cookie=h.join('; ')},read:function(n){var t=document.cookie.match(new RegExp('(^|;\\s*)('+n+')=([^;]*)'));return t?decodeURIComponent(t[3]):null},remove:function(n){this.write(n,'',Date.now()-864e5)}}:{write:function(){},read:function(){return null},remove:function(){}}}

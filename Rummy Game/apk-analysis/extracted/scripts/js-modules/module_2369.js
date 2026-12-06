@@ -1,0 +1,3 @@
+// Module ID: 2369
+// Dependencies: [2]
+function(g,r,i,a,m,e,d){'use strict';Object.defineProperty(e,"__esModule",{value:!0}),e.removeAllListeners=e.addListener=void 0;var t=r(d[0]);e.default=t.NativeModules.RNCClipboard;var n='RNCClipboard_TEXT_CHANGED',o=new t.NativeEventEmitter(t.NativeModules.RNCClipboard),s=o.listenerCount;s=s?o.listenerCount.bind(o):function(t){return o.listeners(t).length};e.addListener=function(l){0===s(n)&&t.NativeModules.RNCClipboard.setListener();var v=o.addListener(n,l);return v._remove=v.remove,v.remove=function(){this._remove(),0===s(n)&&t.NativeModules.RNCClipboard.removeListener()},v};e.removeAllListeners=function(){o.removeAllListeners(n),t.NativeModules.RNCClipboard.removeListener()}}

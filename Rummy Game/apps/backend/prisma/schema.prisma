@@ -1,0 +1,146 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                  String              @id @default(cuid())
+  phone               String?             @unique
+  username            String              @unique
+  displayName         String
+  email               String?
+  avatarId            Int                 @default(0)
+  isGuest             Boolean             @default(false)
+  clubTier            String              @default("bronze")
+  language            String              @default("en")
+  chips               Int                 @default(10000)
+  bonusChips          Int                 @default(500)
+  totalGames          Int                 @default(0)
+  totalWins           Int                 @default(0)
+  dailyPlayLimit      Int?
+  isAdmin             Boolean             @default(false)
+  isBlocked           Boolean             @default(false)
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+  seats               TableSeat[]
+  transactions        WalletTransaction[]
+  notifications       Notification[]
+  tickets             SupportTicket[]
+}
+
+model OtpSession {
+  id        String   @id @default(cuid())
+  phone     String
+  code      String
+  expiresAt DateTime
+  verified  Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model GameVariant {
+  id              String      @id
+  variantType     Int         // 100=Points, 200=Pool101, 201=Pool201, 202=Pool61, 300=Deals
+  name            String
+  maxPlayers      Int         // 2 or 6
+  pointValue      Float       @default(1)
+  entryFee        Int         @default(0)
+  maxScore        Int         @default(80)
+  dealCount       Int         @default(1)
+  cardsPerPlayer  Int         @default(13)
+  isPractice      Boolean     @default(true)
+  isTurbo         Boolean     @default(false)
+  turnTimerSec    Int         @default(30)
+  graceTimerSec   Int         @default(15)
+  tables          GameTable[]
+}
+
+model GameTable {
+  id              String        @id @default(cuid())
+  variantId       String
+  variant         GameVariant   @relation(fields: [variantId], references: [id])
+  status          Int           @default(1) // SERVER_TABLE_STATES: 1=NEW..11=COMPLETED
+  currentRound    Int           @default(1)
+  dealerSeat      Int           @default(0)
+  wildJokerRank   Int?
+  currentTurnSeat Int?
+  turnPhase       Int           @default(1) // 1=PICK, 2=DISCARD
+  turnExpiresAt   DateTime?
+  stateJson       String        @default("{}")
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  seats           TableSeat[]
+  histories       GameHistory[]
+}
+
+model TableSeat {
+  id           String    @id @default(cuid())
+  tableId      String
+  table        GameTable @relation(fields: [tableId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User      @relation(fields: [userId], references: [id])
+  seatIndex    Int
+  status       String    @default("Waiting")
+  handJson     String    @default("[]")
+  meldsJson    String    @default("[]")
+  roundScore   Int       @default(0)
+  totalScore   Int       @default(0)
+  turnCount    Int       @default(0)
+  isDropped    Boolean   @default(false)
+  isConnected  Boolean   @default(true)
+  rejoinCount  Int       @default(0)
+
+  @@unique([tableId, seatIndex])
+  @@unique([tableId, userId])
+}
+
+model GameHistory {
+  id          String    @id @default(cuid())
+  tableId     String
+  table       GameTable @relation(fields: [tableId], references: [id], onDelete: Cascade)
+  variantId   String
+  roundNumber Int
+  winnerId    String?
+  potAmount   Int       @default(0)
+  summaryJson String
+  createdAt   DateTime  @default(now())
+}
+
+model WalletTransaction {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type         String   // DAILY_CLAIM | ENTRY_FEE | WINNINGS | REFUND | BONUS | ADMIN_ADJUST
+  amount       Int
+  balanceAfter Int
+  description  String
+  referenceId  String?
+  createdAt    DateTime @default(now())
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  body      String
+  channel   String   @default("GKCDefault")
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model SupportTicket {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject   String
+  category  String
+  message   String
+  status    String   @default("OPEN")
+  reply     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

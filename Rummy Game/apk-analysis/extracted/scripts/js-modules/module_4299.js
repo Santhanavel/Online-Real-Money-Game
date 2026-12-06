@@ -1,0 +1,3 @@
+// Module ID: 4299
+// Dependencies: [2,949]
+function(g,r,i,a,m,e,d){Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var t=r(d[0]),S=r(d[1]),n=t.StyleSheet.create({container:{width:S.SIZES.s_75,minHeight:S.SIZES.s_110,backgroundColor:S.COLORS.WHITE,borderRadius:S.SIZES.s_6,marginTop:S.SIZES.s_10,marginLeft:S.SIZES.s_10,justifyContent:'space-evenly'},makeCenter:{alignItems:'center'},headerTxt:{textAlign:'center',fontSize:S.SIZES.s_12},centerImg:{width:S.SIZES.s_60,height:S.SIZES.s_40,marginVertical:S.SIZES.s_8},bottomTxt:{color:'rgb(161, 6, 1)',paddingTop:S.SIZES.s_2,fontSize:S.SIZES.s_12},gameValue:{flexDirection:'row',alignItems:'center',alignSelf:'center'}});e.default=n}

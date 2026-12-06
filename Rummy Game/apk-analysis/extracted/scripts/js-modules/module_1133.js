@@ -1,0 +1,3 @@
+// Module ID: 1133
+// Dependencies: [1130]
+function(g,r,i,a,m,e,d){'use strict';var n=r(d[0]);function t(n){return encodeURIComponent(n).replace(/%3A/gi,':').replace(/%24/g,'$').replace(/%2C/gi,',').replace(/%20/g,'+').replace(/%5B/gi,'[').replace(/%5D/gi,']')}m.exports=function(c,o,f){if(!o)return c;var s;if(f)s=f(o);else if(n.isURLSearchParams(o))s=o.toString();else{var l=[];n.forEach(o,function(c,o){null!==c&&void 0!==c&&(n.isArray(c)?o+='[]':c=[c],n.forEach(c,function(c){n.isDate(c)?c=c.toISOString():n.isObject(c)&&(c=JSON.stringify(c)),l.push(t(o)+'='+t(c))}))}),s=l.join('&')}if(s){var u=c.indexOf('#');-1!==u&&(c=c.slice(0,u)),c+=(-1===c.indexOf('?')?'?':'&')+s}return c}}

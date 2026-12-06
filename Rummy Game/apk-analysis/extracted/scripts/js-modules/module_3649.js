@@ -1,0 +1,3 @@
+// Module ID: 3649
+// Dependencies: [1,172,2,3060,3576,3650]
+function(g,r,i,a,m,e,d){var t=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var o=t(r(d[1])),n=r(d[2]),l=t(r(d[3])),u=t(r(d[4])),c=t(r(d[5])),f=function(t){var f=t.onPress,s=t.icon,v=t.hitSlop,y=void 0===v?l.default.backButton:v,b=t.iconStyle,S=t.iconContainerStyle,_=void 0===S?{}:S,p=t.disabled,P=void 0!==p&&p;return o.default.createElement(u.default,{hitSlop:y,style:[c.default.container,_],onPress:f,disabled:P},o.default.createElement(n.Image,{resizeMode:"contain",source:s,style:[c.default.imageButton,b]}))};e.default=f}

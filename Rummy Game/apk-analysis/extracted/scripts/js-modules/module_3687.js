@@ -1,0 +1,3 @@
+// Module ID: 3687
+// Dependencies: [2]
+function(g,r,i,a,m,e,d){Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var t=r(d[0]).StyleSheet.create({image:{resizeMode:'cover',height:'100%',width:'100%'}});e.default=t}

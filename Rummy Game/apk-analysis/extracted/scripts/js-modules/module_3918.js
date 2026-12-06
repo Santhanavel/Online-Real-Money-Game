@@ -1,0 +1,3 @@
+// Module ID: 3918
+// Dependencies: [2986]
+function(g,r,i,a,m,e,d){Object.defineProperty(e,"__esModule",{value:!0}),e.getReferralMessage=void 0;var t=r(d[0]);e.getReferralMessage=function(){var n=(0,t.getReferralCode)();return"Hey, I make real money while playing Rummy on RummyCulture. Join me and earn upto Rs. 5000 FREE real money and guaranteed Rs 300 on registration. Download the app in a few seconds and register with my unique link https://links.rummyculture.com/?link=https://www.rummyculture.com/deeplink/55?ref%3D"+n+"&apn=com.gameskraft.rummyculture&afl=https://www.rummyculture.com/instant-cash-for-referees/?ref%3D"+n+"_2%26autoDownload%3Dtrue or using code "+n+" while registration."}}

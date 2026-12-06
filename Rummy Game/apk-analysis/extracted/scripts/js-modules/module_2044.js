@@ -1,0 +1,3 @@
+// Module ID: 2044
+// Dependencies: [1,22,971,2019]
+function(g,r,i,a,m,e,d){var t=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var o=t(r(d[1])),n=r(d[2]),T=r(d[3]),l={showTooltip:!1,message:'',parentXCoordinate:0,parentYCoordinate:0,theme:T.TOOLTIP_THEMES.SUCCESS,direction:T.TOOLTIP_DIRECTION.BOTTOM,parentWidth:0,parentHeight:0,showCloseIcon:!1},O=function(){var t=arguments.length>0&&void 0!==arguments[0]?arguments[0]:l,T=arguments.length>1?arguments[1]:void 0,O=T.type,u=T.payload;switch(O){case""+n.TOOLTIP_ACTIONS.updateTooltip:return(0,o.default)({},t,u);case""+n.TOOLTIP_ACTIONS.resetTooltip:return(0,o.default)({},t,l);default:return t}};e.default=O}

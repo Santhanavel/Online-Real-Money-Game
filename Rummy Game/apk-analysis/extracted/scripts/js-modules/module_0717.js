@@ -1,0 +1,3 @@
+// Module ID: 717
+// Dependencies: [658,707,705]
+function(g,r,i,a,m,e,d){Object.defineProperty(e,"__esModule",{value:!0});var t=r(d[0]),n=r(d[1]),o=r(d[2]);g=t.getGlobalObject();e.registerBackgroundTabDetection=function(){g&&g.document?g.document.addEventListener('visibilitychange',function(){var c=o.getActiveTransaction();g.document.hidden&&c&&(t.isDebugBuild()&&t.logger.log("[Tracing] Transaction: cancelled -> since tab moved to the background, op: "+c.op),c.status||c.setStatus('cancelled'),c.setTag('visibilitychange','document.hidden'),c.setTag(n.FINISH_REASON_TAG,n.IDLE_TRANSACTION_FINISH_REASONS[2]),c.finish())}):t.isDebugBuild()&&t.logger.warn('[Tracing] Could not set up background tab detection due to lack of global document')}}

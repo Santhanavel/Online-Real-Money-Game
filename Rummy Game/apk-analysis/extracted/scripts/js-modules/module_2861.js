@@ -1,0 +1,3 @@
+// Module ID: 2861
+// Dependencies: []
+function(g,r,i,a,m,e,d){Object.defineProperty(e,"__esModule",{value:!0}),e.ENDPOINT_CONFIG=void 0;e.ENDPOINT_CONFIG={TEST:{APP_ENV:'development',WS_API:'wss://alpha.rummyculture.com',REST_API:'https://alpha.rummyculture.com',CDN_BASE_URL:'https://cdn.alpha.rummyculture.com',STATIC_API:'https://cdn.alpha.rummyculture.com',LOGS_API:'https://alpha.rummyculture.com'},PROD:{APP_ENV:'production',WS_API:'wss://www.rummyculture.com',REST_API:'https://www.rummyculture.com',CDN_BASE_URL:'https://static.rummyculture.com',STATIC_API:'https://static.rummyculture.com',LOGS_API:'https://www.rummyculture.com'}}}

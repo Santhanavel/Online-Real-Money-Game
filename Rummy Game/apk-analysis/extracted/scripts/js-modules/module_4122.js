@@ -1,0 +1,3 @@
+// Module ID: 4122
+// Dependencies: [1,22,4123,4113,4101]
+function(g,r,i,a,m,e,d){var t=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var l=t(r(d[1])),u=t(r(d[2])),o=t(r(d[3])),f=t(r(d[4])),n=function(t){if(window.location='',window.XMLHttpRequest.isRNFBPolyfill||(window.XMLHttpRequest=o.default),'string'==typeof t)t=f.default.isFileURI(t)?{url:'JSONStream://'+t,headers:{noCache:!0}}:'JSONStream://'+t;else if('object'==typeof t){var n=t.headers||{};f.default.isFileURI(t.url)&&(n.noCache=!0),t=(0,l.default)(t,{url:'JSONStream://'+t.url,headers:n})}return(0,u.default)(t)};e.default=n}

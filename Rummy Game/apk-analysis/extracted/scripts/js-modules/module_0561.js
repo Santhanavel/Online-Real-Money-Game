@@ -1,0 +1,3 @@
+// Module ID: 561
+// Dependencies: [1,2,528,533]
+function(_g,_r,i,_a,m,e,d){var n=_r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.default=function(n,a,l){var f=arguments.length>3&&void 0!==arguments[3]?arguments[3]:1;if('web'===r.Platform.OS)return(0,t.concat)('rgba(',n,',',a,',',l,',',f,')');f=f instanceof u.default?(0,t.round)((0,t.multiply)(f,255)):Math.round(255*f);return o(n,a,l,f)};var r=_r(d[1]),t=_r(d[2]),u=n(_r(d[3])),o=(0,t.proc)(function(n,u,o,a){var l=(0,t.add)((0,t.multiply)(a,16777216),(0,t.multiply)((0,t.round)(n),65536),(0,t.multiply)((0,t.round)(u),256),(0,t.round)(o));return'android'===r.Platform.OS?(0,t.cond)((0,t.lessThan)(l,2147483648),l,(0,t.sub)(l,Math.pow(2,32))):l})}

@@ -1,0 +1,3 @@
+// Module ID: 791
+// Dependencies: [792,793,794,795,796,797,798,800,801,802,803,804]
+function(g,r,i,a,m,e,d){Object.defineProperty(e,"__esModule",{value:!0});var n=r(d[0]);e.Angular=n.Angular;var o=r(d[1]);e.CaptureConsole=o.CaptureConsole;var t=r(d[2]);e.Debug=t.Debug;var v=r(d[3]);e.Dedupe=v.Dedupe;var s=r(d[4]);e.Ember=s.Ember;var u=r(d[5]);e.ExtraErrorData=u.ExtraErrorData;var l=r(d[6]);e.Offline=l.Offline;var b=r(d[7]);e.ReportingObserver=b.ReportingObserver;var p=r(d[8]);e.RewriteFrames=p.RewriteFrames;var f=r(d[9]);e.SessionTiming=f.SessionTiming;var D=r(d[10]);e.Transaction=D.Transaction;var E=r(d[11]);e.Vue=E.Vue}

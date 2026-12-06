@@ -1,0 +1,5 @@
+appId: com.royaldeckrummy
+---
+- launchApp
+- assertVisible:
+    id: "route-Splash"

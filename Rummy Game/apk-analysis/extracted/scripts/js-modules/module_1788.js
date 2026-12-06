@@ -1,0 +1,3 @@
+// Module ID: 1788
+// Dependencies: [1,416,1774]
+function(g,r,i,_a,m,e,d){var n=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.default=function(n,o){var a=n[o];if(!a)throw new Error("There is no route defined for key ".concat(o,".\n")+"Must be one of: ".concat(Object.keys(n).map(function(n){return"'".concat(n,"'")}).join(',')));if(a.screen)return a.screen;if('function'==typeof a.getScreen){var u=a.getScreen();return(0,c.default)((0,t.isValidElementType)(u),"The getScreen defined for route '".concat(o," didn't return a valid ")+"screen or navigator.\n\nPlease pass it like this:\n"+"".concat(o,": {\n  getScreen: () => require('./MyScreen').default\n}")),u}return a};var t=r(d[1]),c=n(r(d[2]))}

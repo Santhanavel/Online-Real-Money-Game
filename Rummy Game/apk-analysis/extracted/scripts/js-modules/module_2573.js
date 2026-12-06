@@ -1,0 +1,3 @@
+// Module ID: 2573
+// Dependencies: [2,2439]
+function(g,r,i,a,m,e,d){Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var t=r(d[0]),o=r(d[1]),S=t.StyleSheet.create({container:{flex:1,position:'absolute',right:o.SIZES.s_16},hamburgerImage:{width:o.SIZES.s_24,height:o.SIZES.s_24},headerItemContainer:{flex:1,display:'flex',flexDirection:'row',flexWrap:'nowrap',padding:o.SIZES.s_10,alignItems:'center'},headerItemIcon:{width:o.SIZES.s_20,height:o.SIZES.s_20},headerItemText:{color:'white',marginLeft:o.SIZES.s_12,fontSize:o.SIZES.s_12},modalForeground:{position:'absolute',top:o.SIZES.s_8,right:o.SIZES.s_8,width:o.SIZES.s_150,flex:1},modalElement:{backgroundColor:o.COLORS.accent1,borderRadius:o.SIZES.s_6}});e.default=S}

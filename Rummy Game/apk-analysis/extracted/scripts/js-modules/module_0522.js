@@ -1,0 +1,3 @@
+// Module ID: 522
+// Dependencies: [1,46,421,511]
+function(g,r,i,a,m,e,d){var t=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.nativeViewProps=e.nativeViewHandlerName=e.nativeViewGestureHandlerProps=e.NativeViewGestureHandler=void 0;var n=t(r(d[1])),l=t(r(d[2])),s=r(d[3]),v=['shouldActivateOnStart','disallowInterruption'];e.nativeViewGestureHandlerProps=v;var o=[].concat((0,n.default)(s.baseGestureHandlerProps),v);e.nativeViewProps=o;e.nativeViewHandlerName="NativeViewGestureHandler";var u=(0,l.default)({name:"NativeViewGestureHandler",allowedProps:o,config:{}});e.NativeViewGestureHandler=u}

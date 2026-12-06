@@ -1,0 +1,3 @@
+// Module ID: 2599
+// Dependencies: [1,172,2,1121,2439,2481,2600]
+function(g,r,i,a,m,e,d){var t=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var l=t(r(d[1])),o=r(d[2]),u=r(d[3]),n=r(d[4]),c=t(r(d[5])),f=t(r(d[6])),s=function(t){var s=t.timeLeft,y=t.containerStyle,S=void 0===y?{}:y,w=s<n.TIMER_PHASES.low?u.GamePlayImages.redStopwatch:s<n.TIMER_PHASES.mid?u.GamePlayImages.yellowStopWatch:u.GamePlayImages.greenStopwatch;return l.default.createElement(o.View,{style:[f.default.container,S]},l.default.createElement(o.Image,{style:f.default.stopwatchImage,source:w}),l.default.createElement(c.default,{style:f.default.timerText,weight:"bold"},s))};e.default=s}

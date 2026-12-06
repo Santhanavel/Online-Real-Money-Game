@@ -1,0 +1,12 @@
+package com.facebook.imagepipeline.b;
+
+import android.graphics.Bitmap;
+
+/* JADX INFO: compiled from: GingerbreadBitmapFactory.java */
+/* JADX INFO: loaded from: classes.dex */
+public class c extends f {
+    @Override // com.facebook.imagepipeline.b.f
+    public com.facebook.common.references.a<Bitmap> d(int i, int i2, Bitmap.Config config) {
+        return com.facebook.common.references.a.z(Bitmap.createBitmap(i, i2, config), h.b());
+    }
+}

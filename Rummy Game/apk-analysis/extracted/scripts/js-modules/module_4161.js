@@ -1,0 +1,3 @@
+// Module ID: 4161
+// Dependencies: [1,279,1094,4162,4137]
+function(g,r,i,a,m,e,d){var t=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.default=e.AppCookies=void 0;var n=t(r(d[1])),u=t(r(d[2])),s=r(d[3]),c=r(d[4]),o={deviceId:'',sessionId:''};e.AppCookies=o;var l=function(t){var l;return n.default.async(function(v){for(;;)switch(v.prev=v.next){case 0:if(!t||!o[t]){v.next=2;break}return v.abrupt("return",o[t]);case 2:return v.prev=2,v.next=5,n.default.awrap(u.default.get(s.BASE_URL));case 5:l=v.sent,o.deviceId=l[c.GK_DEVICE_ID].value,o.sessionId=l[c.GK_SESSION_ID].value,v.next=12;break;case 10:v.prev=10,v.t0=v.catch(2);case 12:return v.abrupt("return",t?o[t]:o);case 13:case"end":return v.stop()}},null,null,[[2,10]],Promise)};e.default=l}

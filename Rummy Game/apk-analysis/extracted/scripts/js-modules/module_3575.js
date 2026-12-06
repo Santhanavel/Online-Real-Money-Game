@@ -1,0 +1,3 @@
+// Module ID: 3575
+// Dependencies: [2853,2]
+function(g,r,i,a,m,e,d){Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var t=r(d[0]),o=r(d[1]).StyleSheet.create({container:{flexDirection:'row',alignItems:'center'},secure:{height:20,width:16.5,resizeMode:'contain'},stroke:{width:t.SIZES.s_1,height:t.SIZES.s_14,marginHorizontal:t.SIZES.s_8},textContainer:{marginHorizontal:t.SIZES.s_8},textSmall:{fontSize:7,color:'rgba(255, 255, 255, 0.6)',fontFamily:'Barlow',letterSpacing:-.2},textLarge:{fontSize:9,color:'rgba(255, 255, 255, 0.6)',fontWeight:'bold',letterSpacing:-.2,fontFamily:'Barlow'}});e.default=o}

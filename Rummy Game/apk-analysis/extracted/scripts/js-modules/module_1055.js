@@ -1,0 +1,3 @@
+// Module ID: 1055
+// Dependencies: [1,279,1056,1058]
+function(g,r,i,a,m,e,d){var n=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.default=e.GetLocation=void 0;var t=n(r(d[1])),u=n(r(d[2])),o=n(r(d[3])),c=[1,5],l=function(){return t.default.async(function(n){for(;;)switch(n.prev=n.next){case 0:return n.abrupt("return",new Promise(function(n,t){u.default.getCurrentPosition(function(t){n(t)},function(n){c.includes(null==n?void 0:n.code)||o.default.captureEvent(n),t(n)},{enableHighAccuracy:!1,timeout:1e4})}));case 1:case"end":return n.stop()}},null,null,null,Promise)};e.GetLocation=l;var f=l;e.default=f}

@@ -1,0 +1,3 @@
+// Module ID: 811
+// Dependencies: [1,172,2,809]
+function(g,r,i,a,m,e,d){var t=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var l=t(r(d[1])),n=r(d[2]),o=t(r(d[3])),u=n.StyleSheet.create({badge:{position:'absolute',top:8,right:12},badgeText:{fontSize:14,fontWeight:'600',textAlign:'right'}}),s=function(){var t,s,f='dark'===(0,n.useColorScheme)(),c=null!=(t=null==(s=g.HermesInternal)?void 0:null==s.getRuntimeProperties?void 0:s.getRuntimeProperties()['OSS Release Version'])?t:'';return g.HermesInternal?l.default.createElement(n.View,{style:u.badge},l.default.createElement(n.Text,{style:[u.badgeText,{color:f?o.default.light:o.default.dark}]},"Engine: Hermes "+c)):null};e.default=s}

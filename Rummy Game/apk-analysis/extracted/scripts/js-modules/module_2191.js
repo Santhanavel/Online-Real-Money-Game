@@ -1,0 +1,3 @@
+// Module ID: 2191
+// Dependencies: [1,172,2,2192,2194]
+function(g,r,i,a,m,e,d){var t=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var n=t(r(d[1])),l=r(d[2]),u=t(r(d[3])),o=t(r(d[4])),f=function(t){var f=t.tabData,c=t.selectedTab,b=t.onIndexChange,s=t.size,T=void 0===s?'tab':s,v=f&&f.map(function(t){return t.title});return n.default.createElement(l.View,{style:o.default.TabViewContainer},n.default.createElement(u.default,{scrollTo:b,tabTitles:v,selectedTabIndex:c,size:T}),f.map(function(t,u){return n.default.createElement(l.View,{style:[u===c?o.default.none:o.default.TabContentHidden,o.default.TabContentViewContainer],key:t.title},t.content)}))};e.default=f}

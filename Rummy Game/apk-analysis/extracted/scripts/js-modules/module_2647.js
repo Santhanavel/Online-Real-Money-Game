@@ -1,0 +1,3 @@
+// Module ID: 2647
+// Dependencies: [1,172,614,2591,2648,2649,2635]
+function(g,r,i,a,m,e,d){var t=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var n=t(r(d[1])),l=r(d[2]),o=t(r(d[3])),u=t(r(d[4])),c=t(r(d[5])),s=t(r(d[6])),f=(0,l.connect)(function(t){return{currentTableId:t.gamePlayReducer.currentTableId}},{})(function(t){var l=t.isVisible,f=t.onClose;return n.default.createElement(o.default,{animationIn:"slideInUp",animationOut:"slideOutDown",isVisible:l,onBackdropPress:f,containerStyle:u.default.bodyContent},n.default.createElement(c.default,{onBackToScoreboard:f,isUpsellVisible:l}),n.default.createElement(s.default,{renderSource:"Upsell"}))});e.default=f}

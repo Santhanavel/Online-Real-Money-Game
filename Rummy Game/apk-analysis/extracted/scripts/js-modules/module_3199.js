@@ -1,0 +1,3 @@
+// Module ID: 3199
+// Dependencies: [1,172,1955,1603,3200,2853,2869]
+function(g,r,i,a,m,e,d){var t=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var l=t(r(d[1])),u=t(r(d[2])),f=t(r(d[3])),n=t(r(d[4])),o=r(d[5]),c=t(r(d[6])),y=function(t){var y=t.text,s=t.colors,v=void 0===s?[o.TEXT_COLORS.PRIMARY,o.TEXT_COLORS.PRIMARY]:s,S=t.textStyle,E=void 0===S?{}:S,R=t.containerStyle,_=void 0===R?{}:R;return l.default.createElement(u.default,{style:[n.default.maskedViewStyle,_],maskElement:l.default.createElement(c.default,{style:[n.default.defaultTextStyle,E]},y)},l.default.createElement(f.default,{colors:v,style:n.default.linearGradientStyle}))};e.default=y}

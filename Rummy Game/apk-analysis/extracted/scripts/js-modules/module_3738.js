@@ -1,0 +1,3 @@
+// Module ID: 3738
+// Dependencies: [1,172,2,3739,3740,2853]
+function(g,r,i,a,m,e,d){var t=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var l=t(r(d[1])),u=r(d[2]),f=t(r(d[3])),S=t(r(d[4])),n=r(d[5]),s=function(){return l.default.createElement(u.View,{style:f.default.container},l.default.createElement(S.default,{height:n.SIZES.s_32,width:n.SIZES.s_250,shimmerStyle:f.default.title}),l.default.createElement(S.default,{height:n.SIZES.s_100,width:n.SIZES.s_448,shimmerStyle:f.default.section}),l.default.createElement(S.default,{height:n.SIZES.s_52,width:n.SIZES.s_448,shimmerStyle:f.default.section}))};e.default=s}

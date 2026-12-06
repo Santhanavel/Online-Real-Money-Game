@@ -1,0 +1,3 @@
+// Module ID: 2316
+// Dependencies: [2,968]
+function(g,r,i,a,m,e,d){Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var t=r(d[0]),n=r(d[1]),o=t.StyleSheet.create({container:{position:'absolute',top:n.PLAYER_COMPONENT_SIZE,left:0,right:0,marginTop:.4*n.PLAYER_COMPONENT_SIZE,height:.84*n.TABLE_IMAGE_SCALED_UP.height+n.TABLE_DECK_CARD_SIZE.height,justifyContent:'space-between'},cardContainer:{flexDirection:'row',justifyContent:'space-around'},winnerAnnouncementText:{fontSize:.04*n.GAME_PLAY_DIMENSIONS.height,color:'#fff',textAlign:'center'},playerMeTossCardContainer:{flexDirection:'row',justifyContent:'space-around'}});e.default=o}

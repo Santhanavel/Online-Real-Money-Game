@@ -1,0 +1,3 @@
+// Module ID: 4133
+// Dependencies: [1,9,10]
+function(g,r,i,a,m,e,d){var u=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var t=u(r(d[1])),n=u(r(d[2])),s=['1','true','t','yes','y','on'],o=(function(){function u(n){var s=n.value,o=n.source;(0,t.default)(this,u),this._value=s,this._source=o}return(0,n.default)(u,[{key:"value",get:function(){}},{key:"source",get:function(){}},{key:"asBoolean",value:function(){return'static'!==this._source&&s.includes(this._value.toLowerCase())}},{key:"asNumber",value:function(){if('static'===this._source)return 0;var u=Number(this._value);return isNaN(u)&&(u=0),u}},{key:"asString",value:function(){return this._value}},{key:"getSource",value:function(){return this._source}}]),u})();e.default=o}

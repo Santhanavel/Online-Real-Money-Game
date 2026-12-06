@@ -1,0 +1,3 @@
+// Module ID: 2317
+// Dependencies: [1,38,172,2,1037,968,1694]
+function(g,r,i,a,m,e,d){var A=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var t=A(r(d[1])),E=r(d[2]),_=r(d[3]),T=r(d[4]),n=r(d[5]),u=r(d[6]),M=function(A,M){var I=(0,E.useState)(n.TABLE_IMAGE_SCALED_DOWN.width),L=(0,t.default)(I,2),f=L[0],s=L[1],G=(0,E.useState)(new _.Animated.Value(0)),S=(0,t.default)(G,1)[0],l=(0,u.AnimatedTiming)(S,0,n.TABLE_IMAGE_ANIMATION_TIME),o=(0,u.AnimatedTiming)(S,1.3*n.GAMEPLAY_IMAGE.translateY*-1,n.TABLE_IMAGE_ANIMATION_TIME);return(0,E.useEffect)(function(){T.GAME_TABLE_STATES[A]<T.GAME_TABLE_STATES.toss?(s(n.TABLE_IMAGE_SCALED_DOWN.width),o.start()):(l.start(),s(n.TABLE_IMAGE_SCALED_UP.width))},[A,M]),[f,S]};e.default=M}

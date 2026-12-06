@@ -1,0 +1,3 @@
+// Module ID: 952
+// Dependencies: [1,22,823]
+function(g,r,i,a,m,e,d){var l=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var n=l(r(d[1])),o=r(d[2]),t={loading:!1,errors:null,recommendedGames:null},u=function(){var l=arguments.length>0&&void 0!==arguments[0]?arguments[0]:t,u=arguments.length>1?arguments[1]:void 0,E=u.type,s=u.payload,_=u.errors;switch(E){case""+o.GET_RECOMMENDED_GAMES+o.API_STATE.inProgress:return(0,n.default)({},l,{loading:!0});case""+o.GET_RECOMMENDED_GAMES+o.API_STATE.succeeded:return(0,n.default)({},l,{recommendedGames:s,loading:!1,errors:null});case""+o.GET_RECOMMENDED_GAMES+o.API_STATE.failed:return(0,n.default)({},l,{loading:!1,errors:_});default:return l}};e.default=u}

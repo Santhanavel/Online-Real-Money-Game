@@ -1,0 +1,3 @@
+// Module ID: 1577
+// Dependencies: []
+function(g,r,i,a,m,e,d){var T;Object.defineProperty(e,"__esModule",{value:!0}),e.HMSTrackUpdate=void 0,e.HMSTrackUpdate=T,(function(T){T.TRACK_ADDED="TRACK_ADDED",T.TRACK_REMOVED="TRACK_REMOVED",T.TRACK_MUTED="TRACK_MUTED",T.TRACK_UNMUTED="TRACK_UNMUTED",T.TRACK_DESCRIPTION_CHANGED="TRACK_DESCRIPTION_CHANGED",T.TRACK_DEGRADED="TRACK_DEGRADED",T.TRACK_RESTORED="TRACK_RESTORED"})(T||(e.HMSTrackUpdate=T={}))}

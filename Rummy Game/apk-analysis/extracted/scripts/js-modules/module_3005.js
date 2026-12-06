@@ -1,0 +1,3 @@
+// Module ID: 3005
+// Dependencies: [2926,2852]
+function(g,r,i,a,m,e,d){Object.defineProperty(e,"__esModule",{value:!0}),e.getGameplayTransactionImage=void 0;var n=r(d[0]),o=r(d[1]);e.getGameplayTransactionImage=function(s){switch(parseInt(s||o.REAL_GAME_TYPES_MAP.Points,10)){case o.REAL_GAME_TYPES_MAP.Points:return n.Images.pointsTrasaction;case o.REAL_GAME_TYPES_MAP.Pool101:return n.Images.pool101Transaction;case o.REAL_GAME_TYPES_MAP.Pool201:return n.Images.pool201Transaction;case o.REAL_GAME_TYPES_MAP.Pool61:return n.Images.pool61Transaction;case o.REAL_GAME_TYPES_MAP.Deals:return n.Images.dealsTransaction;default:return n.Images.gameCashTransaction}}}

@@ -1,0 +1,3 @@
+// Module ID: 3196
+// Dependencies: [1,3197,2860,2863,2874,2852,2918]
+function(g,r,i,a,m,e,d){var t=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var l=t(r(d[1])),n=t(r(d[2])),u=r(d[3]),v=r(d[4]),c=r(d[5]),f=t(r(d[6])),o={navigate:function(t,o){var b;try{switch(t){case c.NAVIGATION_ROUTES.LOBBY:var s;l.default.isBridgeActive()&&!n.default.isFeatureEnabled(u.SDK_FEATURE.Lobby)?l.default.navigateToLobby():null==(s=(0,v.getSDKCallbacks)())||null==s.navigate||s.navigate(t,o);break;default:null==(b=(0,v.getSDKCallbacks)())||null==b.navigate||b.navigate(t,o)}}catch(t){f.default.write("Failed to navigate with error "+t)}}};e.default=o}

@@ -1,0 +1,3 @@
+// Module ID: 3691
+// Dependencies: [1,3692]
+function(g,r,i,a,m,e,d){var n=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var t=n(r(d[1])),o=function(n,t){return"<input type='hidden' name='"+t+"' value='"+n+"'/>"};e.default=function(n,u){return"<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\"\ncontent=\"width=device-width, initial-scale=1, shrink-to-fit=no\">\n\n</head>\n\n<body onload='submitForm()'>\n\n<form id=\"paymentForm\" method=\"post\" action="+n+">\n    "+(0,t.default)(u,o).join('\n')+"\n</form>\n\n<script>\n    function submitForm() {\n        document.getElementById(\"paymentForm\").submit(); \n    }\n<\/script>\n</body>\n</html>"}}

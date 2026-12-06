@@ -1,0 +1,3 @@
+// Module ID: 580
+// Dependencies: [525,407,410]
+function(g,r,i,a,m,e,d){Object.defineProperty(e,"__esModule",{value:!0}),e.GestureStateManager=void 0;var t=r(d[0]),n=r(d[1]),u=((0,r(d[2]).tagMessage)('react-native-reanimated is required in order to use synchronous state management'),void 0!==(null==t.Reanimated?void 0:t.Reanimated.useSharedValue)),o=null==t.Reanimated?void 0:t.Reanimated.setGestureState,s={create:function(t){'worklet';return{begin:function(){u&&o(t,n.State.BEGAN)},activate:function(){u&&o(t,n.State.ACTIVE)},fail:function(){u&&o(t,n.State.FAILED)},end:function(){u&&o(t,n.State.END)}}}};e.GestureStateManager=s}

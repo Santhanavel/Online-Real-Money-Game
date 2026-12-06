@@ -1,0 +1,16 @@
+package live.hms.video.sdk.models.enums;
+
+/* JADX INFO: compiled from: HMSRoomUpdate.kt */
+/* JADX INFO: loaded from: classes3.dex */
+public enum HMSRoomUpdate {
+    ROOM_MUTED,
+    ROOM_UNMUTED,
+    SERVER_RECORDING_STATE_UPDATED,
+    RTMP_STREAMING_STATE_UPDATED,
+    HLS_STREAMING_STATE_UPDATED,
+    HLS_RECORDING_STATE_UPDATED,
+    BROWSER_RECORDING_STATE_UPDATED,
+    ROOM_NAME_UPDATED,
+    ROOM_PEER_COUNT_UPDATED,
+    ROOM_ID_UPDATED
+}

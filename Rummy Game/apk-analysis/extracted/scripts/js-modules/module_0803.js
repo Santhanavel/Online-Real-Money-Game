@@ -1,0 +1,3 @@
+// Module ID: 803
+// Dependencies: []
+function(g,r,_i,a,m,e,d){Object.defineProperty(e,"__esModule",{value:!0});var t=(function(){function t(){this.name=t.id}return t.prototype.setupOnce=function(n,o){n(function(n){var i=o().getIntegration(t);return i?i.process(n):n})},t.prototype.process=function(t){for(var n=this._getFramesFromEvent(t),o=n.length-1;o>=0;o--){var i=n[o];if(!0===i.in_app){t.transaction=this._getTransaction(i);break}}return t},t.prototype._getFramesFromEvent=function(t){var n=t.exception&&t.exception.values&&t.exception.values[0];return n&&n.stacktrace&&n.stacktrace.frames||[]},t.prototype._getTransaction=function(t){return t.module||t.function?(t.module||'?')+"/"+(t.function||'?'):'<unknown>'},t.id='Transaction',t})();e.Transaction=t}

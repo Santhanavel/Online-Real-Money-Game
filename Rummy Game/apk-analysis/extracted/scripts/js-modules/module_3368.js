@@ -1,0 +1,3 @@
+// Module ID: 3368
+// Dependencies: []
+function(g,r,i,a,m,e,d){Object.defineProperty(e,"__esModule",{value:!0}),e.WEBVIEW_CONTENT_LOADED_JS=e.MWEB_URLS=e.MWEB_BASE_URL=void 0;e.MWEB_BASE_URL="https://www.playship.com/app-view/";e.MWEB_URLS={PrivacyPolicy:"https://www.playship.com/app-view/privacy-policy/",Faq:"https://www.playship.com/app-view/faq/",TermsAndConditions:"https://www.playship.com/app-view/terms-of-service/",FairPlayPolicy:"https://www.playship.com/app-view/fair-play-policy/"};e.WEBVIEW_CONTENT_LOADED_JS="\nwindow.onload = function(){\n  window.ReactNativeWebView.postMessage('page_loaded');\n}\n"}

@@ -1,0 +1,3 @@
+// Module ID: 4244
+// Dependencies: [1,172,2,1730,940]
+function(g,r,i,a,m,e,d){var t=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var n=t(r(d[1])),c=r(d[2]),l=t(r(d[3])),o=r(d[4]),u=c.StyleSheet.create({container:{flex:1,alignItems:'center'}}),s=function(t){var c=t.children;return n.default.createElement(l.default,{isVisible:!0,deviceHeight:o.screenHeight,deviceWidth:o.screenWidth,backdropOpacity:.75,useNativeDriver:!0,hideModalContentWhileAnimating:!0,hardwareAccelerated:!0,propagateSwipe:!0,statusBarTranslucent:!0,useNativeDriverForBackdrop:!0,style:u.container},c)};e.default=s}

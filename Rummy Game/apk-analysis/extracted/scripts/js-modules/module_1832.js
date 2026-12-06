@@ -1,0 +1,3 @@
+// Module ID: 1832
+// Dependencies: [1,172,2,614,1833,1037]
+function(g,r,i,a,m,e,d){var l=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var t=l(r(d[1])),u=r(d[2]),n=r(d[3]),c=l(r(d[4])),f=r(d[5]),y=(0,n.connect)(function(l){return{gamePlayReducer:l.gamePlayReducer}},null)(function(l){var n=l.playerId,y=l.gameId,o=l.state,p=l.gamePlayReducer.tables;return p&&p[y]&&p[y].running?n===p[y].running.currentPlayer?t.default.createElement(u.View,{style:[c.default.playerView,c.default.selectedPlayerView]}):t.default.createElement(u.View,{style:[c.default.playerView,o===f.USER_STATUS.Dropped||o===f.USER_STATUS.Invalid?c.default.droppedPlayerView:c.default.unselectedPlayerView]}):null});e.default=y}

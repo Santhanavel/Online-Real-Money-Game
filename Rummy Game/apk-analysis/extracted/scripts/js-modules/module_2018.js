@@ -1,0 +1,3 @@
+// Module ID: 2018
+// Dependencies: [1,9,10]
+function(g,r,i,a,m,e,d){var t=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var n=t(r(d[1])),o=t(r(d[2])),l=(function(){function t(){(0,n.default)(this,t),this.controls={}}return(0,o.default)(t,[{key:"setControls",value:function(t,n){this.controls[t]=n}},{key:"getControls",value:function(t){return this.controls[t]||null}},{key:"resetTooltipControls",value:function(t){this.controls[t]={haveShownTooltip:!1}}}],[{key:"getInstance",value:function(){return t.controllerInstance||(t.controllerInstance=new t),t.controllerInstance}}]),t})();e.default=l}

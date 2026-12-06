@@ -1,0 +1,3 @@
+// Module ID: 2723
+// Dependencies: [2,2439,2438,969]
+function(g,r,i,a,m,e,d){Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var t=r(d[0]),o=r(d[1]),E=r(d[2]),_=r(d[3]),n=t.StyleSheet.create({playerMeContainer:{position:'absolute',left:'49%',bottom:'-6%',width:E.PLAYER_COMPONENT_SIZE,marginLeft:-E.PLAYER_COMPONENT_SIZE/2,zIndex:_.Z_INDEX.sm},displayName:{position:'absolute',bottom:1.5*E.PLAYER_COMPONENT_SIZE,left:.5*-E.PLAYER_COMPONENT_SIZE,right:.5*-E.PLAYER_COMPONENT_SIZE,color:o.TEXT_COLORS.PRIMARY_SOLID,opacity:.8,fontSize:.25*E.PLAYER_COMPONENT_SIZE,textAlign:'center'},playerViewContainer:{paddingHorizontal:o.SIZES.s_8}});e.default=n}

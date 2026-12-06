@@ -1,0 +1,3 @@
+// Module ID: 1737
+// Dependencies: []
+function(g,r,_i,a,m,e,d){Object.defineProperty(e,"__esModule",{value:!0}),e.default=function(i,o){if('backgroundColor'===i)return'rgba(0,0,0,0)';if('color'===i||-1!==i.indexOf('Color'))return'rgba(0,0,0,1)';if(0===i.indexOf('rotate')||0===i.indexOf('skew'))return'0deg';if('opacity'===i||0===i.indexOf('scale'))return 1;if('fontSize'===i)return 14;if(0===i.indexOf('margin')||0===i.indexOf('padding'))for(var f,l=0;l<n.length;l++)if(f=n[l],i.substr(-f.length)===f){for(var u,c=i.substr(0,i.length-f.length),b=t[f],s=0;s<b.length;s++)if((u=c+b[s])in o)return o[u];break}return 0};var t={Top:['Vertical',''],Bottom:['Vertical',''],Vertical:[''],Left:['Horizontal',''],Right:['Horizontal',''],Horizontal:['']},n=Object.keys(t)}

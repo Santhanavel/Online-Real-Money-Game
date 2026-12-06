@@ -1,0 +1,3 @@
+// Module ID: 2923
+// Dependencies: [1,279,1094,2860]
+function(g,r,i,a,m,e,d){var t=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.default=e.SDKCookies=void 0;var n=t(r(d[1])),s=t(r(d[2])),u=r(d[3]),c={deviceId:'',sessionId:''};e.SDKCookies=c;var o=function(t){var o;return n.default.async(function(v){for(;;)switch(v.prev=v.next){case 0:if(!t||!c[t]){v.next=2;break}return v.abrupt("return",c[t]);case 2:return v.prev=2,v.next=5,n.default.awrap(s.default.get(u.ENDPOINT.REST_API));case 5:o=v.sent,c.deviceId=o['gk-device-id'].value,c.sessionId=o['gk-session-id'].value,v.next=12;break;case 10:v.prev=10,v.t0=v.catch(2);case 12:return v.abrupt("return",t?c[t]:c);case 13:case"end":return v.stop()}},null,null,[[2,10]],Promise)};e.default=o}

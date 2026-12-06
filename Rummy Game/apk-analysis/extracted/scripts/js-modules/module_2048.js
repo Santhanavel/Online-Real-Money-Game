@@ -1,0 +1,3 @@
+// Module ID: 2048
+// Dependencies: [1,22,971]
+function(g,r,i,a,m,e,d){var l=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var t=l(r(d[1])),u=r(d[2]),n={gameTableImage:'GreenTable',gamePlayCards:'Space'},s=function(){var l=arguments.length>0&&void 0!==arguments[0]?arguments[0]:n,s=arguments.length>1?arguments[1]:void 0,_=s.type,f=s.payload;switch(_){case""+u.GAME_PLAY_THEME.gameTableImage:return(0,t.default)({},l,{gameTableImage:f.gameTableImage});case""+u.GAME_PLAY_THEME.gamePlayCards:return(0,t.default)({},l,{gamePlayCards:f.gamePlayCards});case""+u.GAME_PLAY_THEME.gameCardsSize:return(0,t.default)({},l,{gameCardsSize:f.gameCardsSize});default:return l}};e.default=s}

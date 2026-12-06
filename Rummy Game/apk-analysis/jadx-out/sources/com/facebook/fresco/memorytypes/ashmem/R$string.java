@@ -1,0 +1,9 @@
+package com.facebook.fresco.memorytypes.ashmem;
+
+/* JADX INFO: loaded from: classes.dex */
+public final class R$string {
+    public static final int status_bar_notification_info_overflow = 2131755227;
+
+    private R$string() {
+    }
+}

@@ -1,0 +1,3 @@
+// Module ID: 727
+// Dependencies: [720,726,721,723,724]
+function(g,r,i,a,m,e,d){Object.defineProperty(e,"__esModule",{value:!0});var t=r(d[0]),n=r(d[1]),c=r(d[2]),o=r(d[3]),s=r(d[4]),u={};e.getLCP=function(f,v){var l,p=n.getVisibilityWatcher(),b=c.initMetric('LCP'),_=function(t){var n=t.startTime;n<p.firstHiddenTime&&(b.value=n,b.entries.push(t)),l&&l()},h=o.observe('largest-contentful-paint',_);if(h){l=t.bindReporter(f,b,v);var k=function(){u[b.id]||(h.takeRecords().map(_),h.disconnect(),u[b.id]=!0,l(!0))};['keydown','click'].forEach(function(t){addEventListener(t,k,{once:!0,capture:!0})}),s.onHidden(k,!0)}}}

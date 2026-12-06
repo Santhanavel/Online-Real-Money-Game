@@ -1,0 +1,3 @@
+// Module ID: 1364
+// Dependencies: [1365,1366,1369]
+function(g,r,i,a,m,e,d){"use strict";Object.defineProperty(e,"__esModule",{value:!0}),e.createTests=e.createPatch=e.applyPatch=void 0;var t=r(d[0]),n=r(d[1]),u=r(d[2]);function c(t){return function n(c,f,o){var v=t(c,f,o);return Array.isArray(v)?v:u.diffAny(c,f,o,n)}}function f(n,u){var c=t.Pointer.fromJSON(u).evaluate(n);if(void 0!==c)return{op:'test',path:u,value:c.value}}e.applyPatch=function(t,u){return u.map(function(u){return n.apply(t,u)})},e.createPatch=function(n,f,o){var v=new t.Pointer;return(o?c(o):u.diffAny)(n,f,v)},e.createTests=function(t,n){var c=new Array;return n.filter(u.isDestructive).forEach(function(n){var u=f(t,n.path);if(u&&c.push(u),'from'in n){var o=f(t,n.from);o&&c.push(o)}}),c}}

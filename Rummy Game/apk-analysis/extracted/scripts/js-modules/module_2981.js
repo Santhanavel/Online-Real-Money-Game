@@ -1,0 +1,3 @@
+// Module ID: 2981
+// Dependencies: []
+function(g,r,i,a,m,e,d){"use strict";Object.defineProperty(e,"__esModule",{value:!0}),e.expirationYear=void 0;var t=19;function n(t,n,u){return{isValid:t,isPotentiallyValid:n,isCurrentYear:u||!1}}e.expirationYear=function(u,s){var f;if(void 0===s&&(s=t),"string"!=typeof u)return n(!1,!1);if(""===u.replace(/\s/g,""))return n(!1,!0);if(!/^\d*$/.test(u))return n(!1,!1);var l=u.length;if(l<2)return n(!1,!0);var o=(new Date).getFullYear();if(3===l)return n(!1,u.slice(0,2)===String(o).slice(0,2));if(l>4)return n(!1,!1);var c=parseInt(u,10),v=Number(String(o).substr(2,2)),p=!1;if(2===l){if(String(o).substr(0,2)===u)return n(!1,!0);f=v===c,p=c>=v&&c<=v+s}else 4===l&&(f=o===c,p=c>=o&&c<=o+s);return n(p,p,f)}}

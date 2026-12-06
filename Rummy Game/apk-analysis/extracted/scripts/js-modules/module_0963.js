@@ -1,0 +1,3 @@
+// Module ID: 963
+// Dependencies: [1,249]
+function(g,r,i,a,m,e,d){var s=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.USER_CONFIG_PROPERTIES_DEFAULT=e.USER_CONFIG_PROPERTIES=e.SDK_FEATURE=void 0;var _,h=s(r(d[1]));e.SDK_FEATURE={AddCash:'isAddCashSupported',Lobby:'isLobbySupported',DisableDeviceDetails:'disableDeviceDetails',Tips:'tipsEnabled',RNGCertified:'isRNGCertified'};var t={PracticeCashSwitchThreshold:'practice_cash_games_switch_threshold',LockedGameThreshold:'locked_games_threshold'};e.USER_CONFIG_PROPERTIES=t;var E=(_={},(0,h.default)(_,t.PracticeCashSwitchThreshold,1e3),(0,h.default)(_,t.LockedGameThreshold,{1001:{2:1e5,6:1e5},1002:{2:1e5,6:1e5},1003:{2:1e5,6:1e5},1004:{2:1e5,6:1e5},1007:{2:1e5,6:1e5}}),_);e.USER_CONFIG_PROPERTIES_DEFAULT=E}

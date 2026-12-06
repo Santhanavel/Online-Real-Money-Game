@@ -1,0 +1,3 @@
+// Module ID: 2726
+// Dependencies: [1,22,2,2439,1834]
+function(g,r,i,a,m,e,d){var t=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var o=t(r(d[1])),S=r(d[2]),n=r(d[3]),l=r(d[4]),s=S.StyleSheet.create({containerStyle:{borderWidth:0,borderColor:n.COLORS.white,borderRadius:n.SIZES.s_12,backgroundColor:n.COLORS.accent1,maxWidth:n.SIZES.s_460,padding:n.SIZES.s_20,elevation:12},message:(0,o.default)({},l.textStyles.fontSize16,{color:n.TEXT_COLORS.PRIMARY,marginBottom:n.SIZES.s_40,textAlign:'center'}),content:{alignItems:'center'},button:{width:n.SIZES.s_180,height:n.SIZES.s_32}});e.default=s}

@@ -1,0 +1,3 @@
+// Module ID: 1410
+// Dependencies: [9,10,1411]
+function(g,r,i,a,m,e,d){"use strict";var t=r(d[0]),n=r(d[1]);Object.defineProperty(e,"__esModule",{value:!0});var v=r(d[2]),o=(function(){function o(){t(this,o)}return n(o,null,[{key:"getMetadata",value:function(t){'undefined'!=typeof navigator&&v.parse(navigator.userAgent);var n=t&&t.clientMetadata?t.clientMetadata:{},o={env:v.name,envv:v.version,os:v.os.family,osv:v.os.version,osa:v.os.architecture,sdk:'js-default'},s={};return['ver','env','envv','os','osv','osa','type','sdk','sdkv','dev','devv','devt','app','appv'].filter(function(t){return t in n||t in o}).forEach(function(t){return s[t]=t in n?n[t]:o[t]}),s}}]),o})();e.Metadata=o}

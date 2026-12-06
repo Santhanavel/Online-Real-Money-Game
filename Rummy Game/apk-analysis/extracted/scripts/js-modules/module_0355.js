@@ -1,0 +1,3 @@
+// Module ID: 355
+// Dependencies: [1,22,80,356,311,172,3,357,359,20]
+function(g,r,i,a,m,e,d){var t=r(d[0]),n=t(r(d[1])),o=t(r(d[2])),c=t(r(d[3])),l=r(d[4]),p=r(d[5]),u=r(d[6]);r(d[7]),m.exports=function(t,s,f,_,v,x,E,T,b,h){u(f,'Expect to have a valid rootTag, instead got ',f);var A=null!=E?E:o.default,R=p.createElement(c.default.Provider,{value:A},p.createElement(l,{rootTag:f,fabric:v,showArchitectureIndicator:x,WrapperComponent:_,initialProps:null!=s?s:Object.freeze({}),internal_excludeLogBox:T},p.createElement(t,(0,n.default)({},s,{rootTag:f}))));A.startTimespan('renderApplication_React_render'),A.setExtra('usedReactFabric',v?'1':'0'),v?r(d[8]).render(R,f):r(d[9]).render(R,f),A.stopTimespan('renderApplication_React_render')}}

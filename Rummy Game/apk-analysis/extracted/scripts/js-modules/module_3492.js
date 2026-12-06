@@ -1,0 +1,3 @@
+// Module ID: 3492
+// Dependencies: [1,279,38,2852,172,2915]
+function(g,r,i,a,m,e,d){var t=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var n=t(r(d[1])),u=t(r(d[2])),l=r(d[3]),f=r(d[4]),o=r(d[5]),c=function(){var t=arguments.length>0&&void 0!==arguments[0]?arguments[0]:l.FONT_SCALE_PROPERTIES.webViewDefaultFontSize,c=(0,f.useState)(t),s=(0,u.default)(c,2),v=s[0],_=s[1];return(0,f.useEffect)(function(){var t;n.default.async(function(u){for(;;)switch(u.prev=u.next){case 0:return u.next=2,n.default.awrap((0,o.getWebViewFontSize)());case 2:t=u.sent,_(t);case 4:case"end":return u.stop()}},null,null,null,Promise)},[]),[v]};e.default=c}

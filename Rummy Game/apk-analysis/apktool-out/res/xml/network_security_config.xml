@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <domain-config>
+        <domain includeSubdomains="true">Fcop-ext-2005663568.ap-south-1.elb.amazonaws.com</domain>
+        <domain includeSubdomains="true">fcop.api-tenet.com</domain>
+    </domain-config>
+</network-security-config>

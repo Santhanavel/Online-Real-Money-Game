@@ -1,0 +1,3 @@
+// Module ID: 1701
+// Dependencies: [1,9,10,970,2]
+function(g,r,i,a,m,e,d){var n=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var t=n(r(d[1])),u=n(r(d[2])),l=r(d[3]),o=r(d[4]),c=(function(){function n(){(0,t.default)(this,n),this.GameplayVibration=o.Vibration}return(0,u.default)(n,[{key:"runVibration",value:function(n){n&&this.GameplayVibration.vibrate(l.VIBRATION_PERIOD_IN_MS)}}],[{key:"getInstance",value:function(){return null!==n.vibrationHelperInstance&&n.vibrationHelperInstance||(n.vibrationHelperInstance=new n),n.vibrationHelperInstance}}]),n})();e.default=c}

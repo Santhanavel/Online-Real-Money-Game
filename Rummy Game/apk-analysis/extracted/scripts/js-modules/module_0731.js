@@ -1,0 +1,3 @@
+// Module ID: 731
+// Dependencies: [656,732]
+function(g,r,i,a,m,e,d){Object.defineProperty(e,"__esModule",{value:!0}),e._addTracingExtensions=function(){var t=(0,n.getMainCarrier)();if(t.__SENTRY__&&(t.__SENTRY__.extensions=t.__SENTRY__.extensions||{},t.__SENTRY__.extensions.startTransaction)){var s=t.__SENTRY__.extensions.startTransaction,o=_(s);t.__SENTRY__.extensions.startTransaction=o}};var n=r(d[0]),t=r(d[1]);var _=function(_){return function(s,o){var c=_.apply(this,[s,o]),T=(0,n.getCurrentHub)().getIntegration(t.ReactNativeTracing);if(T){T.onTransactionStart(c);var u=c.finish;c.finish=function(n){return T&&T.onTransactionFinish(c),u.apply(c,[n])}}return c}}}

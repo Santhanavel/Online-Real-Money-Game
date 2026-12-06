@@ -1,0 +1,3 @@
+// Module ID: 2086
+// Dependencies: [1,279,1096]
+function(g,r,i,a,m,e,d){var t=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.incrementAudioVideoTooltipShownCount=e.getAudioVideoTooltipShownCount=void 0;var n=t(r(d[1])),o=t(r(d[2])),u=function(){return o.default.getItem("AUDIO_VIDEO_TOOLTIP_SHOWN_COUNT")};e.getAudioVideoTooltipShownCount=u;e.incrementAudioVideoTooltipShownCount=function(){var t;return n.default.async(function(l){for(;;)switch(l.prev=l.next){case 0:return l.next=2,n.default.awrap(u());case 2:null===(t=l.sent)?o.default.setItem("AUDIO_VIDEO_TOOLTIP_SHOWN_COUNT",'1'):o.default.setItem("AUDIO_VIDEO_TOOLTIP_SHOWN_COUNT",""+(Number(t)+1));case 4:case"end":return l.stop()}},null,null,null,Promise)}}

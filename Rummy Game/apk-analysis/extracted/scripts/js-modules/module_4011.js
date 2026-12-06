@@ -1,0 +1,3 @@
+// Module ID: 4011
+// Dependencies: [1,22,172,2853,3740,4012]
+function(g,r,i,a,m,e,d){var t=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var l=t(r(d[1])),u=t(r(d[2])),f=r(d[3]),n=t(r(d[4])),S=t(r(d[5])),c=function(){return u.default.createElement(u.default.Fragment,null,u.default.createElement(n.default,{height:f.SIZES.s_56,shimmerStyle:(0,l.default)({},S.default.limitSummarySection,S.default.mB16)}),u.default.createElement(n.default,{height:f.SIZES.s_56,shimmerStyle:S.default.limitSummarySection}),u.default.createElement(n.default,{height:f.SIZES.s_120,shimmerStyle:S.default.infoSection}))};e.default=c}

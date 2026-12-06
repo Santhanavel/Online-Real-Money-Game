@@ -1,0 +1,3 @@
+// Module ID: 4155
+// Dependencies: [2]
+function(g,r,i,a,m,e,d){Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var n=r(d[0]),o=n.NativeModules.JailMonkey,t={jailBrokenMessage:function(){return o.jailBrokenMessage||""},isJailBroken:function(){return o.isJailBroken||!1},hookDetected:function(){return o.hookDetected||!1},canMockLocation:function(){return o.canMockLocation||!1},trustFall:function(){return o.isJailBroken||o.canMockLocation||!1},isOnExternalStorage:function(){return o.isOnExternalStorage||!1},isDebuggedMode:function(){return o.isDebuggedMode()},isDevelopmentSettingsMode:function(){return"android"!==n.Platform.OS?Promise.resolve(!1):o.isDevelopmentSettingsMode()},AdbEnabled:function(){return o.AdbEnabled||!1}};e.default=t}

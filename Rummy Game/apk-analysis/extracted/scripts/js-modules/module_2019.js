@@ -1,0 +1,3 @@
+// Module ID: 2019
+// Dependencies: [969]
+function(g,r,i,a,m,e,d){Object.defineProperty(e,"__esModule",{value:!0}),e.TOOLTIP_TYPES=e.TOOLTIP_THEMES=e.TOOLTIP_DISTANCE_FROM_PARENT_COMPONENT=e.TOOLTIP_DIRECTION=e.TOOLTIP_ARROW_WIDTH=e.TOOLTIP_ARROW_HEIGHT=void 0;var T=r(d[0]),O=T.SIZES.s_8;e.TOOLTIP_ARROW_WIDTH=O;var o=T.SIZES.s_8;e.TOOLTIP_ARROW_HEIGHT=o;var _=T.SIZES.s_10;e.TOOLTIP_DISTANCE_FROM_PARENT_COMPONENT=_;e.TOOLTIP_THEMES={DANGER:'danger',WARNING:'warning',SUCCESS:'success'};e.TOOLTIP_DIRECTION={TOP:'top',BOTTOM:'bottom',RIGHT:'right',LEFT:'left'};e.TOOLTIP_TYPES={batteryLowTooltip:'sdkBatteryLowTooltip',batteryChargingTooltip:'sdkBatteryChargingTooltip',audioVideoControlsTooltip:'sdkAudioVideoControlsTooltip'}}

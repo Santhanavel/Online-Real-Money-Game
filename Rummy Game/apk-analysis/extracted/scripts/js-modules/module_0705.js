@@ -1,0 +1,3 @@
+// Module ID: 705
+// Dependencies: [656,658]
+function(g,r,i,a,m,e,d){Object.defineProperty(e,"__esModule",{value:!0});var t=r(d[0]),n=r(d[1]);e.TRACEPARENT_REGEXP=n.TRACEPARENT_REGEXP,e.extractTraceparentData=n.extractTraceparentData,e.hasTracingEnabled=function(n){var c=t.getCurrentHub().getClient(),u=n||c&&c.getOptions();return!!u&&('tracesSampleRate'in u||'tracesSampler'in u)},e.getActiveTransaction=function(n){var c=(n||t.getCurrentHub()).getScope();return c&&c.getTransaction()},e.msToSec=function(t){return t/1e3},e.secToMs=function(t){return 1e3*t};var c=r(d[1]);e.stripUrlQueryAndFragment=c.stripUrlQueryAndFragment}

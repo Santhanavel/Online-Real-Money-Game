@@ -1,0 +1,3 @@
+// Module ID: 2084
+// Dependencies: [2,968,969]
+function(g,r,i,a,m,e,d){Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var t=r(d[0]),n=r(d[1]),o=r(d[2]),E=t.StyleSheet.create({container:{flex:1,flexDirection:'row',justifyContent:'space-evenly'},iconContainer:{justifyContent:'center',alignItems:'center',flexDirection:'row'},batteryLevelText:{color:'#FFFFFF',fontSize:.35*n.HEADER_HEIGHT,lineHeight:.5*n.HEADER_HEIGHT},batteryIcon:{width:.7*n.HEADER_HEIGHT,height:.5*n.HEADER_HEIGHT,marginLeft:.1*n.HEADER_HEIGHT},networkIcon:{width:.7*n.HEADER_HEIGHT,height:.5*n.HEADER_HEIGHT},separatorView:{flexBasis:o.SIZES.s_1},batteryIconContainer:{marginLeft:.2*n.HEADER_HEIGHT},networkIconContainer:{}});e.default=E}

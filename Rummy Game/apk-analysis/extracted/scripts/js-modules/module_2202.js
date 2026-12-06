@@ -1,0 +1,3 @@
+// Module ID: 2202
+// Dependencies: [1,279,1022,960]
+function(g,r,i,a,m,e,d){var t=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.startPrivateTablesChecks=e.default=void 0;var n=t(r(d[1])),s=r(d[2]),u=t(r(d[3])),l=function(){var t;return n.default.async(function(l){for(;;)switch(l.prev=l.next){case 0:if(u.default.getIsAudioVideoInPrivateTablesEnabled()){l.next=3;break}return l.abrupt("return",!0);case 3:return l.next=5,n.default.awrap((0,s.getSDKCallbacks)().preStartPrivateTableChecks());case 5:return t=l.sent,l.abrupt("return",t);case 7:case"end":return l.stop()}},null,null,null,Promise)};e.startPrivateTablesChecks=l;var c={startPrivateTablesChecks:l};e.default=c}

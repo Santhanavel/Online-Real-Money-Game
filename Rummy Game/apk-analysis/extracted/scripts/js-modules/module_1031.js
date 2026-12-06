@@ -1,0 +1,3 @@
+// Module ID: 1031
+// Dependencies: [1,960,970,975,1032,1033,1034]
+function(g,r,i,a,m,e,d){var s=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var t=s(r(d[1])),n=r(d[2]),u=r(d[3]),A=r(d[4]),P={en:r(d[5]),hi:r(d[6])},l={currentLang:'en',rss:P.en,setLanguage:function(s){this.currentLang=n.APP_LANGUAGE[s]||n.APP_LANGUAGE.en,this.rss=P[this.currentLang]},get:function(s){if(!s)return s;var P=t.default.isCashApp()?u.AppFlavor.cash:u.AppFlavor.practice,c=""+n.APP_FLAVOR_LOCALE_PREFIX[P]+s;return this.rss[c]?l.rss[c]:this.rss[s]?this.rss[s]:A.GamePlayMessages[c]?A.GamePlayMessages[c]:A.GamePlayMessages[s]?A.GamePlayMessages[s]:s}},c=l;e.default=c}

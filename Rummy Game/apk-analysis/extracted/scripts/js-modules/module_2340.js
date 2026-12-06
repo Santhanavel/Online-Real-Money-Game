@@ -1,0 +1,3 @@
+// Module ID: 2340
+// Dependencies: [1,22,2,968,969]
+function(g,r,i,a,m,e,d){var t=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var _=t(r(d[1])),l=r(d[2]),n=r(d[3]),o=r(d[4]),D=l.StyleSheet.create({cardContainerOverlay:(0,_.default)({},l.StyleSheet.absoluteFillObject,{left:0,right:0,bottom:-n.CONTROLS_HEIGHT,justifyContent:'center',zIndex:o.Z_INDEX.xs,elevation:o.Z_INDEX.xs}),overlayView:{top:-n.HAND_DECK_CARD_OFFSET/2,width:'100%',paddingVertical:.1*n.HAND_DECK_CARD_SIZE.height,marginBottom:n.CONTROLS_HEIGHT/2.5},overlayText:{textAlign:'center',fontSize:.15*n.HAND_DECK_CARD_SIZE.height,lineHeight:.15*n.HAND_DECK_CARD_SIZE.height}});e.default=D}

@@ -1,0 +1,3 @@
+// Module ID: 1095
+// Dependencies: [1,279,1096]
+function(g,r,i,a,m,e,d){var t=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.incrementCashGamesPlayed=e.getCashGamesPlayed=void 0;var n=t(r(d[1])),s=t(r(d[2])),u=function(){return s.default.getItem("CASH_GAMES_PLAYED")};e.getCashGamesPlayed=u;e.incrementCashGamesPlayed=function(){var t;return n.default.async(function(l){for(;;)switch(l.prev=l.next){case 0:return l.next=2,n.default.awrap(u());case 2:null===(t=l.sent)?s.default.setItem("CASH_GAMES_PLAYED",'1'):s.default.setItem("CASH_GAMES_PLAYED",""+(Number(t)+1));case 4:case"end":return l.stop()}},null,null,null,Promise)}}

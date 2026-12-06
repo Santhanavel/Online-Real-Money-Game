@@ -1,0 +1,30 @@
+package p1.b.d.c;
+
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+
+/* JADX INFO: compiled from: ImmutableMap.java */
+/* JADX INFO: loaded from: classes.dex */
+public class g<K, V> extends HashMap<K, V> {
+    private g(Map<? extends K, ? extends V> map) {
+        super(map);
+    }
+
+    public static <K, V> g<K, V> a(Map<? extends K, ? extends V> map) {
+        return new g<>(map);
+    }
+
+    public static <K, V> Map<K, V> of(K k, V v) {
+        HashMap map = new HashMap(1);
+        map.put(k, v);
+        return Collections.unmodifiableMap(map);
+    }
+
+    public static <K, V> Map<K, V> of(K k, V v, K k2, V v2) {
+        HashMap map = new HashMap(2);
+        map.put(k, v);
+        map.put(k2, v2);
+        return Collections.unmodifiableMap(map);
+    }
+}

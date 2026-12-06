@@ -1,0 +1,15 @@
+package io.sentry.util;
+
+import org.jetbrains.annotations.ApiStatus;
+
+/* JADX INFO: loaded from: classes3.dex */
+@ApiStatus.Internal
+public final class ExceptionUtils {
+    public static Throwable findRootCause(Throwable th) {
+        Objects.requireNonNull(th, "throwable cannot be null");
+        while (th.getCause() != null && th.getCause() != th) {
+            th = th.getCause();
+        }
+        return th;
+    }
+}

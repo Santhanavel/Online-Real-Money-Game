@@ -1,0 +1,3 @@
+// Module ID: 761
+// Dependencies: [655,653,658]
+function(g,r,i,a,m,e,d){Object.defineProperty(e,"__esModule",{value:!0});var n=r(d[0]),t=r(d[1]),s=(g=r(d[2]).getGlobalObject(),(function(){function s(){this.name=s.id}return s.prototype.setupOnce=function(){t.addGlobalEventProcessor(function(o){if(t.getCurrentHub().getIntegration(s)){if(!g.navigator&&!g.location&&!g.document)return o;var u=o.request&&o.request.url||g.location&&g.location.href,_=(g.document||{}).referrer,c=(g.navigator||{}).userAgent,f=n.__assign(n.__assign(n.__assign({},o.request&&o.request.headers),_&&{Referer:_}),c&&{'User-Agent':c}),l=n.__assign(n.__assign({},u&&{url:u}),{headers:f});return n.__assign(n.__assign({},o),{request:l})}return o})},s.id='UserAgent',s})());e.UserAgent=s}

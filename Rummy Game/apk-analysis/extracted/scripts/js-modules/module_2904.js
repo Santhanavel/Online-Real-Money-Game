@@ -1,0 +1,3 @@
+// Module ID: 2904
+// Dependencies: [2886]
+function(g,r,i,a,m,e,d){'use strict';var t=r(d[0]);m.exports=t.isStandardBrowserEnv()?(function(){var o,n=/(msie|trident)/i.test(navigator.userAgent),h=document.createElement('a');function s(t){var o=t;return n&&(h.setAttribute('href',o),o=h.href),h.setAttribute('href',o),{href:h.href,protocol:h.protocol?h.protocol.replace(/:$/,''):'',host:h.host,search:h.search?h.search.replace(/^\?/,''):'',hash:h.hash?h.hash.replace(/^#/,''):'',hostname:h.hostname,port:h.port,pathname:'/'===h.pathname.charAt(0)?h.pathname:'/'+h.pathname}}return o=s(window.location.href),function(n){var h=t.isString(n)?s(n):n;return h.protocol===o.protocol&&h.host===o.host}})():function(){return!0}}

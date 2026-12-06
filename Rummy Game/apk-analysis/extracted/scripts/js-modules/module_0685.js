@@ -1,0 +1,3 @@
+// Module ID: 685
+// Dependencies: [655,664]
+function(g,r,i,a,m,e,d){Object.defineProperty(e,"__esModule",{value:!0});var n=r(d[0]),t=r(d[1]);e.createEnvelope=function(n,t){return void 0===t&&(t=[]),[n,t]},e.addItemToEnvelope=function(t,_){var o=n.__read(t,2),u=o[0],v=o[1];return[u,n.__spread(v,[_])]},e.getEnvelopeType=function(t){var _=n.__read(t,2),o=n.__read(_[1],1);return n.__read(o[0],1)[0].type},e.serializeEnvelope=function(_){var o=n.__read(_,2),u=o[0],v=o[1],f=JSON.stringify(u);return v.reduce(function(_,o){var u=n.__read(o,2),v=u[0],f=u[1],c=t.isPrimitive(f)?String(f):JSON.stringify(f);return _+"\n"+JSON.stringify(v)+"\n"+c},f)}}

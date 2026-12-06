@@ -1,0 +1,3 @@
+// Module ID: 194
+// Dependencies: [1,124,140]
+function(g,r,i,a,m,e,d){var n=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var o=n(r(d[1])),t=n(r(d[2]));var p=function(n,p){var l=p&&null!=p.paperComponentName?p.paperComponentName:n;if(null!=p&&null!=p.paperComponentNameDeprecated)if(t.default.getViewManagerConfig(n))l=n;else{var u;if(null==p.paperComponentNameDeprecated||!t.default.getViewManagerConfig(p.paperComponentNameDeprecated))throw new Error("Failed to find native component for either "+n+" or "+(null!=(u=p.paperComponentNameDeprecated)?u:'(unknown)'));l=p.paperComponentNameDeprecated}return(0,o.default)(l)};e.default=p}

@@ -1,0 +1,3 @@
+// Module ID: 1903
+// Dependencies: [1,172,2,1622,1834,1904,1905,1907]
+function(g,r,i,a,m,e,d){var t=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var l=t(r(d[1])),n=r(d[2]),u=t(r(d[3])),f=r(d[4]),c=t(r(d[5])),o=t(r(d[6])),s=t(r(d[7])),y=function(t){t.enableScroll;return l.default.createElement(n.ScrollView,{style:c.default.scrollContainer},l.default.createElement(n.View,{style:c.default.descriptionContainer},l.default.createElement(u.default,{style:[f.textStyles.fontSize16,c.default.title]},"Add Game")),l.default.createElement(s.default,null),l.default.createElement(o.default,null))};e.default=y}

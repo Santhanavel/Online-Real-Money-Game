@@ -1,0 +1,3 @@
+// Module ID: 3186
+// Dependencies: [2446]
+function(g,r,i,a,m,e,d){Object.defineProperty(e,"__esModule",{value:!0}),e.default=function(o){if(!(0,n.isObject)(o))throw new Error("'dynamicLinksParams.itunes' must be an object.");var t={};if(o.affiliateToken){if(!(0,n.isString)(o.affiliateToken))throw new Error("'dynamicLinksParams.itunes.affiliateToken' must be a string.");t.affiliateToken=o.affiliateToken}if(o.campaignToken){if(!(0,n.isString)(o.campaignToken))throw new Error("'dynamicLinksParams.itunes.campaignToken' must be a string.");t.campaignToken=o.campaignToken}if(o.providerToken){if(!(0,n.isString)(o.providerToken))throw new Error("'dynamicLinksParams.itunes.providerToken' must be a string.");t.providerToken=o.providerToken}return t};var n=r(d[0])}

@@ -1,0 +1,3 @@
+// Module ID: 1968
+// Dependencies: [1,2,969,948]
+function(g,r,i,a,m,e,d){var t=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var o=r(d[1]),l=r(d[2]),f=t(r(d[3])),u=(0,f.default)(6),n=o.StyleSheet.create({row:{flexDirection:'row'},column:{margin:o.StyleSheet.hairlineWidth,paddingHorizontal:(0,f.default)(l.SIZES.xs),paddingVertical:(0,f.default)(l.SIZES.xs),justifyContent:'center',flex:1},colHead:{paddingVertical:(0,f.default)(l.SIZES.xxs)},colHeadFirst:{borderTopLeftRadius:u},colHeadLast:{borderTopRightRadius:u},colFirst:{borderBottomLeftRadius:u},colLast:{borderBottomRightRadius:u},headText:{color:'#fff',fontSize:(0,f.default)(8),textTransform:'uppercase'},bodyText:{color:'#fff',fontSize:(0,f.default)(10)}});e.default=n}

@@ -1,0 +1,3 @@
+// Module ID: 1208
+// Dependencies: [1209,1220,1224,1212,1251]
+function(g,r,_i,a,m,e,d){r(d[0]);g=r(d[1]);for(var t=r(d[2]),i=r(d[3]),L=r(d[4])('toStringTag'),s="CSSRuleList,CSSStyleDeclaration,CSSValueList,ClientRectList,DOMRectList,DOMStringList,DOMTokenList,DataTransferItemList,FileList,HTMLAllCollection,HTMLCollection,HTMLFormElement,HTMLSelectElement,MediaList,MimeTypeArray,NamedNodeMap,NodeList,PaintRequestList,Plugin,PluginArray,SVGLengthList,SVGNumberList,SVGPathSegList,SVGPointList,SVGStringList,SVGTransformList,SourceBufferList,StyleSheetList,TextTrackCueList,TextTrackList,TouchList".split(','),S=0;S<s.length;S++){var l=s[S],n=g[l],o=n&&n.prototype;o&&!o[L]&&t(o,L,l),i[l]=i.Array}}

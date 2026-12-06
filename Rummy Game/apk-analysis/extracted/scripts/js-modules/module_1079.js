@@ -1,0 +1,3 @@
+// Module ID: 1079
+// Dependencies: [1,1080]
+function(g,r,i,a,m,e,d){var s=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.default=e.EM_EVENTS=void 0;var o=s(r(d[1]));e.EM_EVENTS={processUIResponse:'processUIResponse',processRoomResponse:'processRoomResponse',processUIRequest:'processUIRequest',processRoomRequest:'processRoomRequest',processSplitResponse:'processSplitResponse',processSplitRequest:'processSplitRequest',processHandDeckRequest:'processHandDeckRequest',tournamentStartNudge:'tournamentStartNudge',processWidgetRequest:'processWidgetRequest'};var t=new o.default;t.setMaxListeners(35);var p=t;e.default=p}

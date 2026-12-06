@@ -1,0 +1,3 @@
+// Module ID: 4073
+// Dependencies: [1,9,10,953,2781]
+function(g,r,i,a,m,e,d){var t=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.ReduxStore=void 0;var n=t(r(d[1])),u=t(r(d[2])),o=r(d[3]),s=r(d[4]),c=(function(){function t(){(0,n.default)(this,t)}return(0,u.default)(t,null,[{key:"setInstance",value:function(t){this.store=t,o.GamePlayReduxStore.setInstance(t),s.ProfileReduxStore.setInstance(t)}},{key:"getInstance",value:function(){return this.store}},{key:"getDispatcher",value:function(){return this.store.dispatch}},{key:"getState",value:function(){return this.store.getState()}}]),t})();e.ReduxStore=c}

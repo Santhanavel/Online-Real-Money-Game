@@ -1,0 +1,3 @@
+// Module ID: 3584
+// Dependencies: [1,3585,2882,2881]
+function(g,r,i,a,m,e,d){var t=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.updateResponsibleGamingLimits=e.getResponsibleGamingLimits=void 0;var n=t(r(d[1])),I=r(d[2]),o=t(r(d[3]));e.getResponsibleGamingLimits=function(){return(0,o.default)({action:I.RESPONSIBLE_GAMING_ACTIONS.GET_LIMITS,method:'GET',url:n.default.END_POINTS.GET_LIMITS,params:{},retry:!0,extraParams:{withCatch:!0}})};e.updateResponsibleGamingLimits=function(t){return(0,o.default)({action:I.RESPONSIBLE_GAMING_ACTIONS.UPDATE_LIMITS,method:'POST',url:n.default.END_POINTS.UPDATE_LIMITS,body:t})}}

@@ -1,0 +1,3 @@
+// Module ID: 2010
+// Dependencies: [1,22,2,1053,1834]
+function(g,r,i,a,m,e,d){var t=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var o=t(r(d[1])),S=r(d[2]),n=r(d[3]),l=r(d[4]),s=S.StyleSheet.create({containerStyle:{borderWidth:1,borderColor:n.COLORS.white,borderRadius:n.SIZES.s_12,backgroundColor:n.COLORS.accent7,maxWidth:n.SIZES.s_400},message:(0,o.default)({},l.textStyles.fontSize16,{color:n.TEXT_COLORS.PRIMARY,marginBottom:n.SIZES.s_8,textAlign:'center'}),noteText:(0,o.default)({},l.textStyles.fontSize12,{color:n.TEXT_COLORS.ERROR,marginBottom:n.SIZES.s_16,textAlign:'center'}),subMessage:(0,o.default)({},l.textStyles.fontSize12,{color:n.TEXT_COLORS.SECONDARY,marginBottom:n.SIZES.s_16}),content:{alignItems:'center'}});e.default=s}

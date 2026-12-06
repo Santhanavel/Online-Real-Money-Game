@@ -1,0 +1,3 @@
+// Module ID: 2665
+// Dependencies: [1,172,2,2481,2666,2505]
+function(g,r,i,a,m,e,d){var t=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var l=t(r(d[1])),u=r(d[2]),n=t(r(d[3])),f=t(r(d[4])),o=r(d[5]);var s=l.default.memo(function(t){var s=t.value,c=(0,o.getJokerDisplayProperties)(s);return c?l.default.createElement(u.View,{style:f.default.jokerView},l.default.createElement(n.default,{style:f.default.jokerText},c.tag),c.image?l.default.createElement(u.View,{style:f.default.suiteContainer},l.default.createElement(u.Image,{source:c.image,style:f.default.suite})):null):null},function(t,l){return!(!t||!l)&&t.value===l.value});e.default=s}

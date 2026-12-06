@@ -1,0 +1,3 @@
+// Module ID: 2479
+// Dependencies: [2,2446,2463]
+function(g,r,_i2,a,m,e,d){Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var R=r(d[0]),E=r(d[1]),T=['MAIN_BUNDLE','CACHES_DIRECTORY','DOCUMENT_DIRECTORY','EXTERNAL_DIRECTORY','EXTERNAL_STORAGE_DIRECTORY','TEMP_DIRECTORY','LIBRARY_DIRECTORY','PICTURES_DIRECTORY','MOVIES_DIRECTORY'],_=['FILE_TYPE_REGULAR','FILE_TYPE_DIRECTORY'],t={},l=!1;function I(R){if(l||!R)return t;l=!0;for(var I=0;I<T.length;I++){var O=T[I];t[O]=R[O]?(0,E.stripTrailingSlash)(R[O]):null}for(var i=0;i<_.length;i++){var n=_[i];t[n]=(0,E.stripTrailingSlash)(R[n])}return Object.freeze(t),t}var O={SDK_VERSION:r(d[2]),get FilePath(){return I(R.NativeModules.RNFBUtilsModule)}};e.default=O}

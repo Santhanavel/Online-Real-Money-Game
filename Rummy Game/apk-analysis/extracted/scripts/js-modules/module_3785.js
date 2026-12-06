@@ -1,0 +1,3 @@
+// Module ID: 3785
+// Dependencies: [1,2,172,3592,2926,3626,3786]
+function(g,r,i,a,m,e,d){var t=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var l=r(d[1]),n=t(r(d[2])),o=t(r(d[3])),u=r(d[4]),c=r(d[5]),s=t(r(d[6])),f=function(t){var f=t.TabType;return n.default.createElement(l.View,{style:s.default.container},n.default.createElement(l.Image,{source:u.RcImages.tdsAndInvoiceEmptyState,style:s.default.emptyStateIcon}),n.default.createElement(o.default,{style:s.default.descriptionTextStyle},f==c.TdsAndInvoiceTabs.TDS?'No TDS entries available':'No invoices available for last 7 days'))};e.default=f}

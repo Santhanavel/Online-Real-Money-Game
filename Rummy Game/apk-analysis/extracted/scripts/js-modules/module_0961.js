@@ -1,0 +1,3 @@
+// Module ID: 961
+// Dependencies: []
+function(g,r,i,a,m,e,d){Object.defineProperty(e,"__esModule",{value:!0}),e.ENDPOINT_CONFIG=void 0;e.ENDPOINT_CONFIG={TEST:{APP_ENV:'development',WS_API:'wss://alpha.stage.rummypartner.com',REST_API:'https://alpha.stage.rummypartner.com',CDN_BASE_URL:'https://cdn.rummypartner.com',STATIC_API:'https://static.rummypartner.com',LOGS_API:'https://alpha.stage.rummypartner.com'},PROD:{APP_ENV:'production',WS_API:'wss://www.rummypartner.com',REST_API:'https://www.rummypartner.com',CDN_BASE_URL:'https://cdn.rummypartner.com',STATIC_API:'https://static.rummypartner.com',LOGS_API:'https://www.rummyculture.com'}}}

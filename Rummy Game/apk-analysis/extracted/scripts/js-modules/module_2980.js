@@ -1,0 +1,3 @@
+// Module ID: 2980
+// Dependencies: [2981,2982]
+function(g,r,i,a,m,e,d){"use strict";Object.defineProperty(e,"__esModule",{value:!0}),e.parseDate=void 0;var t=r(d[0]),s=r(d[1]);e.parseDate=function(n){var l;if(/^\d{4}-\d{1,2}$/.test(n)?l=n.split("-").reverse():/\//.test(n)?l=n.split(/\s*\/\s*/g):/\s/.test(n)&&(l=n.split(/ +/g)),s.isArray(l))return{month:l[0]||"",year:l.slice(1).join()};var u,o,p,b=(u=n,0===(p=Number(u[0]))?2:p>1?1:1===p&&Number(u[1])>2?1:1===p?(o=u.substr(1),t.expirationYear(o).isPotentiallyValid?1:2):5===u.length?1:u.length>5?2:1),v=n.substr(0,b);return{month:v,year:n.substr(v.length)}}}

@@ -1,0 +1,3 @@
+// Module ID: 1829
+// Dependencies: [2,1053]
+function(g,r,i,a,m,e,d){Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var t=r(d[0]),n=r(d[1]),o=t.StyleSheet.create({container:{flexDirection:'row',alignItems:'center'},playingOnText:{color:n.COLORS.white,fontSize:n.SIZES.s_14,flex:1},joinedGameContainer:{flexDirection:'row',flex:0,justifyContent:'center'},gameTableView:{marginRight:n.SIZES.s_6,justifyContent:'center',alignItems:'center'},tableSelectorView:{marginBottom:n.SIZES.s_2,borderRadius:n.SIZES.s_6,borderWidth:1.5,borderColor:'#00000025'},gamePointsTitleText:{fontSize:n.SIZES.s_8,color:n.COLORS.white,lineHeight:n.SIZES.s_9},gameDetails:{flexDirection:'row',alignItems:'center',justifyContent:'center'}});e.default=o}

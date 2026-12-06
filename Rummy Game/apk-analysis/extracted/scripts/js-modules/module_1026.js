@@ -1,0 +1,3 @@
+// Module ID: 1026
+// Dependencies: [279]
+function(g,r,i,a,m,e,d){"use strict";var n=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.checkLocationAccuracy=function(){return n.async(function(n){for(;;)switch(n.prev=n.next){case 0:throw new Error(c);case 1:case"end":return n.stop()}},null,null,null,Promise)},e.openLimitedPhotoLibraryPicker=function(){return n.async(function(n){for(;;)switch(n.prev=n.next){case 0:throw new Error(c);case 1:case"end":return n.stop()}},null,null,null,Promise)},e.requestLocationAccuracy=function(t){return n.async(function(n){for(;;)switch(n.prev=n.next){case 0:throw new Error(c);case 1:case"end":return n.stop()}},null,null,null,Promise)};var c='Only supported by iOS 14 and above'}

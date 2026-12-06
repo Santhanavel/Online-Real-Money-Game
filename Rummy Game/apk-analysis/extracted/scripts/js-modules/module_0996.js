@@ -1,0 +1,3 @@
+// Module ID: 996
+// Dependencies: [979]
+function(g,r,_i,a,m,e,d){'use strict';var t=r(d[0]),i=['age','authorization','content-length','content-type','etag','expires','from','host','if-modified-since','if-unmodified-since','last-modified','location','max-forwards','proxy-authorization','referer','retry-after','user-agent'];m.exports=function(o){var n,f,s,c={};return o?(t.forEach(o.split('\n'),function(o){if(s=o.indexOf(':'),n=t.trim(o.substr(0,s)).toLowerCase(),f=t.trim(o.substr(s+1)),n){if(c[n]&&i.indexOf(n)>=0)return;c[n]='set-cookie'===n?(c[n]?c[n]:[]).concat([f]):c[n]?c[n]+', '+f:f}}),c):c}}

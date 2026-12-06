@@ -1,0 +1,3 @@
+// Module ID: 3038
+// Dependencies: [1,172,2,3039,3041,2853]
+function(g,r,i,a,m,e,d){var t=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var o=t(r(d[1])),l=r(d[2]),n=t(r(d[3])),S=t(r(d[4])),E=r(d[5]),u=function(t){var u=t.dots,c=void 0===u?3:u,f=t.opacity,v=void 0===f?.4:f,L=t.animationDelay,s=void 0===L?100:L,I=t.color,_=void 0===I?'ellipses1':I,y=t.size,p=void 0===y?'md':y;return o.default.createElement(l.View,{style:[S.default.container]},o.default.createElement(n.default,{numberOfDots:c,minOpacity:v,animationDelay:s,style:[{color:E.COLORS[_],fontSize:E.ELLIPSES_SIZES[p],letterSpacing:.05*-E.ELLIPSES_SIZES[p],lineHeight:.36*E.ELLIPSES_SIZES[p],height:.16*E.ELLIPSES_SIZES[p]}]}))};e.default=u}

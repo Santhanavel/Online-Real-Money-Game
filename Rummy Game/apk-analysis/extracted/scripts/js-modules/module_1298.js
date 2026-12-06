@@ -1,0 +1,3 @@
+// Module ID: 1298
+// Dependencies: [1220,1296,1215]
+function(g,r,i,a,m,_e,d){g=r(d[0]);var e=r(d[1]).set,t=g.MutationObserver||g.WebKitMutationObserver,n=g.process,o=g.Promise,c='process'==r(d[2])(n);m.exports=function(){var v,s,f,u=function(){var e,t;for(c&&(e=n.domain)&&e.exit();v;){t=v.fn,v=v.next;try{t()}catch(e){throw v?f():s=void 0,e}}s=void 0,e&&e.enter()};if(c)f=function(){n.nextTick(u)};else if(!t||g.navigator&&g.navigator.standalone)if(o&&o.resolve){var l=o.resolve(void 0);f=function(){l.then(u)}}else f=function(){e.call(g,u)};else{var x=!0,b=document.createTextNode('');new t(u).observe(b,{characterData:!0}),f=function(){b.data=x=!x}}return function(e){var t={fn:e,next:void 0};s&&(s.next=t),v||(v=t,f()),s=t}}}

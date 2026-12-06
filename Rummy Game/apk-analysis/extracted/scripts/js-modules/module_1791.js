@@ -1,0 +1,3 @@
+// Module ID: 1791
+// Dependencies: [1,22]
+function(g,r,i,a,m,e,d){var o=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.jumpTo=e.JUMP_TO=void 0;var t=o(r(d[1]));e.JUMP_TO="Navigation/JUMP_TO";e.jumpTo=function(o){return(0,t.default)({type:"Navigation/JUMP_TO",preserveFocus:!0},o)}}

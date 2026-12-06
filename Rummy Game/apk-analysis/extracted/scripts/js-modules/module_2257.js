@@ -1,0 +1,3 @@
+// Module ID: 2257
+// Dependencies: [1,172,2,614,1629,2258]
+function(g,r,i,a,m,e,d){var t=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var l=t(r(d[1])),n=r(d[2]),u=r(d[3]),f=t(r(d[4])),s=t(r(d[5])),c=(0,u.connect)(function(t){var l=t.gamePlayReducer,n=l.currentTableId;return{settlementMessage:l.tables[n].settlement.settlementMessage}})(function(t){var u=t.settlementMessage;return u.length?l.default.createElement(l.default.Fragment,null,u.map(function(t){return l.default.createElement(n.View,{style:s.default.container},l.default.createElement(f.default,{style:s.default.text},t))})):null});e.default=c}

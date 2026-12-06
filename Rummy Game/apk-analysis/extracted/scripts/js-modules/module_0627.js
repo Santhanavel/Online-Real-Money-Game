@@ -1,0 +1,3 @@
+// Module ID: 627
+// Dependencies: [1,628,629]
+function(g,r,i,a,m,e,d){"use strict";var o=r(d[0]).default;e.__esModule=!0,e.default=void 0,e.whenMapDispatchToPropsIsFunction=p,e.whenMapDispatchToPropsIsMissing=s,e.whenMapDispatchToPropsIsObject=u;var t=o(r(d[1])),n=r(d[2]);function p(o){return'function'==typeof o?(0,n.wrapMapToPropsFunc)(o,'mapDispatchToProps'):void 0}function s(o){return o?void 0:(0,n.wrapMapToPropsConstant)(function(o){return{dispatch:o}})}function u(o){return o&&'object'==typeof o?(0,n.wrapMapToPropsConstant)(function(n){return(0,t.default)(o,n)}):void 0}var c=[p,s,u];e.default=c}

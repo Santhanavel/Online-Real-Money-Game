@@ -1,0 +1,3 @@
+// Module ID: 679
+// Dependencies: [666,680]
+function(g,r,i,a,m,e,d){Object.defineProperty(e,"__esModule",{value:!0});var n=r(d[0]),t=r(d[1]);e.makePromiseBuffer=function(u){var o=[];function f(n){return o.splice(o.indexOf(n),1)[0]}return{$:o,add:function(c){if(!(void 0===u||o.length<u))return t.rejectedSyncPromise(new n.SentryError('Not adding Promise due to buffer limit reached.'));var l=c();return-1===o.indexOf(l)&&o.push(l),l.then(function(){return f(l)}).then(null,function(){return f(l).then(null,function(){})}),l},drain:function(n){return new t.SyncPromise(function(u,f){var c=o.length;if(!c)return u(!0);var l=setTimeout(function(){n&&n>0&&u(!1)},n);o.forEach(function(n){t.resolvedSyncPromise(n).then(function(){--c||(clearTimeout(l),u(!0))},f)})})}}}}

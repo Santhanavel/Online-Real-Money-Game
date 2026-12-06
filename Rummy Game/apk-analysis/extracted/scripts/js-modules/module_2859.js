@@ -1,0 +1,3 @@
+// Module ID: 2859
+// Dependencies: [1,2860,2852,2864,2865,2866]
+function(g,r,i,a,m,e,d){var s=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var t=s(r(d[1])),n=r(d[2]),u=r(d[3]),A={en:r(d[4]),hi:r(d[5])},c={currentLang:'en',rss:A.en,setLanguage:function(s){this.currentLang=n.APP_LANGUAGE[s]||n.APP_LANGUAGE.en,this.rss=A[this.currentLang]},get:function(s){if(!s)return s;var A=t.default.isCashApp()?n.AppFlavor.cash:n.AppFlavor.practice,h=""+n.APP_FLAVOR_LOCALE_PREFIX[A]+s;return this.rss[h]?c.rss[h]:this.rss[s]?this.rss[s]:u.Messages[h]?u.Messages[h]:u.Messages[s]?u.Messages[s]:s}},h=c;e.default=h}

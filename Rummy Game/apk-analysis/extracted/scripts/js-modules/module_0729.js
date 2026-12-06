@@ -1,0 +1,3 @@
+// Module ID: 729
+// Dependencies: [658]
+function(g,r,i,a,m,e,d){Object.defineProperty(e,"__esModule",{value:!0});var n=r(d[0]);g=n.getGlobalObject();e.instrumentRoutingWithDefaults=function(o,t,l){if(void 0===t&&(t=!0),void 0===l&&(l=!0),g&&g.location){var u,c=g.location.href;t&&(u=o({name:g.location.pathname,op:'pageload'})),l&&n.addInstrumentationHandler('history',function(t){var l=t.to,s=t.from;void 0===s&&c&&-1!==c.indexOf(l)?c=void 0:s!==l&&(c=void 0,u&&(n.isDebugBuild()&&n.logger.log("[Tracing] Finishing current transaction with op: "+u.op),u.finish()),u=o({name:g.location.pathname,op:'navigation'}))})}else n.isDebugBuild()&&n.logger.warn('Could not initialize routing instrumentation due to invalid location')}}

@@ -1,0 +1,3 @@
+// Module ID: 1471
+// Dependencies: [1219,1237,1223,1226,1227,1230,1472,1220]
+function(g,r,i,a,m,e,d){var n=r(d[0]),t=r(d[1]),c=r(d[2]),u=r(d[3]),o=r(d[4]),f=r(d[5]),l=r(d[6]),p=(r(d[7]).Reflect||{}).construct,s=f(function(){function n(){}return!(p(function(){},[],n)instanceof n)}),w=!f(function(){p(function(){})});n(n.S+n.F*(s||w),'Reflect',{construct:function(n,f){c(n),u(f);var y=arguments.length<3?n:c(arguments[2]);if(w&&!s)return p(n,f,y);if(n==y){switch(f.length){case 0:return new n;case 1:return new n(f[0]);case 2:return new n(f[0],f[1]);case 3:return new n(f[0],f[1],f[2]);case 4:return new n(f[0],f[1],f[2],f[3])}var h=[null];return h.push.apply(h,f),new(l.apply(n,h))}var v=y.prototype,F=t(o(v)?v:Object.prototype),R=Function.apply.call(n,F,f);return o(R)?R:F}})}

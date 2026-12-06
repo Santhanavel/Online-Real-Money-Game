@@ -1,0 +1,3 @@
+// Module ID: 4064
+// Dependencies: [1,172,614,2,4065,4066,2782]
+function(g,r,i,a,m,e,d){var t=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var l=t(r(d[1])),f=r(d[2]),u=r(d[3]),n=t(r(d[4])),c=r(d[5]),o=t(r(d[6])),s=u.StyleSheet.create({safeAreaView:{flex:1},background:{flex:1}}),E=(0,c.withError)(function(){return l.default.createElement(l.default.Fragment,null,l.default.createElement(u.SafeAreaView,{style:s.safeAreaView},l.default.createElement(u.View,{style:s.background},l.default.createElement(f.Provider,{store:n.default},l.default.createElement(u.View,{style:{flex:1}},l.default.createElement(o.default,null))))))});e.default=E}

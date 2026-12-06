@@ -1,0 +1,3 @@
+// Module ID: 817
+// Dependencies: [1,2,172]
+function(g,r,i,a,m,e,d){var t=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var l=r(d[1]),o=t(r(d[2])),u=l.StyleSheet.create({highlight:{fontWeight:'700'}}),n=l.Platform.select({ios:function(){return o.default.createElement(l.Text,null,"Press ",o.default.createElement(l.Text,{style:u.highlight},"Cmd + R")," in the simulator to reload your app's code.")},default:function(){return o.default.createElement(l.Text,null,"Double tap ",o.default.createElement(l.Text,{style:u.highlight},"R")," on your keyboard to reload your app's code.")}});e.default=n}

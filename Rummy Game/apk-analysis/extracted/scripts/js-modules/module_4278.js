@@ -1,0 +1,3 @@
+// Module ID: 4278
+// Dependencies: [4261]
+function(g,r,i,a,m,e,d){"use strict";Object.defineProperty(e,"__esModule",{value:!0});var t=r(d[0]);e.default=function(n){if(!(0,t.isObject)(n))throw new Error("'group' expected an object value.");if(!(0,t.isString)(n.id)||!n.id)throw new Error("'group.id' expected a string value.");if(!(0,t.isString)(n.name)||!n.name)throw new Error("'group.name' expected a string value.");var o={id:n.id,name:n.name};if((0,t.objectHasProperty)(n,'description')){if(!(0,t.isString)(n.description))throw new Error("'group.description' expected a string value.");o.description=n.description}return o}}

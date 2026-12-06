@@ -1,0 +1,3 @@
+// Module ID: 4034
+// Dependencies: [1,22,172,614,1050,3888,3749]
+function(g,r,i,a,m,e,d){var t=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var n=t(r(d[1])),u=t(r(d[2])),l=r(d[3]),o=t(r(d[4])),f=t(r(d[5])),s=r(d[6]),c=(0,l.connect)(function(t){return{permissionPopup:t.permissionReducer.permission}},{})(function(t){var l=t.permissionPopup;return u.default.createElement(u.default.Fragment,null,o.default.isEmpty(l)?null:u.default.createElement(f.default,(0,n.default)({},null==l?void 0:l.info,{cta:(0,n.default)({},l.cta),onClose:function(){(0,s.setPermission)({})}})))});e.default=c}

@@ -1,0 +1,3 @@
+// Module ID: 4673
+// Dependencies: [813]
+function(g,r,i,a,m,e,d){m.exports=r(d[0]).registerAsset({__packager_asset:!0,httpServerLocation:"/assets/src/assets/sdk/images/profile",width:72,height:45,scales:[1],hash:"95ad1b06a721c205c0624c4fa6def339",name:"masterCard",type:"png"})}

@@ -1,0 +1,3 @@
+// Module ID: 769
+// Dependencies: [655,654]
+function(g,r,i,a,m,e,d){Object.defineProperty(e,"__esModule",{value:!0});var n=r(d[0]),t=r(d[1]),o='redux.action',u='info',c='redux.state',f={actionTransformer:function(n){return n},stateTransformer:function(n){return n||null}};e.createReduxEnhancer=function(s){var l=n.__assign(n.__assign({},f),s);return function(n){return function(f,s){return n(function(n,s){var v=f(n,s);return t.configureScope(function(n){var t=l.actionTransformer(s);void 0!==t&&null!==t&&n.addBreadcrumb({category:o,data:t,type:u});var f=l.stateTransformer(v);void 0!==f&&null!==f?n.setContext(c,f):n.setContext(c,null);var _=l.configureScopeWithState;'function'==typeof _&&_(n,v)}),v},s)}}}}

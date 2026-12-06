@@ -1,0 +1,83 @@
+package com.airbnb.lottie.model.i;
+
+import android.graphics.PointF;
+import com.airbnb.lottie.r.c.o;
+
+/* JADX INFO: compiled from: AnimatableTransform.java */
+/* JADX INFO: loaded from: classes.dex */
+public class l implements com.airbnb.lottie.model.content.b {
+    private final e a;
+
+    /* JADX INFO: renamed from: b, reason: collision with root package name */
+    private final m<PointF, PointF> f2069b;
+    private final g c;
+    private final b d;
+
+    /* JADX INFO: renamed from: e, reason: collision with root package name */
+    private final d f2070e;
+    private final b f;
+    private final b g;
+    private final b h;
+    private final b i;
+
+    public l() {
+        this(null, null, null, null, null, null, null, null, null);
+    }
+
+    @Override // com.airbnb.lottie.model.content.b
+    public com.airbnb.lottie.r.b.c a(com.airbnb.lottie.g gVar, com.airbnb.lottie.model.layer.a aVar) {
+        return null;
+    }
+
+    public o b() {
+        return new o(this);
+    }
+
+    public e c() {
+        return this.a;
+    }
+
+    public b d() {
+        return this.i;
+    }
+
+    public d e() {
+        return this.f2070e;
+    }
+
+    public m<PointF, PointF> f() {
+        return this.f2069b;
+    }
+
+    public b g() {
+        return this.d;
+    }
+
+    public g h() {
+        return this.c;
+    }
+
+    public b i() {
+        return this.f;
+    }
+
+    public b j() {
+        return this.g;
+    }
+
+    public b k() {
+        return this.h;
+    }
+
+    public l(e eVar, m<PointF, PointF> mVar, g gVar, b bVar, d dVar, b bVar2, b bVar3, b bVar4, b bVar5) {
+        this.a = eVar;
+        this.f2069b = mVar;
+        this.c = gVar;
+        this.d = bVar;
+        this.f2070e = dVar;
+        this.h = bVar2;
+        this.i = bVar3;
+        this.f = bVar4;
+        this.g = bVar5;
+    }
+}

@@ -1,0 +1,3 @@
+// Module ID: 975
+// Dependencies: []
+function(g,r,i,a,m,e,d){Object.defineProperty(e,"__esModule",{value:!0}),e.GameplaySettlementMessageType=e.GameplaySettingTypes=e.GameplaySettingKeys=e.AppFlavor=void 0;e.GameplaySettingKeys={gameConfig:'gameConfig',autoPlayDeal:'autoPlayDeal',autoPlayPool:'autoPlayPool',autoPlayPoints:'autoPlayPoints',soundEnabled:'soundEnabled',vibrationEnabled:'vibrationEnabled',tipsEnabled:'tipsEnabled',cardTheme:'cardTheme'};e.GameplaySettingTypes={System:'System',Server:'Server'};e.GameplaySettlementMessageType={timer:'timer',message:'message'};e.AppFlavor={practice:'practice',cash:'cash'}}

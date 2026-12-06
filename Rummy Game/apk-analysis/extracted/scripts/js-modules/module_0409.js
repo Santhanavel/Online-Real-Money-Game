@@ -1,0 +1,3 @@
+// Module ID: 409
+// Dependencies: [410]
+function(g,r,i,a,m,e,d){Object.defineProperty(e,"__esModule",{value:!0}),e.findHandler=s,e.findHandlerByTestID=function(n){var t,l=u.get(n);return void 0!==l&&null!=(t=s(l))?t:null},e.findOldGestureHandler=function(n){return l.get(n)},e.getNextHandlerTag=function(){return o++},e.handlerIDToTag=void 0,e.registerHandler=function(l,o,s){t.set(l,o),(0,n.isJestEnv)()&&s&&u.set(s,l)},e.registerOldGestureHandler=function(n,t){l.set(n,t)},e.unregisterHandler=function(l,o){t.delete(l),(0,n.isJestEnv)()&&o&&u.delete(o)};var n=r(d[0]);e.handlerIDToTag={};var t=new Map,l=new Map,u=new Map,o=1;function s(n){return t.get(n)}}

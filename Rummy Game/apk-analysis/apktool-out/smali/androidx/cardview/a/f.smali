@@ -1,0 +1,44 @@
+.class interface abstract Landroidx/cardview/a/f;
+.super Ljava/lang/Object;
+.source "CardViewImpl.java"
+
+
+# virtual methods
+.method public abstract a(Landroidx/cardview/a/e;F)V
+.end method
+
+.method public abstract b(Landroidx/cardview/a/e;)F
+.end method
+
+.method public abstract c(Landroidx/cardview/a/e;)F
+.end method
+
+.method public abstract d(Landroidx/cardview/a/e;)V
+.end method
+
+.method public abstract e(Landroidx/cardview/a/e;F)V
+.end method
+
+.method public abstract f(Landroidx/cardview/a/e;)F
+.end method
+
+.method public abstract g(Landroidx/cardview/a/e;)Landroid/content/res/ColorStateList;
+.end method
+
+.method public abstract h()V
+.end method
+
+.method public abstract i(Landroidx/cardview/a/e;)F
+.end method
+
+.method public abstract j(Landroidx/cardview/a/e;)F
+.end method
+
+.method public abstract k(Landroidx/cardview/a/e;)V
+.end method
+
+.method public abstract l(Landroidx/cardview/a/e;Landroid/content/res/ColorStateList;)V
+.end method
+
+.method public abstract m(Landroidx/cardview/a/e;F)V
+.end method

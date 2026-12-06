@@ -1,0 +1,3 @@
+// Module ID: 4051
+// Dependencies: [1,22,2882,2853]
+function(g,r,i,a,m,e,d){var l=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.showAlertMessageReducer=e.default=void 0;var t=l(r(d[1])),s=r(d[2]),u={isVisible:!1,message:'',imageUrl:'',timerValue:3e3,theme:r(d[3]).COLORS.linearGradientBorder1},n=function(){var l=arguments.length>0&&void 0!==arguments[0]?arguments[0]:u,n=arguments.length>1?arguments[1]:void 0,o=n.type,v=n.payload;switch(o){case s.SHOW_TOP_ALERT_MESSAGE:return(0,t.default)({},l,{isVisible:v.isVisible,message:v.message,imageUrl:v.imageUrl,timerValue:null==v?void 0:v.timerValue,theme:null==v?void 0:v.theme});default:return l}};e.showAlertMessageReducer=n;var o=n;e.default=o}

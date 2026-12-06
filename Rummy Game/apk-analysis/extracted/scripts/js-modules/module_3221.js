@@ -1,0 +1,3 @@
+// Module ID: 3221
+// Dependencies: [1,172,2,2871,3222,2852]
+function(g,r,i,a,m,e,d){var t=r(d[0]);Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var o=t(r(d[1])),n=r(d[2]),l=t(r(d[3])),u=t(r(d[4])),c=r(d[5]),s=function(t){var s=t.onPress,f=t.icon,v=t.hitSlop,_=void 0===v?c.DEFAULT_HIT_SLOP:v,y=t.iconStyle,S=t.iconContainerStyle,P=void 0===S?{}:S,b=t.disabled,p=void 0!==b&&b;return o.default.createElement(l.default,{hitSlop:_,style:[u.default.container,P],onPress:s,disabled:p},o.default.createElement(n.Image,{resizeMode:"contain",source:f,style:[u.default.imageButton,y]}))};e.default=s}

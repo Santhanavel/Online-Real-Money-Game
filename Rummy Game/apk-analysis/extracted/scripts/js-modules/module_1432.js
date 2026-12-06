@@ -1,0 +1,3 @@
+// Module ID: 1432
+// Dependencies: [9,10]
+function(g,r,i,a,m,e,d){"use strict";var t=r(d[0]),n=r(d[1]);Object.defineProperty(e,"__esModule",{value:!0}),e.UriBuilder=void 0;var s=(function(){function s(n){t(this,s),this.base=n,this.args=new Array,this.paths=new Array}return n(s,[{key:"pathSegment",value:function(t){return this.paths.push(encodeURIComponent(t)),this}},{key:"queryParam",value:function(t,n){return void 0!==n&&this.args.push(encodeURIComponent(t)+'='+encodeURIComponent(n)),this}},{key:"build",value:function(){var t=this.base;return this.paths.length&&(t+='/'+this.paths.join('/')),this.args.length&&(t+='?'+this.args.join('&')),t}}]),s})();e.UriBuilder=s}

@@ -1,0 +1,3 @@
+// Module ID: 4210
+// Dependencies: [4206,4199,4200]
+function(g,r,_i,a,m,e,d){"use strict";Object.defineProperty(e,"__esModule",{value:!0}),e.v35=void 0;var t=r(d[0]),n=r(d[1]),i=r(d[2]);e.v35=function(s,o,f){return function(s,u,v){var y=arguments.length>3&&void 0!==arguments[3]?arguments[3]:0;if('string'==typeof s&&(s=i.stringToBytes(s)),'string'==typeof u&&(u=n.parse(u)),u&&16!==u.length)throw TypeError('Namespace must be array-like (16 iterable integer values, 0-255)');var l=new Uint8Array(16+s.length);if(l.set(u),l.set(s,u.length),(l=i.stringToBytes(f(i.bytesToString(l))))[6]=15&l[6]|o,l[8]=63&l[8]|128,v)for(var c=0;c<16;++c)v[y+c]=l[c];return v||t.stringify(l)}}}

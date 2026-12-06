@@ -1,0 +1,3 @@
+// Module ID: 2205
+// Dependencies: [2,969]
+function(g,r,i,a,m,e,d){Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var t=r(d[0]),o=r(d[1]),n=t.StyleSheet.create({gamesCarouselView:{position:'relative',paddingHorizontal:o.SIZES.s_14,paddingVertical:0,flex:1},gamesCarouselViewContent:{paddingBottom:o.SIZES.s_30},gamesListView:{height:'100%',paddingHorizontal:o.SIZES.s_4,paddingVertical:0},gameContainer:{flex:1},gameLoadingOrFailed:{flex:1,alignSelf:'center',justifyContent:'center',marginTop:o.SIZES.s_40},errorText:{color:'#ffffff95',fontSize:o.SIZES.s_14,marginBottom:o.SIZES.s_16},gameTabsContainer:{paddingHorizontal:o.SIZES.s_16,paddingBottom:o.SIZES.s_6,marginBottom:o.SIZES.s_8,borderRadius:o.SIZES.s_20}});e.default=n}

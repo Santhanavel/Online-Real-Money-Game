@@ -1,0 +1,3 @@
+// Module ID: 1181
+// Dependencies: [1182]
+function(g,r,i,a,m,e,d){var t=r(d[0]).PACKET_TYPES,n="function"==typeof Blob||"undefined"!=typeof Blob&&"[object BlobConstructor]"===Object.prototype.toString.call(Blob),o="function"==typeof ArrayBuffer,f=function(t,n){var o=new FileReader;return o.onload=function(){var t=o.result.split(",")[1];n("b"+t)},o.readAsDataURL(t)};m.exports=function(u,c,l){var y,B=u.type,b=u.data;return n&&b instanceof Blob?c?l(b):f(b,l):o&&(b instanceof ArrayBuffer||(y=b,"function"==typeof ArrayBuffer.isView?ArrayBuffer.isView(y):y&&y.buffer instanceof ArrayBuffer))?c?l(b):f(new Blob([b]),l):l(t[B]+(b||""))}}

@@ -1,0 +1,19 @@
+package androidx.webkit.internal;
+
+import android.webkit.WebSettings;
+import org.chromium.support_lib_boundary.WebSettingsBoundaryInterface;
+import org.chromium.support_lib_boundary.WebkitToCompatConverterBoundaryInterface;
+
+/* JADX INFO: compiled from: WebkitToCompatConverter.java */
+/* JADX INFO: loaded from: classes.dex */
+public class g {
+    private final WebkitToCompatConverterBoundaryInterface a;
+
+    public g(WebkitToCompatConverterBoundaryInterface webkitToCompatConverterBoundaryInterface) {
+        this.a = webkitToCompatConverterBoundaryInterface;
+    }
+
+    public c a(WebSettings webSettings) {
+        return new c((WebSettingsBoundaryInterface) org.chromium.support_lib_boundary.a.a.a(WebSettingsBoundaryInterface.class, this.a.convertSettings(webSettings)));
+    }
+}

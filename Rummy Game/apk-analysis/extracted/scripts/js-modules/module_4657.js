@@ -1,0 +1,3 @@
+// Module ID: 4657
+// Dependencies: [813]
+function(g,r,i,a,m,e,d){m.exports=r(d[0]).registerAsset({__packager_asset:!0,httpServerLocation:"/assets/src/assets/sdk/images/profile",width:96,height:96,scales:[1],hash:"dd0b57d76fc7c5b870e927024b4e9872",name:"18_plus",type:"png"})}
