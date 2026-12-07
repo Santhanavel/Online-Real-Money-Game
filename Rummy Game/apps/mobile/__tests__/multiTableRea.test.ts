@@ -41,7 +41,9 @@ describe('REA multi-table, seating, timer, elimination & history regression suit
       'bot_3',
       'bot_4',
     ]);
-    expect(layout6p.rest.map(r => r.xPercent)).toEqual([15, 30, 50, 70, 85]);
+    expect(layout6p.rest.map(r => r.xPercent)).toEqual([85, 70, 50, 30, 15]);
+    expect(getNextActiveTurn('player', deal6p.opponents)).toBe('bot_0');
+    expect(getNextActiveTurn('bot_0', deal6p.opponents)).toBe('bot_1');
 
     const [meOnly, ordered] = separateMeAndRestPlayers(
       [
@@ -65,7 +67,7 @@ describe('REA multi-table, seating, timer, elimination & history regression suit
     };
     const layout5 = getTableSeatLayout(withSingleElim, { includeEliminated: false });
     expect(layout5.rest.map(r => r.id)).toEqual(['bot_0', 'bot_2', 'bot_3', 'bot_4']);
-    expect(layout5.rest.map(r => r.xPercent)).toEqual([15, 35, 65, 85]);
+    expect(layout5.rest.map(r => r.xPercent)).toEqual([85, 65, 35, 15]);
     expect(getNextActiveTurn('bot_0', withSingleElim.opponents)).toBe('bot_2');
 
     // Simultaneous elimination of two bots (bot_0 and bot_3)
@@ -79,7 +81,7 @@ describe('REA multi-table, seating, timer, elimination & history regression suit
     };
     const layout4 = getTableSeatLayout(withMultiElim, { includeEliminated: false });
     expect(layout4.rest.map(r => r.id)).toEqual(['bot_1', 'bot_2', 'bot_4']);
-    expect(layout4.rest.map(r => r.xPercent)).toEqual([20, 50, 80]);
+    expect(layout4.rest.map(r => r.xPercent)).toEqual([80, 50, 20]);
   });
 
   test('Dropped player stays seated for current deal vs eliminated player removed', () => {

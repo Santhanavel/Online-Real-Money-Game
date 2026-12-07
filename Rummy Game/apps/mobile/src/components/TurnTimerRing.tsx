@@ -8,6 +8,7 @@ interface TurnTimerRingProps {
   totalSeconds: number;
   isExtraTime?: boolean;
   active?: boolean;
+  dropped?: boolean;
   avatarSource?: ImageSourcePropType;
   namePill: string;
 }
@@ -17,10 +18,11 @@ export function TurnTimerRing({
   totalSeconds,
   isExtraTime = false,
   active = false,
+  dropped = false,
   avatarSource,
   namePill,
 }: TurnTimerRingProps) {
-  const size = 48;
+  const size = 54;
   const strokeWidth = 4;
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
@@ -29,20 +31,14 @@ export function TurnTimerRing({
     : 1;
   const strokeDashoffset = circumference * (1 - progress);
   const ringColor = !active
-    ? 'rgba(255,255,255,0.22)'
+    ? 'rgba(255,255,255,0.45)'
     : isExtraTime || secondsRemaining <= 5
       ? '#D33132'
       : secondsRemaining <= 12
         ? '#FFCE44'
         : '#79FE0C';
 
-  const fillBg = !active
-    ? 'rgba(14,17,22,0.9)'
-    : isExtraTime || secondsRemaining <= 5
-      ? '#450A0A'
-      : secondsRemaining <= 12
-        ? '#3B2F0B'
-        : '#0B3B1E';
+  const fillBg = active ? '#11161C' : 'rgba(14,17,22,0.9)';
 
   return (
     <View style={styles.wrapper}>
@@ -77,7 +73,15 @@ export function TurnTimerRing({
               <Text style={styles.bigSeconds}>{secondsRemaining}</Text>
             </View>
           ) : avatarSource ? (
-            <Image source={avatarSource} style={styles.avatar} />
+            <Image
+              source={avatarSource}
+              style={[styles.avatar, dropped && styles.avatarDropped]}
+            />
+          ) : null}
+          {dropped && !active ? (
+            <View style={styles.droppedOverlayPill}>
+              <Text style={styles.droppedOverlayText}>Dropped</Text>
+            </View>
           ) : null}
         </View>
       </View>
@@ -95,8 +99,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   ringBox: {
-    width: 48,
-    height: 48,
+    width: 54,
+    height: 54,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -106,9 +110,26 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   avatar: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+  },
+  avatarDropped: {
+    opacity: 0.45,
+  },
+  droppedOverlayPill: {
+    position: 'absolute',
+    backgroundColor: 'rgba(17,24,39,0.9)',
+    borderRadius: 8,
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderWidth: 0.75,
+    borderColor: 'rgba(255,255,255,0.25)',
+  },
+  droppedOverlayText: {
+    color: '#E2E8F0',
+    fontFamily: FONTS.semiBold,
+    fontSize: 7.5,
   },
   activeTimeWrap: {
     alignItems: 'center',

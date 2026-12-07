@@ -302,6 +302,7 @@ export function LobbyScreen({ navigation }: Props) {
                               mode: tMatch.mode,
                               maxPlayers: tMatch.maxPlayers ?? 2,
                               entryFeePaise: tMatch.entryFeePaise,
+                              isOnline: Boolean(useAppStore.getState().onlineMeta[tid]),
                             });
                           }}>
                           <MiniTableBubble
@@ -356,10 +357,10 @@ export function LobbyScreen({ navigation }: Props) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#380000' },
+  container: { flex: 1, backgroundColor: '#0A0B0E' },
   root: {
     flex: 1,
-    backgroundColor: '#380000',
+    backgroundColor: '#0A0B0E',
     paddingHorizontal: 14,
     paddingVertical: 8,
   },

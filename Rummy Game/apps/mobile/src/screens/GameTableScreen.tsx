@@ -97,6 +97,7 @@ interface Rect {
 }
 
 const HAND_ANIM_MS = 200;
+const EMPTY_SELECTED_IDS: string[] = [];
 
 interface DraggableHandCardProps {
   card: RummyCard;
@@ -167,6 +168,7 @@ function DraggableHandCard({
         onMoveShouldSetPanResponder: (_, g) =>
           Math.abs(g.dx) > 5 || Math.abs(g.dy) > 5,
         onPanResponderGrant: () => {
+          animX.stopAnimation();
           pan.setValue({ x: 0, y: 0 });
           animX.setValue(baseXRef.current);
           scale.setValue(1.06);
@@ -187,6 +189,7 @@ function DraggableHandCard({
             g.dy,
           );
           if (handledImmediately) {
+            animX.stopAnimation();
             animX.setValue(releaseX);
             pan.setValue({ x: 0, y: 0 });
           } else {
@@ -213,11 +216,11 @@ function DraggableHandCard({
       {...panResponder.panHandlers}
       style={[
         styles.absHandCard,
-        { zIndex },
-        isDragging && zIndex >= 999 && styles.draggingCard,
+        { zIndex: isDragging ? 999 : zIndex },
+        isDragging && styles.draggingCard,
         {
           transform: [
-            { translateX: isDragging ? Animated.add(animX, pan.x) : animX },
+            { translateX: Animated.add(animX, pan.x) },
             { translateY: isDragging ? pan.y : 0 },
             { scale },
           ],
@@ -233,6 +236,67 @@ function DraggableHandCard({
         height={HAND_CARD_H}
         onPress={onTap}
       />
+    </Animated.View>
+  );
+}
+
+function AnimatedSeatSlot({
+  tableId,
+  xPercent,
+  yPercent,
+  setRef,
+  onMeasured,
+  children,
+}: {
+  tableId: string;
+  xPercent: number;
+  yPercent: number;
+  setRef: (el: React.ComponentRef<typeof View> | null) => void;
+  onMeasured: () => void;
+  children: React.ReactNode;
+}) {
+  const animX = useRef(new Animated.Value(xPercent)).current;
+  const animY = useRef(new Animated.Value(yPercent)).current;
+  const prevTableRef = useRef(tableId);
+
+  useEffect(() => {
+    if (prevTableRef.current !== tableId) {
+      prevTableRef.current = tableId;
+      animX.setValue(xPercent);
+      animY.setValue(yPercent);
+      return;
+    }
+    Animated.parallel([
+      Animated.timing(animX, {
+        toValue: xPercent,
+        duration: 320,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: false,
+      }),
+      Animated.timing(animY, {
+        toValue: yPercent,
+        duration: 320,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: false,
+      }),
+    ]).start();
+  }, [animX, animY, tableId, xPercent, yPercent]);
+
+  return (
+    <Animated.View
+      ref={setRef}
+      style={[
+        styles.absTopSeat,
+        {
+          left: animX.interpolate({
+            inputRange: [0, 100],
+            outputRange: ['0%', '100%'],
+          }),
+          top: animY,
+        },
+      ]}
+      onLayout={onMeasured}>
+      {children}
     </Animated.View>
   );
 }
@@ -271,7 +335,18 @@ export function GameTableScreen({ navigation, route }: Props) {
   const onlineMeta = useAppStore(s => s.onlineMeta[currentTableId]);
   const isOnlineTable = Boolean(onlineMeta);
 
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const selectedIds = useAppStore(
+    s => s.selectedCardIdsByTable[currentTableId] ?? EMPTY_SELECTED_IDS,
+  );
+  const setTableSelectedIds = useAppStore(s => s.setTableSelectedIds);
+  const setSelectedIds = useCallback(
+    (updater: string[] | ((prev: string[]) => string[])) => {
+      const cur = useAppStore.getState().selectedCardIdsByTable[currentTableId] ?? [];
+      const next = typeof updater === 'function' ? updater(cur) : updater;
+      setTableSelectedIds(currentTableId, next);
+    },
+    [currentTableId, setTableSelectedIds],
+  );
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [dragZIndex, setDragZIndex] = useState<number>(2);
   const [shiftMap, setShiftMap] = useState<Record<string, number>>({});
@@ -320,7 +395,10 @@ export function GameTableScreen({ navigation, route }: Props) {
   const botRectRef = useRef<Rect | null>(null);
   const botSeatRefs = useRef<Record<string, React.ComponentRef<typeof View> | null>>({});
   const botRectsRef = useRef<Record<string, Rect>>({});
-  const [flyingDiscard, setFlyingDiscard] = useState<RummyCard | null>(null);
+  const [flyingDiscard, setFlyingDiscard] = useState<{
+    tableId: string;
+    card: RummyCard;
+  } | null>(null);
   const flyPos = useRef(new Animated.ValueXY()).current;
   const flyScale = useRef(new Animated.Value(1)).current;
 
@@ -335,16 +413,61 @@ export function GameTableScreen({ navigation, route }: Props) {
   const prevTurnRef = useRef<string | undefined>(undefined);
   const dealAnim = useRef(new Animated.Value(1)).current;
   const [isDealing, setIsDealing] = useState(false);
+  const [tossNow, setTossNow] = useState(() => Date.now());
+  const isTossActive = Boolean(
+    localMatch?.tossCards &&
+      localMatch?.tossDeadlineAt &&
+      !localMatch?.tossShown &&
+      tossNow < localMatch.tossDeadlineAt,
+  );
+  const showTossWinnerBadge = Boolean(
+    isTossActive &&
+      localMatch?.tossDeadlineAt &&
+      localMatch.tossDeadlineAt - tossNow <= 1400,
+  );
 
   useEffect(() => {
-    if (!isOnlineTable || !token || !userId) return undefined;
+    const m = localMatch;
+    if (!m?.tossCards || !m?.tossDeadlineAt || m.tossShown) return undefined;
+    const checkToss = () => {
+      const now = Date.now();
+      setTossNow(now);
+      if (now >= m.tossDeadlineAt!) {
+        const latest = useAppStore.getState().tables[currentTableId];
+        if (latest && !latest.tossShown) {
+          updateTable(currentTableId, { ...latest, tossShown: true });
+        }
+      }
+    };
+    checkToss();
+    const id = setInterval(checkToss, 250);
+    return () => clearInterval(id);
+  }, [currentTableId, localMatch, updateTable]);
+
+  const onlineTableIdsKey = useAppStore(s => Object.keys(s.onlineMeta).sort().join(','));
+
+  useEffect(() => {
+    if (!token || !userId) return undefined;
+    const onlineIds = onlineTableIdsKey ? onlineTableIdsKey.split(',').filter(Boolean) : [];
+    if (!isOnlineTable && onlineIds.length === 0) return undefined;
     onlineMultiplayerClient.connect(token);
-    onlineMultiplayerClient.subscribe(currentTableId);
+    if (isOnlineTable) {
+      onlineMultiplayerClient.subscribe(currentTableId);
+    }
+    for (const tid of onlineIds) {
+      onlineMultiplayerClient.subscribe(tid);
+    }
     const unsub = onlineMultiplayerClient.onMessage(msg => {
-      if (msg.type === 'room:state' && msg.tableId === currentTableId && msg.payload) {
-        const prev = useAppStore.getState().tables[currentTableId];
+      const state = useAppStore.getState();
+      if (
+        msg.type === 'room:state' &&
+        msg.tableId &&
+        (msg.tableId === currentTableId || state.onlineMeta[msg.tableId]) &&
+        msg.payload
+      ) {
+        const prev = state.tables[msg.tableId];
         const mapped = mapServerStateToLocalMatchState(msg.payload, userId, prev);
-        syncOnlineTableState(currentTableId, mapped, {
+        syncOnlineTableState(msg.tableId, mapped, {
           serverVersion: msg.payload.version,
           serverPhase: msg.payload.phase,
           inviteCode: msg.payload.config?.inviteCode,
@@ -355,7 +478,7 @@ export function GameTableScreen({ navigation, route }: Props) {
       }
     });
     return unsub;
-  }, [currentTableId, isOnlineTable, syncOnlineTableState, token, userId]);
+  }, [currentTableId, isOnlineTable, onlineTableIdsKey, syncOnlineTableState, token, userId]);
 
   useEffect(() => {
     if (!isOnlineTable || !onlineMeta) return;
@@ -377,11 +500,32 @@ export function GameTableScreen({ navigation, route }: Props) {
   }, [addOrSelectTable, currentTableId, isOnlineTable, localMatch, routeFee, routeMaxPlayers, routeMode]);
 
   useEffect(() => {
+    setDraggingId(null);
+    setShiftMap({});
+    setIsHoveringShow(false);
+    cardShiftStateRef.current.resetShift();
+    cardShiftStateRef.current.setIsPanInProgress(false);
+  }, [currentTableId]);
+
+  useEffect(() => {
     if (!matchPhase || matchPhase === 'ended') return undefined;
-    const dealKey = `${currentTableId}:${matchDeal ?? 1}`;
-    if (lastDealtKeyRef.current === dealKey) return undefined;
+    const latest = useAppStore.getState().tables[currentTableId];
+    if (!latest) return undefined;
+    const dealNum = matchDeal ?? 1;
+    const dealKey = `${currentTableId}:${dealNum}`;
+    const alreadyDealt =
+      latest.lastDealtDealNumber === dealNum ||
+      latest.hasPlayerDrawnThisDeal ||
+      (latest.turnCount ?? 0) > 0;
+    if (alreadyDealt || lastDealtKeyRef.current === dealKey) {
+      lastDealtKeyRef.current = dealKey;
+      dealAnim.setValue(1);
+      setIsDealing(false);
+      return undefined;
+    }
     lastDealtKeyRef.current = dealKey;
     prevTurnRef.current = matchTurn;
+    updateTable(currentTableId, { ...latest, lastDealtDealNumber: dealNum });
     setIsDealing(true);
     dealAnim.setValue(0);
     let anim: Animated.CompositeAnimation | null = null;
@@ -406,7 +550,7 @@ export function GameTableScreen({ navigation, route }: Props) {
       setIsDealing(false);
       soundManager.stop('deal');
     };
-  }, [currentTableId, dealAnim, matchDeal, matchPhase, matchTurn]);
+  }, [currentTableId, dealAnim, matchDeal, matchPhase, matchTurn, updateTable]);
 
   useEffect(() => {
     if (
@@ -443,7 +587,7 @@ export function GameTableScreen({ navigation, route }: Props) {
         reconcileTableTimer(currentTableId, now);
         return;
       }
-      const secs = getRemainingSecondsFromExpiry(m.turnExpiryAt, now, 25);
+      const secs = getRemainingSecondsFromExpiry(m.turnExpiryAt, now, 24);
       setTurnSeconds(secs);
       const extra = Boolean(m.isExtraTime);
       isExtraTimeRef.current = extra;
@@ -507,7 +651,7 @@ export function GameTableScreen({ navigation, route }: Props) {
         const endOffsetX = (HAND_CARD_W - oRect.w) / 2;
         const endOffsetY = (HAND_CARD_H - oRect.h) / 2;
         soundManager.play('discard_card', 0.75);
-        setFlyingDiscard(discarded);
+        setFlyingDiscard({ tableId: currentTableId, card: discarded });
         flyPos.setValue({
           x: bRect.x - rx + Math.max(0, (bRect.w - HAND_CARD_W) / 2),
           y: bRect.y - ry + 6,
@@ -842,7 +986,7 @@ export function GameTableScreen({ navigation, route }: Props) {
             const endOffsetX = (HAND_CARD_W - oRect.w) / 2;
             const endOffsetY = (HAND_CARD_H - oRect.h) / 2;
             soundManager.playWithHaptic('discard_card', 20);
-            setFlyingDiscard(cardObj);
+            setFlyingDiscard({ tableId: currentTableId, card: cardObj });
             flyPos.setValue({
               x: moveX - rx - HAND_CARD_W / 2,
               y: moveY - ry - HAND_CARD_H / 2,
@@ -979,7 +1123,7 @@ export function GameTableScreen({ navigation, route }: Props) {
     const targetY = hRect.y - ry + 14;
     const startOffsetX = (HAND_CARD_W - fromRect.w) / 2;
     const startOffsetY = (HAND_CARD_H - fromRect.h) / 2;
-    setFlyingDiscard(drawn);
+    setFlyingDiscard({ tableId: currentTableId, card: drawn });
     flyPos.setValue({
       x: fromRect.x - rx - startOffsetX,
       y: fromRect.y - ry - startOffsetY,
@@ -1007,41 +1151,83 @@ export function GameTableScreen({ navigation, route }: Props) {
     targetRect: Rect | null,
     onDone: () => void,
   ) => {
+    if (flyingDiscard?.tableId === currentTableId || isSubmittingRef.current) return;
+    const targetTableId = currentTableId;
     const cardObj = hand.find(c => c.id === cardId);
     const layout = handLayouts.byId[cardId];
-    const hRect = handAreaRectRef.current;
-    if (!cardObj || !layout || !hRect || !targetRect) {
+    if (!cardObj || !layout) {
       onDone();
       return;
     }
-    const rx = rootRectRef.current?.x ?? 0;
-    const ry = rootRectRef.current?.y ?? 0;
-    const liftedOffset = selectedIds.includes(cardId) ? -12 : 0;
-    const endOffsetX = (HAND_CARD_W - targetRect.w) / 2;
-    const endOffsetY = (HAND_CARD_H - targetRect.h) / 2;
-    setFlyingDiscard(cardObj);
-    flyPos.setValue({
-      x: hRect.x - rx + layout.x,
-      y: hRect.y - ry + 14 + liftedOffset,
-    });
-    flyScale.setValue(1);
-    Animated.parallel([
-      Animated.timing(flyPos, {
-        toValue: {
-          x: targetRect.x - rx - endOffsetX,
-          y: targetRect.y - ry - endOffsetY,
-        },
-        duration: 230,
-        useNativeDriver: true,
-      }),
-      Animated.timing(flyScale, {
-        toValue: targetRect.w / HAND_CARD_W,
-        duration: 230,
-        useNativeDriver: true,
-      }),
-    ]).start(() => {
-      setFlyingDiscard(null);
-      onDone();
+    const runFly = (rRect: Rect | null, hRect: Rect | null, oRect: Rect | null) => {
+      if (!hRect || !oRect) {
+        onDone();
+        return;
+      }
+      const rx = rRect?.x ?? 0;
+      const ry = rRect?.y ?? 0;
+      const liftedOffset = selectedIds.includes(cardId) ? -14 : 0;
+      const openCardW = 46;
+      const openCardH = 64;
+      const endOffsetX = (HAND_CARD_W - openCardW) / 2;
+      const endOffsetY = (HAND_CARD_H - openCardH) / 2;
+      const innerX = oRect.x + Math.max(0, (oRect.w - openCardW) / 2);
+      const innerY = oRect.y + Math.max(0, (oRect.h - openCardH) / 2);
+      setFlyingDiscard({ tableId: targetTableId, card: cardObj });
+      flyPos.setValue({
+        x: hRect.x - rx + layout.x,
+        y: hRect.y - ry + 14 + liftedOffset,
+      });
+      flyScale.setValue(1);
+      Animated.parallel([
+        Animated.timing(flyPos, {
+          toValue: {
+            x: innerX - rx - endOffsetX,
+            y: innerY - ry - endOffsetY,
+          },
+          duration: 230,
+          useNativeDriver: true,
+        }),
+        Animated.timing(flyScale, {
+          toValue: openCardW / HAND_CARD_W,
+          duration: 230,
+          useNativeDriver: true,
+        }),
+      ]).start(() => {
+        setFlyingDiscard(null);
+        onDone();
+      });
+    };
+
+    const measureNode = (
+      node: {
+        measureInWindow?: (cb: (x: number, y: number, w: number, h: number) => void) => void;
+      } | null,
+      fallback: Rect | null,
+      cb: (r: Rect | null) => void,
+    ) => {
+      if (node && typeof node.measureInWindow === 'function') {
+        node.measureInWindow((x, y, w, h) => {
+          cb(w > 0 ? { x, y, w, h } : fallback);
+        });
+      } else {
+        cb(fallback);
+      }
+    };
+
+    measureNode(rootRef.current, rootRectRef.current, rRect => {
+      if (rRect) rootRectRef.current = rRect;
+      measureNode(handAreaRef.current, handAreaRectRef.current, hRect => {
+        if (hRect) handAreaRectRef.current = hRect;
+        if (targetRect && openDeckRef.current) {
+          measureNode(openDeckRef.current, targetRect, oRect => {
+            if (oRect) openRectRef.current = oRect;
+            runFly(rRect, hRect, oRect);
+          });
+        } else {
+          runFly(rRect, hRect, targetRect);
+        }
+      });
     });
   };
 
@@ -1538,24 +1724,34 @@ export function GameTableScreen({ navigation, route }: Props) {
               return (
                 <View style={styles.topSeatsRow6}>
                   {rest.map(seat => {
-                    const isActiveBot = seat.isActiveTurn && localMatch.phase === 'draw';
+                    const isActiveBot = !isTossActive && seat.isActiveTurn && localMatch.phase === 'draw';
+                    const tossCard = isTossActive ? localMatch.tossCards?.[seat.id] : undefined;
+                    const isTossWinner =
+                      showTossWinnerBadge && localMatch.tossWinnerId === seat.id;
                     return (
-                      <View
+                      <AnimatedSeatSlot
                         key={seat.id}
-                        ref={el => {
+                        tableId={currentTableId}
+                        xPercent={seat.xPercent}
+                        yPercent={seat.yPercent}
+                        setRef={el => {
                           botSeatRefs.current[seat.id] = el;
                         }}
-                        style={[styles.absTopSeat, { left: `${seat.xPercent}%`, top: seat.yPercent }]}
-                        onLayout={() => {
-                          LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+                        onMeasured={() => {
                           botSeatRefs.current[seat.id]?.measureInWindow((x, y, w, h) => {
                             if (w > 0) botRectsRef.current[seat.id] = { x, y, w, h };
                           });
                         }}>
+                        {isTossWinner ? (
+                          <View style={styles.tossWonBadge}>
+                            <Text style={styles.tossWonText}>TOSS WON</Text>
+                          </View>
+                        ) : null}
                         <TurnTimerRing
                           secondsRemaining={isActiveBot ? turnSeconds : 24}
                           totalSeconds={24}
                           active={isActiveBot}
+                          dropped={seat.dropped}
                           avatarSource={BOT_AVATAR_IMG}
                           namePill={
                             seat.dropped
@@ -1563,32 +1759,66 @@ export function GameTableScreen({ navigation, route }: Props) {
                               : `${seat.gameScore} pts • ${seat.name}`
                           }
                         />
-                      </View>
+                        {tossCard ? (
+                          <View style={styles.tossCardWrap}>
+                            <PlayingCard
+                              suit={tossCard.suit}
+                              rank={tossCard.rank}
+                              themeId={cardTheme}
+                              width={36}
+                              height={50}
+                            />
+                          </View>
+                        ) : null}
+                      </AnimatedSeatSlot>
                     );
                   })}
                 </View>
               );
             }
             return (
-              <View
-                ref={botSeatRef}
-                style={styles.topSeat}
-                onLayout={() => {
-                  botSeatRef.current?.measureInWindow((x, y, w, h) => {
-                    if (w > 0) {
-                      botRectRef.current = { x, y, w, h };
-                      botRectsRef.current.bot = { x, y, w, h };
-                    }
-                  });
-                }}>
-                <TurnTimerRing
-                  secondsRemaining={!isPlayerTurn ? turnSeconds : 24}
-                  totalSeconds={24}
-                  active={!isPlayerTurn}
-                  avatarSource={BOT_AVATAR_IMG}
-                  namePill={`${localMatch?.botGameScore ?? 0} pts • RummyBot`}
-                />
-              </View>
+            <View
+              style={styles.topSeat}
+              ref={botSeatRef}
+              onLayout={() => {
+                botSeatRef.current?.measureInWindow((x, y, w, h) => {
+                  if (w > 0) {
+                    botRectRef.current = { x, y, w, h };
+                    botRectsRef.current.bot = { x, y, w, h };
+                  }
+                });
+              }}>
+              {showTossWinnerBadge && localMatch?.tossWinnerId && localMatch.tossWinnerId !== 'player' ? (
+                <View style={styles.tossWonBadge}>
+                  <Text style={styles.tossWonText}>TOSS WON</Text>
+                </View>
+              ) : null}
+              <TurnTimerRing
+                secondsRemaining={!isTossActive && !isPlayerTurn ? turnSeconds : 24}
+                totalSeconds={24}
+                active={!isTossActive && !isPlayerTurn}
+                avatarSource={BOT_AVATAR_IMG}
+                namePill={`${localMatch?.botGameScore ?? 0} pts • RummyBot`}
+              />
+              {isTossActive && localMatch?.tossCards ? (
+                (() => {
+                  const oppToss =
+                    localMatch.tossCards.bot ??
+                    Object.entries(localMatch.tossCards).find(([k]) => k !== 'player')?.[1];
+                  return oppToss ? (
+                    <View style={styles.tossCardWrap}>
+                      <PlayingCard
+                        suit={oppToss.suit}
+                        rank={oppToss.rank}
+                        themeId={cardTheme}
+                        width={36}
+                        height={50}
+                      />
+                    </View>
+                  ) : null;
+                })()
+              ) : null}
+            </View>
             );
           })()}
 
@@ -1673,7 +1903,7 @@ export function GameTableScreen({ navigation, route }: Props) {
                     setShowDeclareConfirm(true);
                   }
                 }}>
-                <Text style={styles.showTargetText}>FINISH{'\n'}HERE</Text>
+                <Text style={styles.showTargetText}>SHOW{'\n'}HERE</Text>
               </Pressable>
             </View>
           </View>
@@ -1735,7 +1965,12 @@ export function GameTableScreen({ navigation, route }: Props) {
               </View>
             ))}
             {handLayouts.list.map(layout => {
-              if (flyingDiscard?.id === layout.id) return null;
+              if (
+                flyingDiscard?.tableId === currentTableId &&
+                flyingDiscard.card.id === layout.id
+              ) {
+                return null;
+              }
               const isCardDragging = draggingId === layout.id;
               return (
                 <DraggableHandCard
@@ -1759,14 +1994,32 @@ export function GameTableScreen({ navigation, route }: Props) {
 
           {/* Bottom Rim Seat (You Centered at 50%) + Drop Pill */}
           <View style={styles.bottomSeatRow}>
-            <TurnTimerRing
-              secondsRemaining={isPlayerTurn ? turnSeconds : 24}
-              totalSeconds={isExtraTime ? 45 : 24}
-              isExtraTime={isPlayerTurn && isExtraTime}
-              active={isPlayerTurn}
-              avatarSource={PLAYER_AVATAR_IMG}
-              namePill={`${localMatch?.playerGameScore ?? 0} pts • You`}
-            />
+            <View style={{ alignItems: 'center' }}>
+              {isTossActive && localMatch?.tossCards?.player ? (
+                <View style={styles.tossCardWrap}>
+                  <PlayingCard
+                    suit={localMatch.tossCards.player.suit}
+                    rank={localMatch.tossCards.player.rank}
+                    themeId={cardTheme}
+                    width={36}
+                    height={50}
+                  />
+                </View>
+              ) : null}
+              {showTossWinnerBadge && localMatch?.tossWinnerId === 'player' ? (
+                <View style={styles.tossWonBadge}>
+                  <Text style={styles.tossWonText}>TOSS WON</Text>
+                </View>
+              ) : null}
+              <TurnTimerRing
+                secondsRemaining={!isTossActive && isPlayerTurn ? turnSeconds : 24}
+                totalSeconds={isExtraTime ? 45 : 24}
+                isExtraTime={!isTossActive && isPlayerTurn && isExtraTime}
+                active={!isTossActive && isPlayerTurn}
+                avatarSource={PLAYER_AVATAR_IMG}
+                namePill={`${localMatch?.playerGameScore ?? 0} pts • You`}
+              />
+            </View>
             {!isPostDraw && localMatch?.phase !== 'ended' ? (
               <Pressable
                 style={styles.dropPillBtn}
@@ -1790,7 +2043,6 @@ export function GameTableScreen({ navigation, route }: Props) {
                 key={tid}
                 onPress={() => {
                   closeAllModals();
-                  setSelectedIds([]);
                   setActiveTableId(tid);
                   if (tEnded) {
                     navigation.navigate('Scoreboard', {
@@ -1836,6 +2088,7 @@ export function GameTableScreen({ navigation, route }: Props) {
               <Pressable
                 style={styles.groupPillBtn}
                 onPress={() => {
+                  if (flyingDiscard?.tableId === currentTableId || isSubmittingRef.current) return;
                   const id = selectedIds[0];
                   soundManager.playWithHaptic('discard_card', 20);
                   animateButtonFlyToTarget(id, openRectRef.current, () => {
@@ -1860,7 +2113,7 @@ export function GameTableScreen({ navigation, route }: Props) {
         </View>
 
         {/* Flying Discard Overlay (module_1716.js Animated.parallel to Open Deck) */}
-        {flyingDiscard ? (
+        {flyingDiscard?.tableId === currentTableId ? (
           <Animated.View
             pointerEvents="none"
             style={[
@@ -1874,9 +2127,9 @@ export function GameTableScreen({ navigation, route }: Props) {
               },
             ]}>
             <PlayingCard
-              suit={flyingDiscard.suit}
-              rank={flyingDiscard.rank}
-              isWildJoker={isWildCard(flyingDiscard, wildRank)}
+              suit={flyingDiscard.card.suit}
+              rank={flyingDiscard.card.rank}
+              isWildJoker={isWildCard(flyingDiscard.card, wildRank)}
               themeId={cardTheme}
               width={HAND_CARD_W}
               height={HAND_CARD_H}
@@ -2092,11 +2345,12 @@ export function GameTableScreen({ navigation, route }: Props) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#380000' },
-  root: { flex: 1, backgroundColor: '#380000', paddingHorizontal: 10, paddingTop: 4 },
+  container: { flex: 1, backgroundColor: '#080A0D' },
+  root: { flex: 1, backgroundColor: '#080A0D', paddingHorizontal: 10, paddingTop: 4 },
   topPillBar: {
     width: '86%',
     alignSelf: 'center',
+    marginTop: 6,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -2306,7 +2560,7 @@ const styles = StyleSheet.create({
   },
   felt: {
     flex: 1,
-    backgroundColor: '#380000',
+    backgroundColor: '#080A0D',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingTop: 4,
@@ -2315,10 +2569,9 @@ const styles = StyleSheet.create({
   },
   tableOvalImg: {
     position: 'absolute',
-    top: 18,
-    width: '74%',
-    maxWidth: 520,
-    aspectRatio: 2.58,
+    top: 28,
+    bottom: 4,
+    width: '88%',
     alignSelf: 'center',
   },
   topSeat: { marginTop: -4 },
@@ -2328,6 +2581,23 @@ const styles = StyleSheet.create({
     position: 'relative',
     marginTop: 2,
     zIndex: 6,
+  },
+  tossWonBadge: {
+    backgroundColor: '#FDC830',
+    borderRadius: 6,
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    marginBottom: 2,
+    zIndex: 12,
+  },
+  tossWonText: {
+    color: '#111827',
+    fontFamily: FONTS.bold,
+    fontSize: 8,
+    letterSpacing: 0.4,
+  },
+  tossCardWrap: {
+    marginTop: 3,
   },
   absTopSeat: {
     position: 'absolute',
@@ -2396,19 +2666,18 @@ const styles = StyleSheet.create({
     width: 50,
     height: 64,
     borderRadius: 6,
-    borderWidth: 2,
-    borderStyle: 'dashed',
-    borderColor: 'rgba(255, 255, 255, 0.7)',
+    borderWidth: 1,
+    borderColor: 'rgba(0,0,0,0.32)',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(0,0,0,0.2)',
+    backgroundColor: 'rgba(0,0,0,0.08)',
   },
   showTargetHover: {
     borderColor: '#4ADE80',
     backgroundColor: 'rgba(34,197,94,0.28)',
   },
   showTargetText: {
-    color: 'rgba(255,255,255,0.65)',
+    color: 'rgba(0,0,0,0.58)',
     fontFamily: FONTS.bold,
     fontSize: 9,
     textAlign: 'center',
@@ -2455,8 +2724,8 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: '59%',
     borderWidth: 1.5,
-    borderColor: '#9F041B',
-    backgroundColor: '#F5515F',
+    borderColor: '#FFFFFF',
+    backgroundColor: 'rgba(14,17,22,0.85)',
     paddingHorizontal: 14,
     paddingVertical: 6,
     borderRadius: 16,
@@ -2474,7 +2743,7 @@ const styles = StyleSheet.create({
   floatingBottomRight: {
     position: 'absolute',
     right: 14,
-    bottom: 8,
+    bottom: 18,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,

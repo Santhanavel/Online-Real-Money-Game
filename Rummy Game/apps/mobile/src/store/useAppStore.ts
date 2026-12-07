@@ -79,6 +79,7 @@ interface AppState {
   vibrationEnabled: boolean;
   dropAfterMoves: 1 | 2 | 3;
   tables: Record<string, LocalMatchState>;
+  selectedCardIdsByTable: Record<string, string[]>;
   activeTableId: string | null;
   onlineModeEnabled: boolean;
   onlineMeta: Record<
@@ -112,6 +113,7 @@ interface AppState {
   addOrSelectTable: (tableId: string, match: LocalMatchState) => void;
   updateTable: (tableId: string, match: LocalMatchState) => void;
   removeTable: (tableId: string) => void;
+  setTableSelectedIds: (tableId: string, ids: string[]) => void;
   setActiveTableId: (tableId: string | null) => void;
   reconcileTableTimer: (tableId: string, now?: number) => void;
   reconcileAllActiveTables: (now?: number) => void;
@@ -138,16 +140,37 @@ export const useAppStore = create<AppState>(set => ({
   vibrationEnabled: true,
   dropAfterMoves: 3,
   tables: {},
+  selectedCardIdsByTable: {},
   activeTableId: null,
   onlineModeEnabled: false,
   onlineMeta: {},
   setOnlineModeEnabled: onlineModeEnabled => set({ onlineModeEnabled }),
   syncOnlineTableState: (tableId, match, meta) =>
-    set(state => ({
-      tables: { ...state.tables, [tableId]: match },
-      onlineMeta: { ...state.onlineMeta, [tableId]: meta },
-      activeTableId: state.activeTableId ?? tableId,
-    })),
+    set(state => {
+      const existingMeta = state.onlineMeta[tableId];
+      const existingMatch = state.tables[tableId];
+      if (existingMeta && meta.serverVersion < existingMeta.serverVersion) {
+        return state;
+      }
+      const nextMatch: LocalMatchState =
+        existingMeta &&
+        meta.serverVersion === existingMeta.serverVersion &&
+        existingMatch
+          ? {
+              ...match,
+              playerHand: existingMatch.playerHand,
+              lastDealtDealNumber: existingMatch.lastDealtDealNumber,
+              nextDealDeadlineAt: existingMatch.nextDealDeadlineAt,
+              declareWaitDeadlineAt: existingMatch.declareWaitDeadlineAt,
+              lastProcessedDiscardId: existingMatch.lastProcessedDiscardId,
+            }
+          : match;
+      return {
+        tables: { ...state.tables, [tableId]: nextMatch },
+        onlineMeta: { ...state.onlineMeta, [tableId]: meta },
+        activeTableId: state.activeTableId ?? tableId,
+      };
+    }),
   setAuthSession: ({ token, userId, phone, displayName }) =>
     set(state => {
       const next = {
@@ -201,6 +224,7 @@ export const useAppStore = create<AppState>(set => ({
         token: null,
         userId: null,
         tables: {},
+        selectedCardIdsByTable: {},
         activeTableId: null,
       };
       savePersistedState(next);
@@ -273,16 +297,26 @@ export const useAppStore = create<AppState>(set => ({
       delete next[tableId];
       const nextMeta = { ...state.onlineMeta };
       delete nextMeta[tableId];
+      const nextSelected = { ...state.selectedCardIdsByTable };
+      delete nextSelected[tableId];
       const remainingIds = Object.keys(next);
       return {
         tables: next,
         onlineMeta: nextMeta,
+        selectedCardIdsByTable: nextSelected,
         activeTableId:
           state.activeTableId === tableId
             ? remainingIds[0] ?? null
             : state.activeTableId,
       };
     }),
+  setTableSelectedIds: (tableId, ids) =>
+    set(state => ({
+      selectedCardIdsByTable: {
+        ...state.selectedCardIdsByTable,
+        [tableId]: ids,
+      },
+    })),
   setActiveTableId: activeTableId => set({ activeTableId }),
   reconcileTableTimer: (tableId, now = Date.now()) =>
     set(state => {

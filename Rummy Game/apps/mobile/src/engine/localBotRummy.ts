@@ -75,6 +75,14 @@ export interface LocalMatchState {
   missedMoves?: number;
   drawnCardId?: string | null;
   lastProcessedTurnKey?: string | null;
+  lastDealtDealNumber?: number;
+  lastProcessedDiscardId?: string | null;
+  tossWinnerId?: string;
+  tossCards?: Record<string, RummyCard>;
+  tossDeadlineAt?: number;
+  tossShown?: boolean;
+  nextDealDeadlineAt?: number;
+  declareWaitDeadlineAt?: number;
   lastActionText: string;
   lastDealResult: DealResult | null;
   dealHistory: DealResult[];
@@ -450,15 +458,59 @@ export function startNewDeal(
   const playerHand = sortHandBySuit(playerHandRaw, wildRank);
   const firstOpen = deck[offset++];
   const closedDeck = deck.slice(offset);
-  const tossWinner: 'player' | 'bot' =
+
+  // Deal 1 Toss (REA module_1036.js / module_1670.js: only on Deal 1, never repeated on Deal 2+)
+  const TOSS_RANK_VAL: Record<string, number> = {
+    A: 14, K: 13, Q: 12, J: 11, '10': 10, '9': 9, '8': 8,
+    '7': 7, '6': 6, '5': 5, '4': 4, '3': 3, '2': 2,
+  };
+  const TOSS_SUIT_VAL: Record<string, number> = {
+    spades: 4, hearts: 3, diamonds: 2, clubs: 1, joker: 5,
+  };
+  const scoreTossCard = (c: RummyCard) =>
+    (TOSS_RANK_VAL[c.rank] ?? 15) * 10 + (TOSS_SUIT_VAL[c.suit] ?? 0);
+
+  let tossCards: Record<string, RummyCard> | undefined;
+  let tossWinnerId: string | undefined;
+  let tossDeadlineAt: number | undefined;
+  let tossWinner: 'player' | 'bot' =
     forcedTossWinner === 'player'
       ? 'player'
       : forcedTossWinner
         ? 'bot'
-        : Math.random() < 0.5
-          ? 'player'
-          : 'bot';
+        : 'player';
+
+  const now = Date.now();
+  if (dealNumber === 1) {
+    const tossPool = createShuffledDoubleDeck().filter(c => c.suit !== 'joker');
+    const participants = ['player', ...opponents.filter(o => !o.eliminated).map(o => o.id)];
+    const drawn: Record<string, RummyCard> = {};
+    participants.forEach((pid, idx) => {
+      drawn[pid] = tossPool[idx % tossPool.length];
+    });
+    if (forcedTossWinner) {
+      tossWinnerId = forcedTossWinner;
+    } else {
+      let bestId = participants[0];
+      let bestScore = -1;
+      for (const pid of participants) {
+        const sc = scoreTossCard(drawn[pid]);
+        if (sc > bestScore) {
+          bestScore = sc;
+          bestId = pid;
+        }
+      }
+      tossWinnerId = bestId;
+    }
+    tossWinner = tossWinnerId === 'player' ? 'player' : 'bot';
+    tossCards = drawn;
+    tossDeadlineAt = now + 2600;
+  }
+
   const firstActiveBot =
+    (tossWinnerId &&
+      tossWinnerId !== 'player' &&
+      opponents.find(o => o.id === tossWinnerId && !o.eliminated)) ||
     (forcedTossWinner &&
       forcedTossWinner !== 'player' &&
       opponents.find(o => o.id === forcedTossWinner && !o.eliminated)) ||
@@ -466,8 +518,7 @@ export function startNewDeal(
     opponents[0];
   const initialTurn = tossWinner === 'player' ? 'player' : firstActiveBot.id;
 
-  const now = Date.now();
-  const initialDurationMs = initialTurn === 'player' ? 25_000 : 7_000;
+  const initialDurationMs = initialTurn === 'player' ? 24_000 : 7_000;
 
   return {
     mode,
@@ -475,6 +526,10 @@ export function startNewDeal(
     maxPlayers,
     dealNumber,
     tossWinner,
+    tossWinnerId,
+    tossCards,
+    tossDeadlineAt,
+    tossShown: dealNumber > 1,
     turn: initialTurn,
     phase: 'draw',
     wildRank,

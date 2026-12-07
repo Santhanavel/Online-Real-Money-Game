@@ -74,6 +74,8 @@ const styles = StyleSheet.create({
   cardContainer: {
     overflow: 'hidden',
     backgroundColor: '#FFFFFF',
+    borderWidth: 0.75,
+    borderColor: 'rgba(0,0,0,0.18)',
     elevation: 4,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },

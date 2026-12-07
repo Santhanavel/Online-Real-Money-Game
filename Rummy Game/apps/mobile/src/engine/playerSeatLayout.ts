@@ -21,17 +21,17 @@ export const PLAYER_COORDINATES: Record<number, SeatCoord[]> = {
     { x: 80, y: 0 },
   ],
   4: [
-    { x: 15, y: 12 },
+    { x: 15, y: 26 },
     { x: 35, y: 0 },
     { x: 65, y: 0 },
-    { x: 85, y: 12 },
+    { x: 85, y: 26 },
   ],
   5: [
-    { x: 15, y: 12 },
+    { x: 15, y: 26 },
     { x: 30, y: 0 },
     { x: 50, y: 0 },
     { x: 70, y: 0 },
-    { x: 85, y: 12 },
+    { x: 85, y: 26 },
   ],
 };
 
@@ -51,7 +51,7 @@ export interface TableSeatInfo {
 /**
  * Ports REA's separateMeAndRestPlayers (module_1660.js):
  * Anchors `myId` at bottom-center (seat 0) and orders remaining seats
- * clockwise left-to-right across the top rim.
+ * anti-clockwise starting from the player immediately after `myId`.
  */
 export function separateMeAndRestPlayers<T extends { id: string; seatPosition?: number }>(
   playerList: T[],
@@ -90,7 +90,8 @@ export function getRestPlayersWithCoordinates<T extends { id: string }>(
   const count = Math.max(1, Math.min(5, restPlayers.length));
   const coords = PLAYER_COORDINATES[count] ?? PLAYER_COORDINATES[1];
   return restPlayers.map((p, idx) => {
-    const coord = coords[idx] ?? coords[coords.length - 1] ?? { x: 50, y: 0 };
+    // Anti-clockwise from bottom-center: first opponent sits on the right (85%) -> top -> left (15%)
+    const coord = coords[count - 1 - idx] ?? coords[0] ?? { x: 50, y: 0 };
     return {
       ...p,
       xPercent: coord.x,

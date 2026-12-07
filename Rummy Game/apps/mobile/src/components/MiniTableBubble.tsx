@@ -1,10 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Image, ImageBackground, StyleSheet, Text, View } from 'react-native';
 import { getPoolConfig, type LocalMatchState } from '../engine/localBotRummy';
 import { getTableSeatLayout, type TableSeatInfo } from '../engine/playerSeatLayout';
 import { getRemainingSecondsFromExpiry } from '../engine/tableTimerManager';
 import { isTableEnded } from '../store/useAppStore';
 import { FONTS } from '../theme/tokens';
+
+const GAMETABLE_IMG = require('../assets/ui/gametable.png');
+const BOT_AVATAR_IMG = require('../assets/ui/avatar_bot.png');
+const PLAYER_AVATAR_IMG = require('../assets/ui/avatar_player.png');
 
 interface MiniTableBubbleProps {
   tableId: string;
@@ -13,19 +17,34 @@ interface MiniTableBubbleProps {
   variant?: 'mini' | 'lobby';
 }
 
-function SeatDot({ seat }: { seat: TableSeatInfo }) {
+function SeatDot({ seat, compact }: { seat: TableSeatInfo; compact?: boolean }) {
   const isOut = seat.dropped || seat.eliminated;
+  const avatarSize = compact ? 10 : 14;
   return (
     <View
       style={[
-        styles.seatDot,
+        styles.seatAvatarWrap,
+        {
+          width: avatarSize + 4,
+          height: avatarSize + 4,
+          borderRadius: (avatarSize + 4) / 2,
+        },
         seat.isActiveTurn
-          ? styles.seatDotActiveTurn
+          ? styles.seatAvatarActive
           : isOut
-            ? styles.seatDotDropped
-            : styles.seatDotPlaying,
-      ]}
-    />
+            ? styles.seatAvatarDropped
+            : styles.seatAvatarIdle,
+      ]}>
+      <Image
+        source={seat.isSelf ? PLAYER_AVATAR_IMG : BOT_AVATAR_IMG}
+        style={{
+          width: avatarSize,
+          height: avatarSize,
+          borderRadius: avatarSize / 2,
+          opacity: isOut ? 0.35 : 1,
+        }}
+      />
+    </View>
   );
 }
 
@@ -43,14 +62,14 @@ export function MiniTableBubble({
   });
 
   const [secondsLeft, setSecondsLeft] = useState(() =>
-    getRemainingSecondsFromExpiry(match.turnExpiryAt, Date.now(), 25),
+    getRemainingSecondsFromExpiry(match.turnExpiryAt, Date.now(), 24),
   );
 
   useEffect(() => {
     if (ended || !match.turnExpiryAt) return undefined;
-    setSecondsLeft(getRemainingSecondsFromExpiry(match.turnExpiryAt, Date.now(), 25));
+    setSecondsLeft(getRemainingSecondsFromExpiry(match.turnExpiryAt, Date.now(), 24));
     const id = setInterval(() => {
-      setSecondsLeft(getRemainingSecondsFromExpiry(match.turnExpiryAt, Date.now(), 25));
+      setSecondsLeft(getRemainingSecondsFromExpiry(match.turnExpiryAt, Date.now(), 24));
     }, 1000);
     return () => clearInterval(id);
   }, [ended, match.turnExpiryAt]);
@@ -64,22 +83,30 @@ export function MiniTableBubble({
         ? match.isExtraTime
           ? `Grace • ${secondsLeft}s`
           : `Your Turn ${secondsLeft}s`
-        : `Deal ${match.dealNumber}`;
+        : `Deal ${match.dealNumber} • ${secondsLeft}s`;
 
   if (variant === 'lobby') {
     const playerCount = (match.maxPlayers ?? 2) === 6 ? '6P' : '2P';
     return (
       <View style={styles.lobbyRow}>
-        <View style={[styles.miniOval, isSelected && styles.miniOvalActive]}>
+        <ImageBackground
+          source={GAMETABLE_IMG}
+          resizeMode="stretch"
+          imageStyle={styles.lobbyOvalImg}
+          style={[styles.lobbyOval, isSelected && styles.miniOvalActive]}>
           <View style={styles.topSeatsRow}>
-            {rest.map(seat => (
-              <SeatDot key={seat.id} seat={seat} />
-            ))}
+            {[...rest]
+              .sort((a, b) => a.xPercent - b.xPercent)
+              .map(seat => (
+                <View key={seat.id} style={{ marginTop: seat.yPercent > 0 ? 4 : 0 }}>
+                  <SeatDot seat={seat} />
+                </View>
+              ))}
           </View>
           <View style={styles.bottomSeatRow}>
             <SeatDot seat={me} />
           </View>
-        </View>
+        </ImageBackground>
         <View style={styles.lobbyMeta}>
           <Text style={styles.lobbyTitle} numberOfLines={1}>
             {cfg.label} • ₹{match.entryFeePaise / 100} • {playerCount}
@@ -94,16 +121,22 @@ export function MiniTableBubble({
 
   return (
     <View style={styles.miniWrap}>
-      <View style={[styles.miniOval, isSelected && styles.miniOvalActive]}>
+      <ImageBackground
+        source={GAMETABLE_IMG}
+        resizeMode="stretch"
+        imageStyle={styles.miniOvalImg}
+        style={[styles.miniOval, isSelected && styles.miniOvalActive]}>
         <View style={styles.topSeatsRow}>
-          {rest.map(seat => (
-            <SeatDot key={seat.id} seat={seat} />
-          ))}
+          {[...rest]
+            .sort((a, b) => a.xPercent - b.xPercent)
+            .map(seat => (
+              <SeatDot key={seat.id} seat={seat} compact />
+            ))}
         </View>
         <View style={styles.bottomSeatRow}>
-          <SeatDot seat={me} />
+          <SeatDot seat={me} compact />
         </View>
-      </View>
+      </ImageBackground>
       <Text style={styles.miniSubLabel} numberOfLines={1}>
         {cfg.label}, ₹{match.entryFeePaise / 100}
       </Text>
@@ -114,53 +147,68 @@ export function MiniTableBubble({
 const styles = StyleSheet.create({
   miniWrap: { alignItems: 'center' },
   miniOval: {
-    width: 64,
-    height: 30,
+    width: 68,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: '#080A0D',
+    borderWidth: 1.5,
+    borderColor: 'rgba(255,255,255,0.28)',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 3,
+    paddingHorizontal: 5,
+    overflow: 'hidden',
+  },
+  miniOvalImg: {
     borderRadius: 15,
-    backgroundColor: '#1F2520',
+  },
+  lobbyOval: {
+    width: 96,
+    height: 46,
+    borderRadius: 23,
+    backgroundColor: '#080A0D',
     borderWidth: 1.5,
     borderColor: 'rgba(255,255,255,0.28)',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingVertical: 4,
-    paddingHorizontal: 6,
+    paddingHorizontal: 7,
+    overflow: 'hidden',
+  },
+  lobbyOvalImg: {
+    borderRadius: 21,
   },
   miniOvalActive: {
-    borderColor: '#C08C4C',
-    backgroundColor: '#164A23',
+    borderColor: '#FDC830',
   },
   topSeatsRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-evenly',
     width: '100%',
-    gap: 3,
+    gap: 2,
   },
   bottomSeatRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  seatDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
+  seatAvatarWrap: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#11161C',
   },
-  seatDotActiveTurn: {
-    backgroundColor: '#3ADAE0',
+  seatAvatarActive: {
+    borderWidth: 1.5,
+    borderColor: '#79FE0C',
+  },
+  seatAvatarIdle: {
     borderWidth: 1,
-    borderColor: '#FFFFFF',
-    opacity: 1,
+    borderColor: 'rgba(255,255,255,0.45)',
   },
-  seatDotPlaying: {
-    backgroundColor: '#FFFFFF',
-    opacity: 0.45,
-  },
-  seatDotDropped: {
-    backgroundColor: 'transparent',
+  seatAvatarDropped: {
     borderWidth: 1,
-    borderColor: '#94A3B8',
-    opacity: 0.45,
+    borderColor: 'rgba(239,68,68,0.6)',
   },
   miniSubLabel: {
     color: '#CBD5E1',

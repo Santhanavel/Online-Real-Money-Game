@@ -68,7 +68,11 @@ export function mapServerStateToLocalMatchState(
     return fromSharedCard(c, existingGroup ?? Math.min(3, Math.floor(idx / 4)));
   });
 
-  const opponentsRaw = server.players.filter(p => p.id !== (me?.id ?? viewerId));
+  const meIdx = server.players.findIndex(p => p.id === (me?.id ?? viewerId));
+  const opponentsRaw =
+    meIdx >= 0
+      ? [...server.players.slice(meIdx + 1), ...server.players.slice(0, meIdx)]
+      : server.players.filter(p => p.id !== (me?.id ?? viewerId));
   const opponents: BotPlayerState[] = opponentsRaw.map(o => ({
     id: o.id,
     name: o.displayName,
@@ -130,12 +134,36 @@ export function mapServerStateToLocalMatchState(
       }
     : prev?.lastDealResult ?? null;
 
+  const tossCards: Record<string, RummyCard> | undefined = server.toss?.drawnCards
+    ? Object.fromEntries(
+        Object.entries(server.toss.drawnCards).map(([pid, card]) => [
+          pid === (me?.id ?? viewerId) ? 'player' : pid,
+          fromSharedCard(card, 0),
+        ]),
+      )
+    : prev?.tossCards;
+  const rawWinnerId = server.toss?.winnerPlayerId;
+  const tossWinnerId = rawWinnerId
+    ? rawWinnerId === (me?.id ?? viewerId)
+      ? 'player'
+      : rawWinnerId
+    : prev?.tossWinnerId;
+  const tossDeadlineAt =
+    prev?.tossDeadlineAt ??
+    (Math.max(1, server.dealNumber) === 1 && tossCards
+      ? (server.turn.turnStartedAt || Date.now()) + 2600
+      : undefined);
+
   return {
     mode: server.config.mode as PoolMode,
     entryFeePaise: server.config.entryFee,
     dealNumber: Math.max(1, server.dealNumber),
     maxPlayers: server.config.maxPlayers,
-    tossWinner: server.toss?.winnerPlayerId === (me?.id ?? viewerId) ? 'player' : 'bot',
+    tossWinner: rawWinnerId === (me?.id ?? viewerId) ? 'player' : 'bot',
+    tossWinnerId,
+    tossCards,
+    tossDeadlineAt,
+    tossShown: prev?.tossShown ?? Math.max(1, server.dealNumber) > 1,
     wildRank,
     closedDeck: [],
     openDeck: openDeck.length > 0 ? openDeck : [firstOpen],
@@ -164,13 +192,17 @@ export function mapServerStateToLocalMatchState(
     turnId: server.version,
     isExtraTime: false,
     prizeCredited: server.phase === 'completed',
+    lastDealtDealNumber: prev?.lastDealtDealNumber,
+    lastProcessedDiscardId: prev?.lastProcessedDiscardId,
+    nextDealDeadlineAt: prev?.nextDealDeadlineAt,
+    declareWaitDeadlineAt: prev?.declareWaitDeadlineAt,
   };
 }
 
 class OnlineMultiplayerClient {
   private ws: WebSocket | null = null;
   private listeners = new Set<(msg: any) => void>();
-  private subscribedTableId: string | null = null;
+  private subscribedTableIds = new Set<string>();
 
   connect(token: string): void {
     if (this.ws && (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)) {
@@ -181,8 +213,10 @@ class OnlineMultiplayerClient {
     this.ws = ws;
 
     ws.onopen = () => {
-      if (this.subscribedTableId) {
-        this.subscribe(this.subscribedTableId);
+      for (const tid of this.subscribedTableIds) {
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'room:subscribe', tableId: tid }));
+        }
       }
     };
 
@@ -205,7 +239,7 @@ class OnlineMultiplayerClient {
   }
 
   disconnect(): void {
-    this.subscribedTableId = null;
+    this.subscribedTableIds.clear();
     if (this.ws) {
       this.ws.close();
       this.ws = null;
@@ -213,10 +247,21 @@ class OnlineMultiplayerClient {
   }
 
   subscribe(tableId: string): void {
-    this.subscribedTableId = tableId;
+    this.subscribedTableIds.add(tableId);
     if (this.ws && this.ws.readyState === WebSocket.OPEN) {
       this.ws.send(JSON.stringify({ type: 'room:subscribe', tableId }));
     }
+  }
+
+  unsubscribe(tableId: string): void {
+    this.subscribedTableIds.delete(tableId);
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+      this.ws.send(JSON.stringify({ type: 'room:unsubscribe', tableId }));
+    }
+  }
+
+  getSubscribedTableIds(): string[] {
+    return Array.from(this.subscribedTableIds);
   }
 
   onMessage(listener: (msg: any) => void): () => void {

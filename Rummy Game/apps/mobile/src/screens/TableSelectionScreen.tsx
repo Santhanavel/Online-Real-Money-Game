@@ -267,9 +267,9 @@ const styles = StyleSheet.create({
   stakeLabel: { color: '#FFFFFF', fontFamily: FONTS.bold, fontSize: 17 },
   stakeSub: { color: '#CBD5E1', fontFamily: FONTS.medium, fontSize: 10 },
   stakeFooter: {
-    backgroundColor: '#219921',
+    backgroundColor: '#FFFFFF',
     paddingVertical: 6,
     alignItems: 'center',
   },
-  playText: { color: '#FFFFFF', fontFamily: FONTS.bold, fontSize: 12 },
+  playText: { color: '#111827', fontFamily: FONTS.bold, fontSize: 12 },
 });

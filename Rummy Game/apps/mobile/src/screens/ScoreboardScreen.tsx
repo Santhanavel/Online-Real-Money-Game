@@ -53,11 +53,22 @@ export function ScoreboardScreen({ navigation, route }: Props) {
   const userId = useAppStore(s => s.userId);
   const syncOnlineTableState = useAppStore(s => s.syncOnlineTableState);
   const result = localMatch?.lastDealResult;
-  const [waitingForDeclare, setWaitingForDeclare] = useState(
-    () => result?.reason === 'declare' && !localMatch?.prizeCredited,
+  const initialWaiting = Boolean(
+    result?.reason === 'declare' &&
+      !localMatch?.prizeCredited &&
+      (!localMatch?.declareWaitDeadlineAt || Date.now() < localMatch.declareWaitDeadlineAt),
   );
-  const [declareWaitSeconds, setDeclareWaitSeconds] = useState(26);
-  const [nextDealSeconds, setNextDealSeconds] = useState(10);
+  const [waitingForDeclare, setWaitingForDeclare] = useState(initialWaiting);
+  const [declareWaitSeconds, setDeclareWaitSeconds] = useState(() =>
+    localMatch?.declareWaitDeadlineAt
+      ? Math.max(0, Math.ceil((localMatch.declareWaitDeadlineAt - Date.now()) / 1000))
+      : 26,
+  );
+  const [nextDealSeconds, setNextDealSeconds] = useState(() =>
+    localMatch?.nextDealDeadlineAt
+      ? Math.max(0, Math.ceil((localMatch.nextDealDeadlineAt - Date.now()) / 1000))
+      : 10,
+  );
   const [showWinModal, setShowWinModal] = useState(false);
   const [showSplitModal, setShowSplitModal] = useState(false);
   const [splitSettledInr, setSplitSettledInr] = useState<number | null>(
@@ -108,19 +119,23 @@ export function ScoreboardScreen({ navigation, route }: Props) {
   }, [localMatch?.prizeCredited, tableId]);
 
   useEffect(() => {
-    if (!waitingForDeclare) return undefined;
-    const interval = setInterval(() => {
-      setDeclareWaitSeconds(prev => {
-        if (prev <= 24) {
-          clearInterval(interval);
-          setWaitingForDeclare(false);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
+    if (!waitingForDeclare || !localMatch) return undefined;
+    let deadline = localMatch.declareWaitDeadlineAt;
+    if (!deadline) {
+      deadline = Date.now() + 26_000;
+      updateTable(tableId, { ...localMatch, declareWaitDeadlineAt: deadline });
+    }
+    const tick = () => {
+      const rem = Math.max(0, Math.ceil((deadline! - Date.now()) / 1000));
+      setDeclareWaitSeconds(rem);
+      if (rem <= 24) {
+        setWaitingForDeclare(false);
+      }
+    };
+    tick();
+    const interval = setInterval(tick, 1000);
     return () => clearInterval(interval);
-  }, [waitingForDeclare]);
+  }, [localMatch, tableId, updateTable, waitingForDeclare]);
 
   useEffect(() => {
     if (waitingForDeclare) return undefined;
@@ -315,19 +330,24 @@ export function ScoreboardScreen({ navigation, route }: Props) {
   };
 
   useEffect(() => {
-    if (waitingForDeclare || matchOver) return;
-    const interval = setInterval(() => {
-      setNextDealSeconds(prev => {
-        if (prev <= 1) {
-          clearInterval(interval);
-          handleNextDeal();
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
+    if (waitingForDeclare || matchOver || !localMatch) return undefined;
+    let deadline = localMatch.nextDealDeadlineAt;
+    if (!deadline) {
+      deadline = Date.now() + 10_000;
+      updateTable(tableId, { ...localMatch, nextDealDeadlineAt: deadline });
+    }
+    const tick = () => {
+      const rem = Math.max(0, Math.ceil((deadline! - Date.now()) / 1000));
+      setNextDealSeconds(rem);
+      if (rem <= 0) {
+        clearInterval(interval);
+        handleNextDeal();
+      }
+    };
+    const interval = setInterval(tick, 1000);
+    tick();
     return () => clearInterval(interval);
-  }, [handleNextDeal, matchOver, waitingForDeclare]);
+  }, [handleNextDeal, localMatch, matchOver, tableId, updateTable, waitingForDeclare]);
 
   const rows = useMemo(() => {
     if (result?.playerRows && result.playerRows.length > 0) {
