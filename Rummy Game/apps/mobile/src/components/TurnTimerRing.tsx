@@ -1,5 +1,6 @@
 import React from 'react';
-import { Image, type ImageSourcePropType, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { AvatarArt } from './art/TableArt';
 import Svg, { Circle } from 'react-native-svg';
 import { COLORS, FONTS } from '../theme/tokens';
 
@@ -9,7 +10,10 @@ interface TurnTimerRingProps {
   isExtraTime?: boolean;
   active?: boolean;
   dropped?: boolean;
-  avatarSource?: ImageSourcePropType;
+  /** Name used to render the generated avatar. */
+  avatarName?: string;
+  isBot?: boolean;
+  isSelf?: boolean;
   namePill: string;
 }
 
@@ -19,7 +23,9 @@ export function TurnTimerRing({
   isExtraTime = false,
   active = false,
   dropped = false,
-  avatarSource,
+  avatarName,
+  isBot = false,
+  isSelf = false,
   namePill,
 }: TurnTimerRingProps) {
   const size = 54;
@@ -36,7 +42,7 @@ export function TurnTimerRing({
       ? '#D33132'
       : secondsRemaining <= 12
         ? '#FFCE44'
-        : '#79FE0C';
+        : '#5EEAD4';
 
   const fillBg = active ? '#11161C' : 'rgba(14,17,22,0.9)';
 
@@ -72,11 +78,10 @@ export function TurnTimerRing({
               {isExtraTime ? <Text style={styles.extraTag}>EXTRA</Text> : null}
               <Text style={styles.bigSeconds}>{secondsRemaining}</Text>
             </View>
-          ) : avatarSource ? (
-            <Image
-              source={avatarSource}
-              style={[styles.avatar, dropped && styles.avatarDropped]}
-            />
+          ) : avatarName ? (
+            <View style={[styles.avatar, dropped && styles.avatarDropped]}>
+              <AvatarArt name={avatarName} isBot={isBot} isSelf={isSelf} size={42} />
+            </View>
           ) : null}
           {dropped && !active ? (
             <View style={styles.droppedOverlayPill}>
@@ -113,6 +118,8 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   avatarDropped: {
     opacity: 0.45,

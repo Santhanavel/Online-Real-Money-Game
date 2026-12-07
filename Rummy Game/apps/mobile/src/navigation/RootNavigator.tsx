@@ -2,7 +2,6 @@ import React, { useEffect } from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { DepositScreen } from '../screens/DepositScreen';
 import { GameTableScreen } from '../screens/GameTableScreen';
-import { KycScreen } from '../screens/KycScreen';
 import { LobbyScreen } from '../screens/LobbyScreen';
 import { LocationComplianceScreen } from '../screens/LocationComplianceScreen';
 import { LoginScreen } from '../screens/LoginScreen';
@@ -76,7 +75,6 @@ function MainNavigator() {
         name="TransactionHistory"
         component={TransactionHistoryScreen}
       />
-      <MainStack.Screen name="Kyc" component={KycScreen} />
       <MainStack.Screen name="Profile" component={ProfileScreen} />
       <MainStack.Screen name="Settings" component={SettingsScreen} />
       <MainStack.Screen

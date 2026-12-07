@@ -1,0 +1,35 @@
+
+> rummy-platform@1.0.0 dev:server
+> npm --workspace=@royaldeck/backend run dev
+
+
+> @royaldeck/backend@0.1.0 dev
+> tsx watch src/server.ts
+
+{"level":40,"time":1796670328330,"service":"royaldeck-backend","msg":"Using in-memory database: all data is lost when the server stops"}
+{"level":30,"time":1796670328417,"service":"royaldeck-backend","port":4100,"wsPath":"/ws","workerId":"worker-8362a7bd","msg":"RoyalDeck backend listening"}
+{"level":50,"time":1796670423866,"service":"royaldeck-backend","err":{"type":"HttpError","message":"User not found","stack":"Error: User not found\n    at DepositService.initiateDeposit (D:\\personal\\Rummy game\\Online-Real-Money-Game\\Rummy Game\\apps\\server\\src\\services\\depositService.ts:49:13)\n    at runNextTicks (node:internal/process/task_queues:65:5)\n    at process.processImmediate (node:internal/timers:502:9)\n    at async sandboxCredit (D:\\personal\\Rummy game\\Online-Real-Money-Game\\Rummy Game\\apps\\server\\src\\routes\\wallet.ts:25:19)\n    at async <anonymous> (D:\\personal\\Rummy game\\Online-Real-Money-Game\\Rummy Game\\apps\\server\\src\\routes\\wallet.ts:52:9)","statusCode":404},"statusCode":404,"msg":"Unhandled backend error"}
+{"level":50,"time":1796670423869,"service":"royaldeck-backend","err":{"type":"HttpError","message":"User not found","stack":"Error: User not found\n    at DepositService.initiateDeposit (D:\\personal\\Rummy game\\Online-Real-Money-Game\\Rummy Game\\apps\\server\\src\\services\\depositService.ts:49:13)\n    at async sandboxCredit (D:\\personal\\Rummy game\\Online-Real-Money-Game\\Rummy Game\\apps\\server\\src\\routes\\wallet.ts:25:19)\n    at async <anonymous> (D:\\personal\\Rummy game\\Online-Real-Money-Game\\Rummy Game\\apps\\server\\src\\routes\\wallet.ts:52:9)","statusCode":404},"statusCode":404,"msg":"Unhandled backend error"}
+12:55:54 am [tsx] change in ./src\routes\auth.ts Restarting...
+{"level":40,"time":1796671555411,"service":"royaldeck-backend","msg":"Using in-memory database: all data is lost when the server stops"}
+node:events:487
+      throw er; // Unhandled 'error' event
+      ^
+
+Error: listen EADDRINUSE: address already in use 0.0.0.0:4100
+    at Server.setupListenHandle [as _listen2] (node:net:2167:16)
+    at listenInCluster (node:net:2224:12)
+    at node:net:2448:7
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21)
+Emitted 'error' event on WebSocketServer instance at:
+    at Server.emit (node:events:509:28)
+    at emitErrorNT (node:net:2203:8)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'EADDRINUSE',
+  errno: -4091,
+  syscall: 'listen',
+  address: '0.0.0.0',
+  port: 4100
+}
+
+Node.js v24.19.0

@@ -1,10 +1,8 @@
+import { showDialog } from '../components/ui/AppDialog';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Alert,
   Animated,
   Easing,
-  Image,
-  ImageBackground,
   LayoutAnimation,
   Modal,
   PanResponder,
@@ -21,7 +19,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { DealHistoryModal } from '../components/DealHistoryModal';
 import { MiniTableBubble } from '../components/MiniTableBubble';
 import { PlayingCard } from '../components/PlayingCard';
-import { ReaIcon } from '../components/ReaIcon';
+import { GameIcon } from '../components/art/GameIcon';
+import { TableArt } from '../components/art/TableArt';
 import { TurnTimerRing } from '../components/TurnTimerRing';
 import {
   calculateHandPoints,
@@ -77,15 +76,6 @@ if (
   UIManager.setLayoutAnimationEnabledExperimental(true);
 }
 
-const GAMETABLE_IMG = require('../assets/ui/gametable.png');
-const BOT_AVATAR_IMG = require('../assets/ui/avatar_bot.png');
-const PLAYER_AVATAR_IMG = require('../assets/ui/avatar_player.png');
-const CARD_GLOW_IMG = require('../assets/ui/cardborder.png');
-const DISCARDED_BTN_IMG = require('../assets/ui/discarded_card_button.png');
-const GAME_HISTORY_IMG = require('../assets/ui/gamehistory.png');
-const SHOW_ICON_IMG = require('../assets/ui/showicon.png');
-const DISCARD_ICON_IMG = require('../assets/ui/discardicon.png');
-const GROUP_ICON_IMG = require('../assets/ui/groupicon.png');
 
 type Props = NativeStackScreenProps<MainStackParamList, 'GameTable'>;
 
@@ -474,7 +464,7 @@ export function GameTableScreen({ navigation, route }: Props) {
           winnerId: msg.payload.winnerId,
         });
       } else if (msg.type === 'game:action_ack' && msg.tableId === currentTableId && !msg.ok) {
-        Alert.alert('Action Rejected', msg.error?.message ?? 'Invalid move');
+        showDialog('Action Rejected', msg.error?.message ?? 'Invalid move');
       }
     });
     return unsub;
@@ -806,7 +796,7 @@ export function GameTableScreen({ navigation, route }: Props) {
           });
           setSelectedIds([]);
         } catch (err) {
-          Alert.alert('Connection Error', err instanceof Error ? err.message : 'Retry');
+          showDialog('Connection Error', err instanceof Error ? err.message : 'Retry');
         }
         return;
       }
@@ -1264,7 +1254,7 @@ export function GameTableScreen({ navigation, route }: Props) {
           source: 'closed',
         });
       } catch (err) {
-        Alert.alert('Connection Error', err instanceof Error ? err.message : 'Retry');
+        showDialog('Connection Error', err instanceof Error ? err.message : 'Retry');
       }
       return;
     }
@@ -1308,7 +1298,7 @@ export function GameTableScreen({ navigation, route }: Props) {
           source: 'open',
         });
       } catch (err) {
-        Alert.alert('Connection Error', err instanceof Error ? err.message : 'Retry');
+        showDialog('Connection Error', err instanceof Error ? err.message : 'Retry');
       }
       return;
     }
@@ -1343,7 +1333,7 @@ export function GameTableScreen({ navigation, route }: Props) {
           type: 'drop',
         });
       } catch (err) {
-        Alert.alert('Connection Error', err instanceof Error ? err.message : 'Retry');
+        showDialog('Connection Error', err instanceof Error ? err.message : 'Retry');
       }
       return;
     }
@@ -1432,7 +1422,7 @@ export function GameTableScreen({ navigation, route }: Props) {
           closingDiscardId: closingId,
         });
       } catch (err) {
-        Alert.alert('Connection Error', err instanceof Error ? err.message : 'Retry');
+        showDialog('Connection Error', err instanceof Error ? err.message : 'Retry');
       }
       return;
     }
@@ -1566,7 +1556,7 @@ export function GameTableScreen({ navigation, route }: Props) {
   const handleAddGame = () => {
     closeAllModals();
     if (Object.keys(tables).length >= 3) {
-      Alert.alert('Table Limit Reached', 'You can play on up to 3 tables at a time.');
+      showDialog('Table Limit Reached', 'You can play on up to 3 tables at a time.');
       return;
     }
     navigation.navigate('Lobby');
@@ -1605,7 +1595,7 @@ export function GameTableScreen({ navigation, route }: Props) {
               soundManager.play('dialog');
               setShowLeaveConfirm(true);
             }}>
-            <ReaIcon name="leave" size={14} />
+            <GameIcon name="leave" size={14} />
           </Pressable>
 
           <View style={styles.centerMeta}>
@@ -1632,7 +1622,7 @@ export function GameTableScreen({ navigation, route }: Props) {
                 soundManager.play('dialog');
                 setShowQuickSettings(true);
               }}>
-              <ReaIcon name="settings" size={14} />
+              <GameIcon name="settings" size={14} />
             </Pressable>
           </View>
         </View>
@@ -1645,7 +1635,7 @@ export function GameTableScreen({ navigation, route }: Props) {
               soundManager.play('dialog');
               setShowOpenHistory(v => !v);
             }}>
-            <Image source={DISCARDED_BTN_IMG} style={styles.subIconImg} resizeMode="contain" />
+            <GameIcon name="discards" size={22} color="#E8B84A" />
           </Pressable>
           <View style={styles.topRightSubRow}>
             <Pressable
@@ -1664,7 +1654,7 @@ export function GameTableScreen({ navigation, route }: Props) {
                 soundManager.play('dialog');
                 setShowDealHistory(true);
               }}>
-              <Image source={GAME_HISTORY_IMG} style={styles.subIconImg} resizeMode="contain" />
+              <GameIcon name="history" size={22} color="#E8B84A" />
             </Pressable>
           </View>
         </View>
@@ -1709,11 +1699,7 @@ export function GameTableScreen({ navigation, route }: Props) {
 
         {/* Table Play Area (#380000 backdrop + proportional 2.58:1 oval table) */}
         <View style={styles.felt}>
-          <Image
-            source={GAMETABLE_IMG}
-            style={styles.tableOvalImg}
-            resizeMode="contain"
-          />
+          <TableArt style={styles.tableOvalImg} />
           {/* Top Rim Seats via shared REA seat layout (re-seats automatically on elimination) */}
           {(() => {
             if (localMatch && (routeMaxPlayers === 6 || (localMatch.opponents?.length ?? 0) > 1)) {
@@ -1752,7 +1738,8 @@ export function GameTableScreen({ navigation, route }: Props) {
                           totalSeconds={24}
                           active={isActiveBot}
                           dropped={seat.dropped}
-                          avatarSource={BOT_AVATAR_IMG}
+                          avatarName={seat.name}
+                          isBot
                           namePill={
                             seat.dropped
                               ? `Drop • ${seat.name}`
@@ -1797,7 +1784,8 @@ export function GameTableScreen({ navigation, route }: Props) {
                 secondsRemaining={!isTossActive && !isPlayerTurn ? turnSeconds : 24}
                 totalSeconds={24}
                 active={!isTossActive && !isPlayerTurn}
-                avatarSource={BOT_AVATAR_IMG}
+                avatarName="RummyBot"
+                isBot
                 namePill={`${localMatch?.botGameScore ?? 0} pts • RummyBot`}
               />
               {isTossActive && localMatch?.tossCards ? (
@@ -1843,7 +1831,7 @@ export function GameTableScreen({ navigation, route }: Props) {
                   });
                 }}>
                 {canDraw ? (
-                  <Image source={CARD_GLOW_IMG} style={styles.deckGlow} resizeMode="stretch" />
+                  <View style={styles.deckGlow} />
                 ) : null}
                 <PlayingCard
                   suit="spades"
@@ -1869,7 +1857,7 @@ export function GameTableScreen({ navigation, route }: Props) {
                 style={styles.deckGlowWrap}
                 onLongPress={() => setShowOpenHistory(true)}>
                 {canDraw ? (
-                  <Image source={CARD_GLOW_IMG} style={styles.deckGlow} resizeMode="stretch" />
+                  <View style={styles.deckGlow} />
                 ) : null}
                 {topOpenCard ? (
                   <PlayingCard
@@ -2016,7 +2004,8 @@ export function GameTableScreen({ navigation, route }: Props) {
                 totalSeconds={isExtraTime ? 45 : 24}
                 isExtraTime={!isTossActive && isPlayerTurn && isExtraTime}
                 active={!isTossActive && isPlayerTurn}
-                avatarSource={PLAYER_AVATAR_IMG}
+                avatarName="You"
+                isSelf
                 namePill={`${localMatch?.playerGameScore ?? 0} pts • You`}
               />
             </View>
@@ -2070,7 +2059,7 @@ export function GameTableScreen({ navigation, route }: Props) {
         <View style={styles.floatingBottomRight}>
           {selectedIds.length >= 2 ? (
             <Pressable style={styles.groupPillBtn} onPress={handleGroup}>
-              <Image source={GROUP_ICON_IMG} style={styles.actionBtnIcon} resizeMode="contain" />
+              <GameIcon name="group" size={16} color="#111827" />
               <Text style={styles.darkActionText}>Group</Text>
             </Pressable>
           ) : null}
@@ -2082,7 +2071,7 @@ export function GameTableScreen({ navigation, route }: Props) {
                   soundManager.play('dialog');
                   setShowDeclareConfirm(true);
                 }}>
-                <Image source={SHOW_ICON_IMG} style={styles.actionBtnIcon} resizeMode="contain" />
+                <GameIcon name="show" size={16} />
                 <Text style={styles.actionText}>Show</Text>
               </Pressable>
               <Pressable
@@ -2095,18 +2084,14 @@ export function GameTableScreen({ navigation, route }: Props) {
                     discardCardById(id, true);
                   });
                 }}>
-                <Image
-                  source={DISCARD_ICON_IMG}
-                  style={styles.actionBtnIcon}
-                  resizeMode="contain"
-                />
+<GameIcon name="discard" size={16} color="#111827" />
                 <Text style={styles.darkActionText}>Discard</Text>
               </Pressable>
             </>
           ) : null}
           {isBotDeclared ? (
             <Pressable style={styles.showPillBtn} onPress={finalizeBotDeclaration}>
-              <Image source={SHOW_ICON_IMG} style={styles.actionBtnIcon} resizeMode="contain" />
+              <GameIcon name="show" size={16} />
               <Text style={styles.actionText}>Declare Now</Text>
             </Pressable>
           ) : null}
@@ -2345,8 +2330,8 @@ export function GameTableScreen({ navigation, route }: Props) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#080A0D' },
-  root: { flex: 1, backgroundColor: '#080A0D', paddingHorizontal: 10, paddingTop: 4 },
+  container: { flex: 1, backgroundColor: '#070E22' },
+  root: { flex: 1, backgroundColor: '#070E22', paddingHorizontal: 10, paddingTop: 4 },
   topPillBar: {
     width: '86%',
     alignSelf: 'center',
@@ -2354,7 +2339,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#111419',
+    backgroundColor: '#101B38',
     borderRadius: 24,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.12)',
@@ -2455,7 +2440,7 @@ const styles = StyleSheet.create({
     right: 16,
     top: 76,
     zIndex: 30,
-    backgroundColor: '#191D1F',
+    backgroundColor: '#131F3F',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.2)',
     borderRadius: 10,
@@ -2463,21 +2448,21 @@ const styles = StyleSheet.create({
     width: 155,
     gap: 6,
   },
-  declareChecksHeader: { color: '#FDC830', fontFamily: FONTS.bold, fontSize: 11 },
+  declareChecksHeader: { color: '#E8B84A', fontFamily: FONTS.bold, fontSize: 11 },
   declareCheckRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
   declareCheckLabel: { color: '#FFFFFF', fontFamily: FONTS.medium, fontSize: 10 },
-  declareCheckPts: { color: '#FDC830', fontFamily: FONTS.bold, fontSize: 10 },
+  declareCheckPts: { color: '#E8B84A', fontFamily: FONTS.bold, fontSize: 10 },
   discardedPanel: {
     position: 'absolute',
     top: 48,
     left: 10,
     width: 196,
     maxHeight: 186,
-    backgroundColor: '#4D0B0C',
+    backgroundColor: '#1C2B57',
     borderRadius: 10,
     paddingBottom: 10,
     zIndex: 950,
@@ -2546,7 +2531,7 @@ const styles = StyleSheet.create({
     gap: 10,
     backgroundColor: '#1F1608',
     borderWidth: 1,
-    borderColor: '#F5B800',
+    borderColor: '#E8B84A',
     borderRadius: 16,
     paddingHorizontal: 12,
     paddingVertical: 5,
@@ -2560,7 +2545,7 @@ const styles = StyleSheet.create({
   },
   felt: {
     flex: 1,
-    backgroundColor: '#080A0D',
+    backgroundColor: '#070E22',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingTop: 4,
@@ -2568,11 +2553,10 @@ const styles = StyleSheet.create({
     position: 'relative',
   },
   tableOvalImg: {
-    position: 'absolute',
     top: 28,
     bottom: 4,
-    width: '88%',
-    alignSelf: 'center',
+    left: '6%',
+    right: '6%',
   },
   topSeat: { marginTop: -4 },
   topSeatsRow6: {
@@ -2583,7 +2567,7 @@ const styles = StyleSheet.create({
     zIndex: 6,
   },
   tossWonBadge: {
-    backgroundColor: '#FDC830',
+    backgroundColor: '#E8B84A',
     borderRadius: 6,
     paddingHorizontal: 6,
     paddingVertical: 1,
@@ -2654,7 +2638,15 @@ const styles = StyleSheet.create({
     transform: [{ rotate: '-90deg' }],
   },
   deckGlowWrap: { alignItems: 'center', justifyContent: 'center' },
-  deckGlow: { position: 'absolute', width: 56, height: 74 },
+  deckGlow: {
+    position: 'absolute',
+    width: 56,
+    height: 74,
+    borderRadius: 8,
+    borderWidth: 2,
+    borderColor: '#E8B84A',
+    backgroundColor: 'rgba(232,184,74,0.18)',
+  },
   emptySlot: {
     width: 46,
     height: 64,
@@ -2750,7 +2742,7 @@ const styles = StyleSheet.create({
     zIndex: 15,
   },
   addGamePill: {
-    backgroundColor: '#219921',
+    backgroundColor: '#2EC27E',
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 16,
@@ -2762,7 +2754,7 @@ const styles = StyleSheet.create({
     width: 64,
     height: 26,
     borderRadius: 13,
-    backgroundColor: '#111419',
+    backgroundColor: '#101B38',
     borderWidth: 1.5,
     borderColor: 'rgba(255,255,255,0.25)',
     alignItems: 'center',
@@ -2782,7 +2774,7 @@ const styles = StyleSheet.create({
   miniDot: { width: 5, height: 5, borderRadius: 2.5, backgroundColor: '#CBD5E1' },
   miniDotPlaying: { backgroundColor: '#4ADE80' },
   miniDotDropped: { backgroundColor: '#EF4444' },
-  miniDotActive: { backgroundColor: '#F5B800' },
+  miniDotActive: { backgroundColor: '#E8B84A' },
   miniSubLabel: { color: '#CBD5E1', fontFamily: FONTS.medium, fontSize: 8 },
   groupPillBtn: {
     flexDirection: 'row',
@@ -2797,7 +2789,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#219921',
+    backgroundColor: '#2EC27E',
     paddingHorizontal: 18,
     paddingVertical: 9,
     borderRadius: 20,

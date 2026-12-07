@@ -1,17 +1,17 @@
 export type CardThemeId = 'classic' | 'grand' | 'deluxe' | 'regal';
 
 export const COLORS = {
-  brandPrimary: '#4A0A0E',
-  brandDark: '#360609',
-  brandLight: '#7B1117',
+  brandPrimary: '#0B1530',
+  brandDark: '#070E22',
+  brandLight: '#1C2B57',
   authBg: '#12161D',
   authCard: '#1B212C',
-  tableFelt: '#0D5C2E',
-  tableFeltDark: '#073A1C',
+  tableFelt: '#0F5F5C',
+  tableFeltDark: '#083B3C',
   tableFrame: '#0E1116',
   ctaGreen: '#1CA848',
-  ctaGold: '#D4A024',
-  ctaGoldBright: '#E5A91A',
+  ctaGold: '#D9982B',
+  ctaGoldBright: '#E8B84A',
   dangerRed: '#D93025',
   pointsPurple: '#4B1C8C',
   pool101Green: '#0D7A3E',
@@ -24,18 +24,18 @@ export const COLORS = {
   borderSubtle: 'rgba(255,255,255,0.14)',
 } as const;
 
-/** Exact color tokens from RummyCulture APK module_1053.js */
-export const REA_COLORS = {
-  primary1: '#FDC830',
-  primary2: '#F37335',
-  primary3: '#220027',
-  secondary1: '#E8D3AF',
-  secondary2: '#CDA777',
-  accent1: '#191D1F',
-  accent3: '#DB192C',
-  success1: '#47C147',
-  success2: '#175C17',
-  jokerGreen: '#78D621',
+/** RummyLife brand palette (original). */
+export const BRAND_COLORS = {
+  primary1: '#E8B84A', // royal gold
+  primary2: '#FF7A59', // coral accent
+  primary3: '#0B1530', // midnight navy
+  secondary1: '#E6EDF7',
+  secondary2: '#9FB3D1',
+  accent1: '#111827',
+  accent3: '#E5484D',
+  success1: '#2EC27E',
+  success2: '#14532D',
+  jokerGreen: '#5EEAD4',
 } as const;
 
 export const FONTS = {

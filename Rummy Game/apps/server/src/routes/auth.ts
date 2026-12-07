@@ -150,5 +150,24 @@ export function createAuthRouter(
     }
   });
 
+  router.post('/auth/profile', requireAuth, async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const body = z
+        .object({
+          displayName: z.string().trim().min(3).max(20).regex(/^[\p{L}\p{N} _.]+$/u, 'Letters, numbers, space, _ and . only'),
+          stateCode: z.string().min(2).max(4).optional(),
+        })
+        .parse(req.body);
+      const upd = await db.query(
+        `UPDATE users SET display_name = $2, state_code = COALESCE($3, state_code) WHERE id = $1`,
+        [req.auth!.userId, body.displayName, body.stateCode?.toUpperCase() ?? null],
+      );
+      if ((upd as { rowCount?: number }).rowCount === 0) throw new HttpError(404, 'User not found');
+      res.status(200).json({ displayName: body.displayName });
+    } catch (err) {
+      next(err);
+    }
+  });
+
   return router;
 }

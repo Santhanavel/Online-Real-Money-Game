@@ -1,14 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { Image, ImageBackground, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { AvatarArt, TableBackground } from './art/TableArt';
 import { getPoolConfig, type LocalMatchState } from '../engine/localBotRummy';
 import { getTableSeatLayout, type TableSeatInfo } from '../engine/playerSeatLayout';
 import { getRemainingSecondsFromExpiry } from '../engine/tableTimerManager';
 import { isTableEnded } from '../store/useAppStore';
 import { FONTS } from '../theme/tokens';
 
-const GAMETABLE_IMG = require('../assets/ui/gametable.png');
-const BOT_AVATAR_IMG = require('../assets/ui/avatar_bot.png');
-const PLAYER_AVATAR_IMG = require('../assets/ui/avatar_player.png');
 
 interface MiniTableBubbleProps {
   tableId: string;
@@ -35,15 +33,9 @@ function SeatDot({ seat, compact }: { seat: TableSeatInfo; compact?: boolean }) 
             ? styles.seatAvatarDropped
             : styles.seatAvatarIdle,
       ]}>
-      <Image
-        source={seat.isSelf ? PLAYER_AVATAR_IMG : BOT_AVATAR_IMG}
-        style={{
-          width: avatarSize,
-          height: avatarSize,
-          borderRadius: avatarSize / 2,
-          opacity: isOut ? 0.35 : 1,
-        }}
-      />
+      <View style={{ opacity: isOut ? 0.35 : 1 }}>
+        <AvatarArt name={seat.isSelf ? 'You' : String(seat.id)} isBot={!seat.isSelf} isSelf={seat.isSelf} size={avatarSize} />
+      </View>
     </View>
   );
 }
@@ -89,11 +81,7 @@ export function MiniTableBubble({
     const playerCount = (match.maxPlayers ?? 2) === 6 ? '6P' : '2P';
     return (
       <View style={styles.lobbyRow}>
-        <ImageBackground
-          source={GAMETABLE_IMG}
-          resizeMode="stretch"
-          imageStyle={styles.lobbyOvalImg}
-          style={[styles.lobbyOval, isSelected && styles.miniOvalActive]}>
+        <TableBackground showLogo={false} style={[styles.lobbyOval, isSelected && styles.miniOvalActive]}>
           <View style={styles.topSeatsRow}>
             {[...rest]
               .sort((a, b) => a.xPercent - b.xPercent)
@@ -106,7 +94,7 @@ export function MiniTableBubble({
           <View style={styles.bottomSeatRow}>
             <SeatDot seat={me} />
           </View>
-        </ImageBackground>
+        </TableBackground>
         <View style={styles.lobbyMeta}>
           <Text style={styles.lobbyTitle} numberOfLines={1}>
             {cfg.label} • ₹{match.entryFeePaise / 100} • {playerCount}
@@ -121,11 +109,7 @@ export function MiniTableBubble({
 
   return (
     <View style={styles.miniWrap}>
-      <ImageBackground
-        source={GAMETABLE_IMG}
-        resizeMode="stretch"
-        imageStyle={styles.miniOvalImg}
-        style={[styles.miniOval, isSelected && styles.miniOvalActive]}>
+      <TableBackground showLogo={false} style={[styles.miniOval, isSelected && styles.miniOvalActive]}>
         <View style={styles.topSeatsRow}>
           {[...rest]
             .sort((a, b) => a.xPercent - b.xPercent)
@@ -136,7 +120,7 @@ export function MiniTableBubble({
         <View style={styles.bottomSeatRow}>
           <SeatDot seat={me} compact />
         </View>
-      </ImageBackground>
+      </TableBackground>
       <Text style={styles.miniSubLabel} numberOfLines={1}>
         {cfg.label}, ₹{match.entryFeePaise / 100}
       </Text>
@@ -150,7 +134,7 @@ const styles = StyleSheet.create({
     width: 68,
     height: 34,
     borderRadius: 17,
-    backgroundColor: '#080A0D',
+    backgroundColor: '#070E22',
     borderWidth: 1.5,
     borderColor: 'rgba(255,255,255,0.28)',
     alignItems: 'center',
@@ -166,7 +150,7 @@ const styles = StyleSheet.create({
     width: 96,
     height: 46,
     borderRadius: 23,
-    backgroundColor: '#080A0D',
+    backgroundColor: '#070E22',
     borderWidth: 1.5,
     borderColor: 'rgba(255,255,255,0.28)',
     alignItems: 'center',
@@ -179,7 +163,7 @@ const styles = StyleSheet.create({
     borderRadius: 21,
   },
   miniOvalActive: {
-    borderColor: '#FDC830',
+    borderColor: '#E8B84A',
   },
   topSeatsRow: {
     flexDirection: 'row',
@@ -200,7 +184,7 @@ const styles = StyleSheet.create({
   },
   seatAvatarActive: {
     borderWidth: 1.5,
-    borderColor: '#79FE0C',
+    borderColor: '#5EEAD4',
   },
   seatAvatarIdle: {
     borderWidth: 1,

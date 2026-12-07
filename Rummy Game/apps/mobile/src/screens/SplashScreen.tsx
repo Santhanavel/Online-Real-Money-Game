@@ -1,12 +1,12 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, Image, StyleSheet, Text, View } from 'react-native';
+import { Animated, StyleSheet, Text, View } from 'react-native';
+import { BrandLogo } from '../components/art/TableArt';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { AuthStackParamList } from '../navigation/types';
 import { FONTS } from '../theme/tokens';
 import { soundManager } from '../services/soundManager';
 
-const LOGO_IMG = require('../assets/branding/rummyculture_logo.png');
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Splash'>;
 
@@ -29,7 +29,9 @@ export function SplashScreen({ navigation }: Props) {
   return (
     <SafeAreaView style={styles.container}>
       <Animated.View style={[styles.center, { opacity: fadeAnim }]} testID="route-Splash">
-        <Image source={LOGO_IMG} style={styles.logo} resizeMode="contain" />
+        <View style={styles.logo}>
+          <BrandLogo width={240} />
+        </View>
         <Text style={styles.practiceBadge}>PRACTICE</Text>
 
         <View style={styles.footer}>
@@ -50,7 +52,7 @@ export function SplashScreen({ navigation }: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#240507',
+    backgroundColor: '#0B1530',
   },
   center: {
     flex: 1,
@@ -60,10 +62,10 @@ const styles = StyleSheet.create({
   },
   logo: {
     width: 240,
-    height: 64,
+    height: 72,
   },
   practiceBadge: {
-    color: '#F5B800',
+    color: '#E8B84A',
     fontFamily: FONTS.bold,
     fontSize: 13,
     letterSpacing: 3,

@@ -32,7 +32,7 @@ export function LocationComplianceScreen() {
         <Text style={styles.title}>Location &amp; 18+ Verification</Text>
         <Text style={styles.body}>
           Region: IN-{stateCode}. Offline 1v1 Bot Practice Mode is enabled so you can
-          test all RummyCulture UI, animations, and gameplay without a server.
+          test all RummyLife UI, animations, and gameplay without a server.
         </Text>
         <Pressable style={styles.cta} onPress={handleConfirm}>
           <Text style={styles.ctaText}>Allow &amp; Enter Lobby</Text>

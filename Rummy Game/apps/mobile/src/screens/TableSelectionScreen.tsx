@@ -1,7 +1,13 @@
+import { showDialog } from '../components/ui/AppDialog';
 import React, { useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { GameIcon } from '../components/art/GameIcon';
+import { BalancePill, Screen, ScreenHeader, UI } from '../components/ui/Premium';
+import { getPoolConfig } from '../engine/localBotRummy';
+import { CoinStack } from './DepositScreen';
+import { POOL_MODES } from './RulesScreen';
 import type { MainStackParamList, PoolMode } from '../navigation/types';
 import {
   mapServerStateToLocalMatchState,
@@ -47,14 +53,14 @@ export function TableSelectionScreen({ navigation, route }: Props) {
   const handleJoin = async (entryInr: number) => {
     if (joining) return;
     if (Object.keys(tables).length >= 3) {
-      Alert.alert('Table Limit Reached', 'You can play on up to 3 tables at a time.');
+      showDialog('Table Limit Reached', 'You can play on up to 3 tables at a time.');
       return;
     }
 
     const useOnline = onlineModeEnabled && !isPractice;
     if (useOnline) {
       if (!token || !userId) {
-        Alert.alert('Sign In Required', 'Please log in with OTP to play online.');
+        showDialog('Sign In Required', 'Please log in with OTP to play online.');
         return;
       }
       try {
@@ -82,7 +88,7 @@ export function TableSelectionScreen({ navigation, route }: Props) {
           isOnline: true,
         });
       } catch (err) {
-        Alert.alert(
+        showDialog(
           'Unable to Join Online Table',
           err instanceof Error ? err.message : 'Check server connection',
         );
@@ -94,7 +100,7 @@ export function TableSelectionScreen({ navigation, route }: Props) {
 
     const feePaise = entryInr * 100;
     if (wallet.availableBalancePaise < feePaise) {
-      Alert.alert(
+      showDialog(
         'Insufficient Balance',
         `You need ₹${entryInr} to join this table.`,
         [
@@ -115,161 +121,122 @@ export function TableSelectionScreen({ navigation, route }: Props) {
     });
   };
 
+  const meta = POOL_MODES.find(m => m.id === mode) ?? POOL_MODES[1];
+  const cfg = getPoolConfig(mode);
+  const onlineFree = onlineModeEnabled && !isPractice;
+
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.root} testID="route-TableSelection">
-        {/* Top Bar */}
-        <View style={styles.topBar}>
-          <View style={styles.topLeft}>
-            <Pressable style={styles.closeBtn} onPress={() => navigation.goBack()}>
-              <Text style={styles.closeText}>✕</Text>
+    <Screen testID="route-TableSelection">
+      <ScreenHeader
+        title={MODE_LABELS[mode]}
+        subtitle={onlineFree ? 'Online tables · free test entry' : `Practice vs bots · out at ${cfg.limit} pts`}
+        onBack={() => navigation.goBack()}
+        right={
+          <View style={styles.headRight}>
+            <Pressable style={styles.rulesBtn} onPress={() => navigation.navigate('Pool101')}>
+              <GameIcon name="help" size={14} color={UI.muted} />
+              <Text style={styles.rulesText}>Rules</Text>
             </Pressable>
-            <View>
-              <Text style={styles.title}>{MODE_LABELS[mode]}</Text>
-              <Pressable
-                onPress={() =>
-                  navigation.navigate(mode === 'pool_201' || mode === 'pool_241' ? 'Pool201' : 'Pool101')
-                }>
-                <Text style={styles.seeRules}>See Rules</Text>
-              </Pressable>
+            <View style={styles.toggleRow}>
+              {([2, 6] as const).map(count => {
+                const on = maxPlayers === count;
+                return (
+                  <Pressable
+                    key={count}
+                    style={[styles.toggleBtn, on && { backgroundColor: meta.accent }]}
+                    onPress={() => setMaxPlayers(count)}>
+                    <GameIcon name="user" size={14} color={on ? '#0B1530' : UI.muted} />
+                    <Text style={[styles.toggleText, on && styles.toggleTextActive]}>{count} Players</Text>
+                  </Pressable>
+                );
+              })}
             </View>
+            <Pressable onPress={() => navigation.navigate('Deposit')}>
+              <BalancePill amountInr={availableInr} />
+            </Pressable>
           </View>
+        }
+      />
 
-          <View style={styles.toggleRow}>
-            {([2, 6] as const).map(count => (
-              <Pressable
-                key={count}
-                style={[styles.toggleBtn, maxPlayers === count && styles.toggleActive]}
-                onPress={() => {
-                  setMaxPlayers(count);
-                }}>
-                <Text
-                  style={[
-                    styles.toggleText,
-                    maxPlayers === count && styles.toggleTextActive,
-                  ]}>
-                  {count} 👤
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-
-          <Pressable
-            style={styles.addCashPill}
-            onPress={() => navigation.navigate('Deposit')}>
-            <Text style={styles.addCashLabel}>Add Cash • {availableInr}</Text>
-            <View style={styles.plusCircle}>
-              <Text style={styles.plusText}>+</Text>
-            </View>
-          </Pressable>
-        </View>
-
-        {/* Stake Cards Grid: 50, 100, 200, 500, 1000, 2000, 5000, 10000 */}
-        <ScrollView contentContainerStyle={styles.grid}>
-          {STAKES.map(stake => (
+      <View style={styles.grid}>
+        {STAKES.map(stake => {
+          const short = !onlineFree && wallet.availableBalancePaise < stake.inr * 100;
+          const pool = stake.inr * maxPlayers;
+          return (
             <Pressable
               key={stake.inr}
-              style={styles.stakeCard}
+              disabled={joining}
+              style={({ pressed }) => [
+                styles.stakeCard,
+                { borderColor: short ? UI.border : meta.accent },
+                pressed && styles.pressed,
+                short && styles.short,
+              ]}
               onPress={() => handleJoin(stake.inr)}>
-              <View style={styles.stakeBody}>
-                <Text style={styles.stakeLabel}>{stake.label}</Text>
-                <Text style={styles.stakeSub}>{maxPlayers} Players</Text>
+              <View style={StyleSheet.absoluteFill}>
+                <Svg width="100%" height="100%">
+                  <Defs>
+                    <LinearGradient id={`stk-${stake.inr}`} x1="0" y1="0" x2="0" y2="1">
+                      <Stop offset="0" stopColor={meta.bg} />
+                      <Stop offset="1" stopColor="#070E22" />
+                    </LinearGradient>
+                  </Defs>
+                  <Rect x="0" y="0" width="100%" height="100%" fill={`url(#stk-${stake.inr})`} />
+                </Svg>
               </View>
-              <View style={styles.stakeFooter}>
-                <Text style={styles.playText}>Play &gt;</Text>
+              <View style={styles.stakeTop}>
+                <CoinStack amount={stake.inr / 2} size={34} />
+                <View>
+                  <Text style={styles.entryLabel}>ENTRY</Text>
+                  <Text style={styles.stakeLabel}>{onlineFree ? 'FREE' : stake.label}</Text>
+                </View>
+              </View>
+              <View style={styles.prizeRow}>
+                <GameIcon name="trophy" size={13} color={UI.gold} />
+                <Text style={styles.prizeText}>Pool ₹{pool.toLocaleString('en-IN')}</Text>
+              </View>
+              <View style={[styles.playBar, { backgroundColor: short ? 'rgba(255,255,255,0.12)' : meta.accent }]}>
+                <Text style={[styles.playText, short && { color: UI.muted }]}>{short ? 'ADD CASH' : 'PLAY'}</Text>
               </View>
             </Pressable>
-          ))}
-        </ScrollView>
+          );
+        })}
       </View>
-    </SafeAreaView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#380000' },
-  root: { flex: 1, backgroundColor: '#380000', paddingHorizontal: 14, paddingVertical: 10 },
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 14,
-  },
-  topLeft: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  closeBtn: { padding: 4 },
-  closeText: { color: '#FFFFFF', fontSize: 18, fontWeight: '700' },
-  title: { color: '#FFFFFF', fontFamily: FONTS.bold, fontSize: 18 },
-  seeRules: {
-    color: '#A8B3C5',
-    fontFamily: FONTS.medium,
-    fontSize: 11,
-    textDecorationLine: 'underline',
-  },
+  headRight: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  rulesBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 6 },
+  rulesText: { color: UI.muted, fontFamily: FONTS.semiBold, fontSize: 12 },
   toggleRow: {
     flexDirection: 'row',
-    backgroundColor: '#160304',
+    backgroundColor: 'rgba(15,26,56,0.92)',
     borderRadius: 18,
     padding: 3,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.14)',
+    borderColor: UI.border,
   },
-  toggleBtn: {
-    paddingHorizontal: 18,
-    paddingVertical: 5,
-    borderRadius: 16,
-  },
-  toggleActive: { backgroundColor: '#FDC830' },
-  toggleText: { color: '#FFFFFF', fontFamily: FONTS.bold, fontSize: 12 },
-  toggleTextActive: { color: '#111827' },
-  addCashPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: '#160304',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.2)',
-    paddingLeft: 12,
-    paddingRight: 4,
-    paddingVertical: 3,
-    borderRadius: 18,
-  },
-  addCashLabel: { color: '#FFFFFF', fontFamily: FONTS.semiBold, fontSize: 11 },
-  plusCircle: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  plusText: { color: '#111827', fontFamily: FONTS.bold, fontSize: 15, lineHeight: 18 },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 12,
-    justifyContent: 'center',
-    paddingTop: 6,
-    paddingBottom: 14,
-  },
+  toggleBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 5, borderRadius: 15 },
+  toggleText: { color: UI.muted, fontFamily: FONTS.bold, fontSize: 12 },
+  toggleTextActive: { color: '#0B1530' },
+  grid: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 12, alignContent: 'center', justifyContent: 'center' },
   stakeCard: {
-    width: 132,
-    borderRadius: 10,
-    borderWidth: 2,
-    borderColor: '#FFFFFF',
+    width: '23%',
+    height: '46%',
+    borderRadius: 16,
+    borderWidth: 1.5,
     overflow: 'hidden',
-    backgroundColor: '#3B080C',
+    justifyContent: 'space-between',
   },
-  stakeBody: {
-    paddingVertical: 14,
-    alignItems: 'center',
-    gap: 2,
-  },
-  stakeLabel: { color: '#FFFFFF', fontFamily: FONTS.bold, fontSize: 17 },
-  stakeSub: { color: '#CBD5E1', fontFamily: FONTS.medium, fontSize: 10 },
-  stakeFooter: {
-    backgroundColor: '#FFFFFF',
-    paddingVertical: 6,
-    alignItems: 'center',
-  },
-  playText: { color: '#111827', fontFamily: FONTS.bold, fontSize: 12 },
+  short: { opacity: 0.6 },
+  pressed: { transform: [{ scale: 0.97 }] },
+  stakeTop: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingTop: 10 },
+  entryLabel: { color: UI.muted, fontFamily: FONTS.semiBold, fontSize: 9, letterSpacing: 1.2 },
+  stakeLabel: { color: UI.text, fontFamily: FONTS.bold, fontSize: 20 },
+  prizeRow: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12 },
+  prizeText: { color: '#FDE68A', fontFamily: FONTS.semiBold, fontSize: 11 },
+  playBar: { alignItems: 'center', paddingVertical: 6 },
+  playText: { color: '#0B1530', fontFamily: FONTS.bold, fontSize: 12, letterSpacing: 1.5 },
 });

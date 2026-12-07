@@ -1,7 +1,6 @@
+import { showDialog } from '../components/ui/AppDialog';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Alert,
-  Image,
   Modal,
   Pressable,
   ScrollView,
@@ -9,6 +8,9 @@ import {
   Text,
   View,
 } from 'react-native';
+import { BrandLogo } from '../components/art/TableArt';
+import { TrophyArt, WonBadgeArt } from '../components/art/Badges';
+import { WildJokerBadgeArt } from '../components/art/CardArt';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PlayingCard } from '../components/PlayingCard';
@@ -27,11 +29,6 @@ import { soundManager } from '../services/soundManager';
 import { isTableEnded, useAppStore } from '../store/useAppStore';
 import { COLORS, FONTS } from '../theme/tokens';
 
-const RC_SMALL_IMG = require('../assets/branding/rc_logo_small.png');
-const JOKER_HAT_IMG = require('../assets/ui/jokerhat.png');
-const WON_IMG = require('../assets/ui/won.png');
-const TROPHY_IMG = require('../assets/ui/winnertrophy.png');
-const RANK_ONE_IMG = require('../assets/ui/rank_one_self.png');
 
 type Props = NativeStackScreenProps<MainStackParamList, 'Scoreboard'>;
 
@@ -247,12 +244,12 @@ export function ScoreboardScreen({ navigation, route }: Props) {
           type: 'rejoin',
         });
       } catch (err) {
-        Alert.alert('Connection Error', err instanceof Error ? err.message : 'Retry');
+        showDialog('Connection Error', err instanceof Error ? err.message : 'Retry');
       }
       return;
     }
     if (wallet.availableBalancePaise < localMatch.entryFeePaise) {
-      Alert.alert(
+      showDialog(
         'Insufficient Balance',
         `You need ₹${localMatch.entryFeePaise / 100} to rejoin this table.`,
         [
@@ -290,7 +287,7 @@ export function ScoreboardScreen({ navigation, route }: Props) {
 
   const handleAddGame = () => {
     if (Object.keys(tables).length >= 3) {
-      Alert.alert('Table Limit Reached', 'You can play on up to 3 tables at a time.');
+      showDialog('Table Limit Reached', 'You can play on up to 3 tables at a time.');
       return;
     }
     navigation.navigate('Lobby');
@@ -300,7 +297,7 @@ export function ScoreboardScreen({ navigation, route }: Props) {
     const mode = localMatch?.mode ?? 'pool_101';
     const fee = localMatch?.entryFeePaise ?? 5000;
     if (wallet.availableBalancePaise < fee) {
-      Alert.alert(
+      showDialog(
         'Insufficient Balance',
         `You need ₹${fee / 100} to play again.`,
         [
@@ -403,7 +400,7 @@ export function ScoreboardScreen({ navigation, route }: Props) {
         {/* Top Bar */}
         <View style={styles.topBar}>
           <View style={styles.topLeft}>
-            <Image source={RC_SMALL_IMG} style={styles.rcLogo} resizeMode="contain" />
+            <BrandLogo compact width={20} />
             <Text style={styles.topMeta}>
               {poolCfg.label} • ₹{entryInr} • #{tableId.slice(-8)}
             </Text>
@@ -483,7 +480,7 @@ export function ScoreboardScreen({ navigation, route }: Props) {
             <Text style={[styles.col, styles.colPlayer]}>Player</Text>
             <View style={[styles.colCardsHeader, styles.colCards]}>
               <Text style={styles.col}>Cards •</Text>
-              <Image source={JOKER_HAT_IMG} style={styles.jokerHatIcon} resizeMode="contain" />
+              <WildJokerBadgeArt size={14} />
               <Text style={styles.jokerHeaderText}>Joker</Text>
               <View style={styles.jokerMini}>
                 <Text style={styles.jokerMiniText}>{wildRank}♠</Text>
@@ -510,9 +507,9 @@ export function ScoreboardScreen({ navigation, route }: Props) {
                   {waitingForDeclare ? (
                     <Text style={styles.cell} />
                   ) : row.wonMatch ? (
-                    <Image source={WON_IMG} style={styles.wonImg} resizeMode="contain" />
+                    <WonBadgeArt />
                   ) : row.rank === 1 && row.isSelf ? (
-                    <Image source={RANK_ONE_IMG} style={styles.wonImg} resizeMode="contain" />
+                    <WonBadgeArt label="#1" color="#D9982B" />
                   ) : (
                     <Text style={styles.cell}>{row.rank}</Text>
                   )}
@@ -682,7 +679,9 @@ export function ScoreboardScreen({ navigation, route }: Props) {
         <Modal visible={showWinModal} transparent animationType="fade">
           <View style={styles.winModalOverlay}>
             <View style={styles.winModalCard}>
-              <Image source={TROPHY_IMG} style={styles.trophyImg} resizeMode="contain" />
+              <View style={styles.trophyImg}>
+                <TrophyArt size={48} />
+              </View>
               <Text style={styles.winModalTitle}>
                 Congrats! You won ₹{effectivePrizeInr}
               </Text>
@@ -741,8 +740,8 @@ export function ScoreboardScreen({ navigation, route }: Props) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#080A0D' },
-  root: { flex: 1, backgroundColor: '#080A0D', paddingHorizontal: 14, paddingVertical: 8 },
+  container: { flex: 1, backgroundColor: '#070E22' },
+  root: { flex: 1, backgroundColor: '#070E22', paddingHorizontal: 14, paddingVertical: 8 },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -754,7 +753,7 @@ const styles = StyleSheet.create({
   rcLogo: { width: 20, height: 20 },
   topMeta: { color: '#CBD5E1', fontFamily: FONTS.semiBold, fontSize: 12 },
   dealBadge: {
-    backgroundColor: '#143322',
+    backgroundColor: '#0F3D3B',
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 6,
@@ -771,7 +770,7 @@ const styles = StyleSheet.create({
   historyBtnText: { color: '#E2E8F0', fontFamily: FONTS.bold, fontSize: 11 },
   backToTableBtn: {
     borderWidth: 1,
-    borderColor: '#D4A024',
+    borderColor: '#D9982B',
     paddingHorizontal: 14,
     paddingVertical: 6,
     borderRadius: 16,
@@ -787,7 +786,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   waitingClockIcon: { fontSize: 13 },
-  waitingSecText: { color: '#FCBD31', fontFamily: FONTS.bold, fontSize: 14 },
+  waitingSecText: { color: '#E8B84A', fontFamily: FONTS.bold, fontSize: 14 },
   waitingSkeletonBar: {
     width: '78%',
     height: 22,
@@ -799,13 +798,13 @@ const styles = StyleSheet.create({
     width: 14,
     height: 14,
     borderRadius: 7,
-    backgroundColor: '#F5B800',
+    backgroundColor: '#E8B84A',
   },
   statusText: { color: '#FFFFFF', fontFamily: FONTS.bold, fontSize: 14 },
-  congratsText: { color: '#FCBD31', fontFamily: FONTS.bold, fontSize: 18 },
+  congratsText: { color: '#E8B84A', fontFamily: FONTS.bold, fontSize: 18 },
   tableCard: {
     flex: 1,
-    backgroundColor: '#191D1F',
+    backgroundColor: '#131F3F',
     borderRadius: 14,
     paddingHorizontal: 14,
     paddingVertical: 10,
@@ -877,19 +876,19 @@ const styles = StyleSheet.create({
   },
   winModalCard: {
     width: 340,
-    backgroundColor: '#191D1F',
+    backgroundColor: '#131F3F',
     borderRadius: 14,
     padding: 18,
     alignItems: 'center',
     gap: 10,
     borderWidth: 1.5,
-    borderColor: '#FDC830',
+    borderColor: '#E8B84A',
   },
-  winModalTitle: { color: '#FDC830', fontFamily: FONTS.bold, fontSize: 17, textAlign: 'center' },
+  winModalTitle: { color: '#E8B84A', fontFamily: FONTS.bold, fontSize: 17, textAlign: 'center' },
   winModalSub: { color: '#4ADE80', fontFamily: FONTS.semiBold, fontSize: 12, textAlign: 'center' },
   modalBtnRow: { flexDirection: 'row', gap: 12, marginTop: 4 },
   wonBadge: {
-    backgroundColor: '#FCBD31',
+    backgroundColor: '#E8B84A',
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 6,
@@ -900,7 +899,7 @@ const styles = StyleSheet.create({
   playerCol: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   playerName: { color: '#FFFFFF', fontFamily: FONTS.semiBold, fontSize: 13 },
   dealWinnerPill: {
-    backgroundColor: '#143322',
+    backgroundColor: '#0F3D3B',
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
@@ -934,15 +933,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     height: 26,
     borderRadius: 13,
-    backgroundColor: '#111419',
+    backgroundColor: '#101B38',
     borderWidth: 1.5,
     borderColor: '#4ADE80',
     alignItems: 'center',
     justifyContent: 'center',
   },
   miniOvalWon: {
-    backgroundColor: '#FCBD31',
-    borderColor: '#FCBD31',
+    backgroundColor: '#E8B84A',
+    borderColor: '#E8B84A',
   },
   miniOvalText: { color: '#FFFFFF', fontFamily: FONTS.bold, fontSize: 9 },
   miniOvalWonText: { color: '#111827' },

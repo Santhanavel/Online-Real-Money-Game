@@ -2,13 +2,12 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   Easing,
-  Image,
-  ImageBackground,
   Pressable,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { AvatarArt, TableBackground } from '../components/art/TableArt';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PlayingCard, type CardSuit } from '../components/PlayingCard';
@@ -24,11 +23,8 @@ import {
 } from '../services/onlineMultiplayerClient';
 import { soundManager } from '../services/soundManager';
 import { useAppStore } from '../store/useAppStore';
-import { COLORS, FONTS, REA_COLORS } from '../theme/tokens';
+import { COLORS, FONTS, BRAND_COLORS } from '../theme/tokens';
 
-const GAMETABLE_IMG = require('../assets/ui/gametable.png');
-const BOT_AVATAR_IMG = require('../assets/ui/avatar_bot.png');
-const PLAYER_AVATAR_IMG = require('../assets/ui/avatar_player.png');
 
 const BOT_NAMES_6P = ['Arjun', 'Priya', 'Kavin', 'Advika', 'Jeevan'];
 const TOSS_SUITS: Exclude<CardSuit, 'joker'>[] = ['spades', 'hearts', 'clubs', 'diamonds'];
@@ -267,11 +263,7 @@ export function WaitingRoomScreen({ navigation, route }: Props) {
 
   return (
     <SafeAreaView style={styles.container}>
-      <ImageBackground
-        source={GAMETABLE_IMG}
-        style={styles.felt}
-        resizeMode="stretch"
-        testID="route-WaitingRoom">
+      <TableBackground style={styles.felt} testID="route-WaitingRoom">
         {/* Top Rim Locked / Reseating Seats */}
         <View style={styles.topSeatsRow}>
           {topSeatPercents.map((pct, idx) => {
@@ -303,7 +295,9 @@ export function WaitingRoomScreen({ navigation, route }: Props) {
                     ],
                   },
                 ]}>
-                <Image source={BOT_AVATAR_IMG} style={styles.avatar} />
+                <View style={styles.avatar}>
+                  <AvatarArt name={phase !== 'waiting' ? botInfo.name : 'Locked'} isBot size={36} />
+                </View>
                 <Text style={styles.seatLabel} numberOfLines={1}>
                   {phase !== 'waiting' ? botInfo.name : 'Locked'}
                 </Text>
@@ -466,7 +460,9 @@ export function WaitingRoomScreen({ navigation, route }: Props) {
               ) : null}
             </Animated.View>
           ) : null}
-          <Image source={PLAYER_AVATAR_IMG} style={styles.avatar} />
+          <View style={styles.avatar}>
+            <AvatarArt name="You" isSelf size={36} />
+          </View>
           <Text style={styles.seatLabel}>You</Text>
         </Animated.View>
 
@@ -478,13 +474,13 @@ export function WaitingRoomScreen({ navigation, route }: Props) {
             </Text>
           </View>
         ) : null}
-      </ImageBackground>
+      </TableBackground>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#080A0D', padding: 14 },
+  container: { flex: 1, backgroundColor: '#070E22', padding: 14 },
   felt: {
     flex: 1,
     alignItems: 'center',
@@ -508,8 +504,10 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
     borderWidth: 2,
-    borderColor: REA_COLORS.primary1,
+    borderColor: BRAND_COLORS.primary1,
   },
   seatLabel: {
     color: '#FFFFFF',
@@ -565,16 +563,16 @@ const styles = StyleSheet.create({
   reseatBanner: {
     backgroundColor: 'rgba(25,29,31,0.95)',
     borderWidth: 1,
-    borderColor: REA_COLORS.primary1,
+    borderColor: BRAND_COLORS.primary1,
     paddingHorizontal: 18,
     paddingVertical: 10,
     borderRadius: 16,
   },
-  reseatText: { color: REA_COLORS.primary1, fontFamily: FONTS.bold, fontSize: 14 },
+  reseatText: { color: BRAND_COLORS.primary1, fontFamily: FONTS.bold, fontSize: 14 },
   bottomSeatWrap: { alignItems: 'center', gap: 2 },
   tossWonRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 2 },
   tossWonBadge: {
-    backgroundColor: REA_COLORS.primary1,
+    backgroundColor: BRAND_COLORS.primary1,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 10,

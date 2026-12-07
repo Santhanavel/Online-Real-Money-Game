@@ -1,3 +1,4 @@
+import { DEFAULT_SERVER_HOST, getServerHost, setServerHost } from '../config/endpoints';
 import { NativeModules } from 'react-native';
 import { create } from 'zustand';
 import { getPoolConfig, type LocalMatchState } from '../engine/localBotRummy';
@@ -43,6 +44,9 @@ function savePersistedState(state: AppState) {
     soundEnabled: state.soundEnabled,
     vibrationEnabled: state.vibrationEnabled,
     dropAfterMoves: state.dropAfterMoves,
+    serverHost: state.serverHost,
+    bankAccounts: state.bankAccounts,
+    welcomeCreditGiven: state.welcomeCreditGiven,
   };
   SessionPrefs.setItem(SESSION_KEY, JSON.stringify(payload)).catch(() => {});
 }
@@ -52,6 +56,14 @@ export interface WalletSummary {
   lockedBalancePaise: number;
   pendingDepositPaise: number;
   pendingWithdrawalPaise: number;
+}
+
+export interface BankAccount {
+  id: string;
+  holderName: string;
+  bankName: string;
+  accountNumber: string;
+  ifsc: string;
 }
 
 export interface LedgerItem {
@@ -82,6 +94,13 @@ interface AppState {
   selectedCardIdsByTable: Record<string, string[]>;
   activeTableId: string | null;
   onlineModeEnabled: boolean;
+  serverHost: string;
+  bankAccounts: BankAccount[];
+  welcomeCreditGiven: boolean;
+  addBankAccount: (acc: Omit<BankAccount, 'id'>) => void;
+  removeBankAccount: (id: string) => void;
+  grantWelcomeCredit: () => void;
+  setServerHost: (host: string) => void;
   onlineMeta: Record<
     string,
     { serverVersion: number; serverPhase: string; inviteCode?: string; winnerId?: string }
@@ -101,6 +120,7 @@ interface AppState {
   hydrateSession: () => Promise<void>;
   logout: () => void;
   setStateCode: (stateCode: string) => void;
+  setDisplayName: (name: string) => void;
   setKycStatus: (status: AppState['kycStatus']) => void;
   setWallet: (wallet: WalletSummary) => void;
   debitWalletPaise: (amountPaise: number) => void;
@@ -143,6 +163,44 @@ export const useAppStore = create<AppState>(set => ({
   selectedCardIdsByTable: {},
   activeTableId: null,
   onlineModeEnabled: false,
+  serverHost: DEFAULT_SERVER_HOST,
+  bankAccounts: [],
+  welcomeCreditGiven: false,
+  addBankAccount: acc =>
+    set(state => {
+      const next = {
+        ...state,
+        bankAccounts: [...state.bankAccounts, { ...acc, id: `bank_${Date.now()}` }],
+      };
+      savePersistedState(next);
+      return next;
+    }),
+  removeBankAccount: id =>
+    set(state => {
+      const next = { ...state, bankAccounts: state.bankAccounts.filter(b => b.id !== id) };
+      savePersistedState(next);
+      return next;
+    }),
+  /** One-time ₹1,000 test balance for the offline/practice wallet. */
+  grantWelcomeCredit: () =>
+    set(state => {
+      if (state.welcomeCreditGiven) return state;
+      const next = {
+        ...state,
+        welcomeCreditGiven: true,
+        wallet: {
+          ...state.wallet,
+          availableBalancePaise: state.wallet.availableBalancePaise + 1000_00,
+        },
+      };
+      savePersistedState(next);
+      return next;
+    }),
+  setServerHost: host => {
+    setServerHost(host);
+    set({ serverHost: getServerHost() });
+    savePersistedState(useAppStore.getState());
+  },
   onlineMeta: {},
   setOnlineModeEnabled: onlineModeEnabled => set({ onlineModeEnabled }),
   syncOnlineTableState: (tableId, match, meta) =>
@@ -200,7 +258,9 @@ export const useAppStore = create<AppState>(set => ({
           displayName: parsed.displayName ?? state.displayName,
           stateCode: parsed.stateCode ?? state.stateCode,
           wallet: parsed.wallet ?? state.wallet,
-          cardTheme: parsed.cardTheme ?? state.cardTheme,
+          cardTheme: 'classic',
+          bankAccounts: Array.isArray(parsed.bankAccounts) ? parsed.bankAccounts : state.bankAccounts,
+          welcomeCreditGiven: Boolean(parsed.welcomeCreditGiven),
           soundEnabled:
             typeof parsed.soundEnabled === 'boolean' ? parsed.soundEnabled : state.soundEnabled,
           vibrationEnabled:
@@ -208,7 +268,11 @@ export const useAppStore = create<AppState>(set => ({
               ? parsed.vibrationEnabled
               : state.vibrationEnabled,
           dropAfterMoves: parsed.dropAfterMoves ?? state.dropAfterMoves,
+          serverHost: typeof parsed.serverHost === 'string' ? parsed.serverHost : state.serverHost,
         }));
+        if (typeof parsed.serverHost === 'string') {
+          setServerHost(parsed.serverHost);
+        }
       }
     } catch {
       // ignore corrupted prefs
@@ -230,7 +294,18 @@ export const useAppStore = create<AppState>(set => ({
       savePersistedState(next);
       return next;
     }),
-  setStateCode: stateCode => set({ stateCode }),
+  setStateCode: stateCode =>
+    set(state => {
+      const next = { ...state, stateCode };
+      savePersistedState(next);
+      return next;
+    }),
+  setDisplayName: displayName =>
+    set(state => {
+      const next = { ...state, displayName };
+      savePersistedState(next);
+      return next;
+    }),
   setKycStatus: kycStatus => set({ kycStatus }),
   setWallet: wallet => set({ wallet }),
   creditWalletPaise: amountPaise =>

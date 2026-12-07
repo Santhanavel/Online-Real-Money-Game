@@ -123,13 +123,22 @@ export function createApp(deps: AppDependencies = {}): {
 
 if (require.main === module) {
   validateProductionEnv(env);
-  const { app, db, roomManager, coordStore } = createApp();
+  // DATABASE_URL=memory runs on an in-memory Postgres (pg-mem): no install needed, data resets on restart.
+  let memDb: DatabaseHandle | undefined;
+  if (env.databaseUrl === 'memory') {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { newDb } = require('pg-mem') as typeof import('pg-mem');
+    const pg = newDb({ autoCreateForeignKeyIndices: true }).adapters.createPg();
+    memDb = createPgDatabaseHandle(new pg.Pool(), true);
+    logger.warn('Using in-memory database: all data is lost when the server stops');
+  }
+  const { app, db, roomManager, coordStore } = createApp({ db: memDb });
   runMigrations(db)
     .then(async () => {
       await roomManager.recoverRoomsFromStore();
       const server = http.createServer(app);
       const wss = attachWebSocketServer(server, roomManager);
-      server.listen(env.port, () => {
+      server.listen(env.port, '0.0.0.0', () => {
         logger.info(
           { port: env.port, wsPath: env.wsPath, workerId: roomManager.getWorkerId() },
           'RoyalDeck backend listening',

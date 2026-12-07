@@ -110,7 +110,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   input: {
-    backgroundColor: '#0E1218',
+    backgroundColor: '#0E1A36',
     borderRadius: 10,
     borderWidth: 1,
     borderColor: 'rgba(212,160,36,0.45)',

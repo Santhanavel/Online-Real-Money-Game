@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { BrandLogo } from '../components/art/TableArt';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ENDPOINTS } from '../config/endpoints';
@@ -8,7 +9,6 @@ import { apiRequest } from '../services/apiClient';
 import { soundManager } from '../services/soundManager';
 import { COLORS, FONTS } from '../theme/tokens';
 
-const LOGO_IMG = require('../assets/branding/rummyculture_logo.png');
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Login'>;
 
@@ -47,7 +47,9 @@ export function LoginScreen({ navigation }: Props) {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.topSection}>
-        <Image source={LOGO_IMG} style={styles.logo} resizeMode="contain" />
+        <View style={styles.logo}>
+          <BrandLogo width={220} />
+        </View>
         <View style={styles.highlightsRow}>
           <View style={styles.highlightChip}>
             <Text style={styles.highlightText}>5 Cr+ Players</Text>
@@ -103,7 +105,7 @@ export function LoginScreen({ navigation }: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#240507',
+    backgroundColor: '#0B1530',
     justifyContent: 'space-between',
   },
   topSection: {
@@ -115,7 +117,7 @@ const styles = StyleSheet.create({
   },
   logo: {
     width: 220,
-    height: 58,
+    height: 66,
   },
   highlightsRow: {
     flexDirection: 'row',
@@ -221,7 +223,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   cta: {
-    backgroundColor: '#F5B800',
+    backgroundColor: '#E8B84A',
     borderRadius: 10,
     height: 48,
     alignItems: 'center',

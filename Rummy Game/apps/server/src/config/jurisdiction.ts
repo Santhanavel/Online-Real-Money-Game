@@ -10,7 +10,7 @@ export interface JurisdictionRule {
   withdrawalsPermitted: boolean;
   kycRequired: boolean;
   amlRequired: boolean;
-  permittedProducts: ('pool_101' | 'pool_201' | 'practice')[];
+  permittedProducts: ('pool_61' | 'pool_101' | 'pool_201' | 'pool_241' | 'practice')[];
   restrictionReason?: string;
 }
 
@@ -65,7 +65,7 @@ export function getJurisdictionRule(
     withdrawalsPermitted: true,
     kycRequired: true,
     amlRequired: true,
-    permittedProducts: ['pool_101', 'pool_201', 'practice'],
+    permittedProducts: ['pool_61', 'pool_101', 'pool_201', 'pool_241', 'practice'],
   };
 }
 

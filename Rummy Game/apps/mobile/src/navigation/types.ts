@@ -33,7 +33,6 @@ export type MainStackParamList = {
   Deposit: undefined;
   Withdrawal: undefined;
   TransactionHistory: undefined;
-  Kyc: undefined;
   Profile: undefined;
   Settings: undefined;
   ResponsibleGaming: undefined;

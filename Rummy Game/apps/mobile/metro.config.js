@@ -13,6 +13,18 @@ const monorepoRoot = path.resolve(projectRoot, '../..');
 const config = {
   watchFolders: [monorepoRoot],
   resolver: {
+    // Force a single copy of react / react-native (the app's own, matching the native build).
+    // The monorepo root has an older react-native that other packages would otherwise pick up.
+    resolveRequest: (context, moduleName, platform) => {
+      if (/^(react|react-native)(\/|$)/.test(moduleName)) {
+        return context.resolveRequest(
+          { ...context, originModulePath: path.join(projectRoot, 'index.js') },
+          moduleName,
+          platform,
+        );
+      }
+      return context.resolveRequest(context, moduleName, platform);
+    },
     nodeModulesPaths: [
       path.resolve(projectRoot, 'node_modules'),
       path.resolve(monorepoRoot, 'node_modules'),

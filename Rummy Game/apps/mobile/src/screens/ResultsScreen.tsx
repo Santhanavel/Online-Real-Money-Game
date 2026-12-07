@@ -1,5 +1,8 @@
 import React from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { BrandLogo } from '../components/art/TableArt';
+import { TrophyArt, WonBadgeArt } from '../components/art/Badges';
+import { WildJokerBadgeArt } from '../components/art/CardArt';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PlayingCard } from '../components/PlayingCard';
@@ -8,10 +11,6 @@ import type { MainStackParamList } from '../navigation/types';
 import { useAppStore } from '../store/useAppStore';
 import { FONTS } from '../theme/tokens';
 
-const RC_SMALL_IMG = require('../assets/branding/rc_logo_small.png');
-const JOKER_HAT_IMG = require('../assets/ui/jokerhat.png');
-const WON_IMG = require('../assets/ui/won.png');
-const TROPHY_IMG = require('../assets/ui/winnertrophy.png');
 
 type Props = NativeStackScreenProps<MainStackParamList, 'Results'>;
 
@@ -90,7 +89,7 @@ export function ResultsScreen({ navigation, route }: Props) {
       <View style={styles.root} testID="route-Results">
         <View style={styles.topBar}>
           <View style={styles.topLeft}>
-            <Image source={RC_SMALL_IMG} style={styles.rcLogo} resizeMode="contain" />
+            <BrandLogo compact width={20} />
             <Text style={styles.topMeta}>
               {poolCfg.label} • ₹{entryInr} • #{tableId.slice(-8)}
             </Text>
@@ -121,7 +120,7 @@ export function ResultsScreen({ navigation, route }: Props) {
         </View>
 
         <View style={styles.winnerBanner}>
-          <Image source={TROPHY_IMG} style={styles.trophyBannerImg} resizeMode="contain" />
+          <TrophyArt size={28} />
           <Text style={styles.congratsText}>
             {youWon
               ? `Congrats! You won ₹${prizeInr}`
@@ -135,7 +134,7 @@ export function ResultsScreen({ navigation, route }: Props) {
             <Text style={[styles.col, styles.colPlayer]}>Player</Text>
             <View style={[styles.colCards, { flexDirection: 'row', alignItems: 'center', gap: 4 }]}>
               <Text style={styles.col}>Cards •</Text>
-              <Image source={JOKER_HAT_IMG} style={{ width: 14, height: 14 }} resizeMode="contain" />
+              <WildJokerBadgeArt size={14} />
               <Text style={styles.col}>Joker {wildRank}♦</Text>
             </View>
             <Text style={[styles.col, styles.colScore]}>Deal Score</Text>
@@ -148,7 +147,7 @@ export function ResultsScreen({ navigation, route }: Props) {
               style={[styles.row, row.isSelf && styles.selfRowHighlight]}>
               <View style={styles.colRank}>
                 {row.won ? (
-                  <Image source={WON_IMG} style={styles.wonImg} resizeMode="contain" />
+                  <WonBadgeArt />
                 ) : (
                   <Text style={styles.cell}>{row.rank}</Text>
                 )}
@@ -231,7 +230,7 @@ const styles = StyleSheet.create({
   rcLogo: { width: 20, height: 20 },
   topMeta: { color: '#CBD5E1', fontFamily: FONTS.semiBold, fontSize: 12 },
   dealBadge: {
-    backgroundColor: '#143322',
+    backgroundColor: '#0F3D3B',
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 6,
@@ -260,7 +259,7 @@ const styles = StyleSheet.create({
   },
   trophyBannerImg: { width: 28, height: 28 },
   wonImg: { width: 42, height: 22 },
-  congratsText: { color: '#FCBD31', fontFamily: FONTS.bold, fontSize: 20 },
+  congratsText: { color: '#E8B84A', fontFamily: FONTS.bold, fontSize: 20 },
   tableCard: {
     flex: 1,
     backgroundColor: '#101317',
@@ -296,7 +295,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(245,184,0,0.05)',
   },
   wonBadge: {
-    backgroundColor: '#FCBD31',
+    backgroundColor: '#E8B84A',
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 6,
@@ -307,7 +306,7 @@ const styles = StyleSheet.create({
   playerCol: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   playerName: { color: '#FFFFFF', fontFamily: FONTS.semiBold, fontSize: 13 },
   dealWinnerPill: {
-    backgroundColor: '#143322',
+    backgroundColor: '#0F3D3B',
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
@@ -333,7 +332,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     height: 26,
     borderRadius: 13,
-    backgroundColor: '#FCBD31',
+    backgroundColor: '#E8B84A',
     alignItems: 'center',
     justifyContent: 'center',
   },

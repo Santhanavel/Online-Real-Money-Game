@@ -1,9 +1,7 @@
 import React from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { getCardImageSource } from '../assets/cardAssets';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { CardBackArt, CardFaceArt, WildJokerBadgeArt } from './art/CardArt';
 import type { CardThemeId } from '../theme/tokens';
-
-const JOKER_HAT_IMG = require('../assets/ui/jokerhat.png');
 
 export type CardSuit = 'spades' | 'hearts' | 'diamonds' | 'clubs' | 'joker';
 
@@ -32,7 +30,6 @@ export function PlayingCard({
   borderRadius,
   onPress,
 }: PlayingCardProps) {
-  const source = getCardImageSource(themeId, suit, rank, faceDown);
   const radius = borderRadius ?? Math.max(2, Math.round(height * 0.05));
 
   return (
@@ -45,18 +42,14 @@ export function PlayingCard({
           { width, height, borderRadius: radius },
           selected && styles.selectedBorder,
         ]}>
-        <Image
-          source={source}
-          style={{
-            width: width - (selected ? 4 : 0),
-            height: height - (selected ? 4 : 0),
-            borderRadius: radius,
-          }}
-          resizeMode="stretch"
-        />
+        {faceDown ? (
+          <CardBackArt themeId={themeId} width={width - (selected ? 4 : 0)} height={height - (selected ? 4 : 0)} />
+        ) : (
+          <CardFaceArt suit={suit} rank={rank} themeId={themeId} width={width - (selected ? 4 : 0)} height={height - (selected ? 4 : 0)} />
+        )}
         {!faceDown && isWildJoker ? (
           <View style={styles.jokerBadge}>
-            <Image source={JOKER_HAT_IMG} style={styles.jokerHatImg} resizeMode="contain" />
+            <WildJokerBadgeArt size={17} />
           </View>
         ) : null}
       </Pressable>
@@ -84,7 +77,7 @@ const styles = StyleSheet.create({
   },
   selectedBorder: {
     borderWidth: 2,
-    borderColor: '#E5A91A',
+    borderColor: '#E8B84A',
   },
   jokerBadge: {
     position: 'absolute',
@@ -93,11 +86,8 @@ const styles = StyleSheet.create({
     width: 17,
     height: 17,
     borderRadius: 9,
-    backgroundColor: '#9B0088',
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: '#FDC830',
   },
   jokerHatImg: {
     width: 12,

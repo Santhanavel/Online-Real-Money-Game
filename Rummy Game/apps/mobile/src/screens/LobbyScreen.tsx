@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -10,42 +9,17 @@ import {
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MiniTableBubble } from '../components/MiniTableBubble';
-import { ReaIcon } from '../components/ReaIcon';
+import { GameIcon } from '../components/art/GameIcon';
+import { AvatarArt, BrandLogo } from '../components/art/TableArt';
+import { ModeTileArt } from '../components/art/Badges';
+import { Backdrop, IconBadge } from '../components/ui/Premium';
+import { POOL_MODES } from './RulesScreen';
 import { getPoolConfig } from '../engine/localBotRummy';
 import type { MainStackParamList, PoolMode } from '../navigation/types';
 import { soundManager } from '../services/soundManager';
+import { refreshWallet } from '../services/walletSync';
 import { isTableEnded, useAppStore } from '../store/useAppStore';
 import { COLORS, FONTS } from '../theme/tokens';
-
-const AVATAR_IMG = require('../assets/ui/profile_avatar.png');
-const LOGO_IMG = require('../assets/branding/rummyculture_logo.png');
-const ADDCASH_IMG = require('../assets/ui/addcash_btn.png');
-const RAIL_CASH_ON = require('../assets/ui/rail_cash_active.png');
-const RAIL_CASH_OFF = require('../assets/ui/rail_cash_inactive.png');
-const RAIL_TRN_ON = require('../assets/ui/rail_trn_active.png');
-const RAIL_TRN_OFF = require('../assets/ui/rail_trn_inactive.png');
-const RAIL_PRAC_ON = require('../assets/ui/rail_practice_active.png');
-const RAIL_PRAC_OFF = require('../assets/ui/rail_practice_inactive.png');
-const RAIL_MY_GAMES = require('../assets/ui/rail_my_games.png');
-
-const MODE_ART: Record<PoolMode, { cash: number; practice: number }> = {
-  pool_61: {
-    cash: require('../assets/ui/mode_61.png'),
-    practice: require('../assets/ui/mode_61_practice.png'),
-  },
-  pool_101: {
-    cash: require('../assets/ui/mode_101.png'),
-    practice: require('../assets/ui/mode_101_practice.png'),
-  },
-  pool_201: {
-    cash: require('../assets/ui/mode_201.png'),
-    practice: require('../assets/ui/mode_201_practice.png'),
-  },
-  pool_241: {
-    cash: require('../assets/ui/mode_201.png'),
-    practice: require('../assets/ui/mode_201_practice.png'),
-  },
-};
 
 type Props = NativeStackScreenProps<MainStackParamList, 'Lobby'>;
 type RailTab = 'cash' | 'tournaments' | 'practice' | 'my_games';
@@ -58,50 +32,39 @@ interface ModeTile {
   border: string;
 }
 
-const MODE_TILES: ModeTile[] = [
-  {
-    id: 'pool_61',
-    title: '61 POOL',
-    subtitle: 'Out at 61 pts',
-    bg: '#123E78',
-    border: '#38BDF8',
-  },
-  {
-    id: 'pool_101',
-    title: '101 POOL',
-    subtitle: 'Out at 101 pts',
-    bg: '#0E5E2D',
-    border: '#22C55E',
-  },
-  {
-    id: 'pool_201',
-    title: '201 POOL',
-    subtitle: 'Out at 201 pts',
-    bg: '#6E1418',
-    border: '#F87171',
-  },
-  {
-    id: 'pool_241',
-    title: '241 POOL',
-    subtitle: 'Out at 241 pts',
-    bg: '#4B1C8C',
-    border: '#C084FC',
-  },
-];
+const TILE_GAP = 18;
+
+const MODE_TILES: ModeTile[] = POOL_MODES.map(m => ({
+  id: m.id,
+  title: `${getPoolConfig(m.id).limit} POOL`,
+  subtitle: `Out at ${getPoolConfig(m.id).limit} pts`,
+  bg: m.bg,
+  border: m.accent,
+}));
 
 export function LobbyScreen({ navigation }: Props) {
   const wallet = useAppStore(s => s.wallet);
+  const displayName = useAppStore(s => s.displayName);
   const tables = useAppStore(s => s.tables);
   const setActiveTableId = useAppStore(s => s.setActiveTableId);
   const onlineModeEnabled = useAppStore(s => s.onlineModeEnabled);
   const setOnlineModeEnabled = useAppStore(s => s.setOnlineModeEnabled);
   const [railTab, setRailTab] = useState<RailTab>(onlineModeEnabled ? 'cash' : 'practice');
+  const [tileSize, setTileSize] = useState({ w: 0, h: 0 });
   const activeTableIds = Object.keys(tables);
   const availableInr = (wallet.availableBalancePaise / 100).toFixed(2);
 
   useEffect(() => {
     soundManager.play('enterlobby', 0.7);
   }, []);
+
+  useEffect(() => {
+    const unsub = navigation.addListener('focus', () => {
+      refreshWallet();
+    });
+    refreshWallet();
+    return unsub;
+  }, [navigation]);
 
   const openMode = (tile: ModeTile) => {
     soundManager.playWithHaptic('lobby_game_type_tab_sound', 15);
@@ -113,38 +76,40 @@ export function LobbyScreen({ navigation }: Props) {
 
   return (
     <SafeAreaView style={styles.container}>
+      <Backdrop />
       <View style={styles.root} testID="route-Lobby">
         {/* Top Header Bar */}
         <View style={styles.header}>
-          <View style={styles.headerLeft}>
-            <Pressable
-              style={styles.avatarMenuBtn}
-              onPress={() => navigation.navigate('Profile')}>
-              <Image source={AVATAR_IMG} style={styles.avatarImg} />
-              <Text style={styles.menuLines}>≡</Text>
+          <View>
+            <BrandLogo width={140} />
+            <Pressable onPress={() => setOnlineModeEnabled(!onlineModeEnabled)}>
+              <Text style={styles.onlineTotal}>
+                {onlineModeEnabled ? '● Online Multiplayer · tap to switch' : '● Offline Bot Practice · tap for Online'}
+              </Text>
             </Pressable>
-            <View>
-              <Image source={LOGO_IMG} style={styles.logoImg} resizeMode="contain" />
-              <Pressable onPress={() => setOnlineModeEnabled(!onlineModeEnabled)}>
-                <Text style={styles.onlineTotal}>
-                  {onlineModeEnabled ? 'Online Multiplayer • Tap to switch' : 'Offline Bot Practice • Tap for Online'}
-                </Text>
-              </Pressable>
-            </View>
           </View>
 
           <View style={styles.headerRight}>
             <Pressable
-              style={styles.dcChip}
-              onPress={() => navigation.navigate('Settings')}>
-              <ReaIcon name="settings" size={14} />
-              <Text style={styles.dcText}>Settings</Text>
-            </Pressable>
-            <Pressable
               style={styles.addCashPill}
               onPress={() => navigation.navigate('Deposit')}>
+              <GameIcon name="coins" size={16} color="#E8B84A" />
               <Text style={styles.addCashLabel}>₹{availableInr}</Text>
-              <Image source={ADDCASH_IMG} style={styles.addCashImg} resizeMode="contain" />
+              <View style={styles.addCashBadge}>
+                <GameIcon name="plus" size={12} color="#0B1530" />
+                <Text style={styles.addCashBadgeText}>ADD</Text>
+              </View>
+            </Pressable>
+            <Pressable
+              style={styles.profilePill}
+              onPress={() => navigation.navigate('Profile')}>
+              <View style={styles.profileText}>
+                <Text style={styles.profileName} numberOfLines={1}>{displayName}</Text>
+                <Text style={styles.profileSub}>My Profile</Text>
+              </View>
+              <View style={styles.profileRing}>
+                <AvatarArt name={displayName} isSelf size={34} />
+              </View>
             </Pressable>
           </View>
         </View>
@@ -158,11 +123,7 @@ export function LobbyScreen({ navigation }: Props) {
                 setRailTab('cash');
                 setOnlineModeEnabled(true);
               }}>
-              <Image
-                source={railTab === 'cash' ? RAIL_CASH_ON : RAIL_CASH_OFF}
-                style={styles.railIcon}
-                resizeMode="contain"
-              />
+              <IconBadge name="cash" size={40} color={railTab === 'cash' ? '#0B1530' : '#9FB3D1'} from={railTab === 'cash' ? '#FFE08A' : '#16244A'} to={railTab === 'cash' ? '#D9982B' : '#0B1530'} ring={railTab === 'cash' ? '#E8B84A' : 'rgba(255,255,255,0.12)'} />
               <Text style={[styles.railLabel, railTab === 'cash' && styles.railLabelActive]}>
                 ONLINE
               </Text>
@@ -174,11 +135,7 @@ export function LobbyScreen({ navigation }: Props) {
                 setRailTab('practice');
                 setOnlineModeEnabled(false);
               }}>
-              <Image
-                source={railTab === 'practice' ? RAIL_PRAC_ON : RAIL_PRAC_OFF}
-                style={styles.railIcon}
-                resizeMode="contain"
-              />
+              <IconBadge name="practice" size={40} color={railTab === 'practice' ? '#0B1530' : '#9FB3D1'} from={railTab === 'practice' ? '#FFE08A' : '#16244A'} to={railTab === 'practice' ? '#D9982B' : '#0B1530'} ring={railTab === 'practice' ? '#E8B84A' : 'rgba(255,255,255,0.12)'} />
               <Text style={[styles.railLabel, railTab === 'practice' && styles.railLabelActive]}>
                 PRACTICE
               </Text>
@@ -190,11 +147,7 @@ export function LobbyScreen({ navigation }: Props) {
                 setRailTab('tournaments');
                 navigation.navigate('Pool101');
               }}>
-              <Image
-                source={railTab === 'tournaments' ? RAIL_TRN_ON : RAIL_TRN_OFF}
-                style={styles.railIcon}
-                resizeMode="contain"
-              />
+              <IconBadge name="help" size={40} color={railTab === 'tournaments' ? '#0B1530' : '#9FB3D1'} from={railTab === 'tournaments' ? '#FFE08A' : '#16244A'} to={railTab === 'tournaments' ? '#D9982B' : '#0B1530'} ring={railTab === 'tournaments' ? '#E8B84A' : 'rgba(255,255,255,0.12)'} />
               <Text
                 style={[styles.railLabel, railTab === 'tournaments' && styles.railLabelActive]}>
                 RULES
@@ -207,7 +160,7 @@ export function LobbyScreen({ navigation }: Props) {
                 setRailTab('my_games');
                 navigation.navigate('Wallet');
               }}>
-              <Image source={RAIL_MY_GAMES} style={styles.railIcon} resizeMode="contain" />
+              <IconBadge name="wallet" size={40} color={railTab === 'my_games' ? '#0B1530' : '#9FB3D1'} from={railTab === 'my_games' ? '#FFE08A' : '#16244A'} to={railTab === 'my_games' ? '#D9982B' : '#0B1530'} ring={railTab === 'my_games' ? '#E8B84A' : 'rgba(255,255,255,0.12)'} />
               <Text style={[styles.railLabel, railTab === 'my_games' && styles.railLabelActive]}>
                 WALLET
               </Text>
@@ -215,62 +168,33 @@ export function LobbyScreen({ navigation }: Props) {
           </View>
 
           <View style={styles.rightContent}>
-            {/* Pool Mode Cards Row (61, 101, 201, 241 Pool) */}
-            <ScrollView
-              horizontal
-              contentContainerStyle={styles.cardsRow}
-              showsHorizontalScrollIndicator={false}>
-              {MODE_TILES.map(tile => {
-                const art = onlineModeEnabled ? MODE_ART[tile.id].cash : MODE_ART[tile.id].practice;
-                return (
+            {/* Pool Mode Cards: fill the space, 4 across */}
+            <View
+              style={styles.cardsRow}
+              onLayout={e => {
+                const { width, height } = e.nativeEvent.layout;
+                const w = Math.floor((width - TILE_GAP * 3) / 4);
+                setTileSize({ w, h: Math.floor(Math.min(height, w * 1.3)) });
+              }}>
+              {tileSize.w > 0 &&
+                MODE_TILES.map(tile => (
                   <Pressable
                     key={tile.id}
-                    style={[styles.modeTile, { backgroundColor: tile.bg }]}
+                    style={({ pressed }) => [
+                      styles.modeTile,
+                      { width: tileSize.w, height: tileSize.h },
+                      pressed && styles.tilePressed,
+                    ]}
                     onPress={() => openMode(tile)}>
-                    <Image source={art} style={styles.modeArtImg} resizeMode="contain" />
-                    <View style={[styles.modeEmblem, { borderColor: tile.border }]}>
-                      <Text style={styles.modeTitle}>{tile.title}</Text>
+                    <View style={StyleSheet.absoluteFill}>
+                      <ModeTileArt limit={getPoolConfig(tile.id).limit} accent={tile.border} bg={tile.bg} width={tileSize.w} height={tileSize.h} />
                     </View>
-                    <Text style={styles.playingText}>{tile.subtitle}</Text>
+                    <View style={styles.tileContent}>
+                      <Text style={[styles.modeNumber, { color: tile.border }]}>{getPoolConfig(tile.id).limit}</Text>
+                      <Text style={styles.modeTitle}>POOL RUMMY</Text>
+                    </View>
                   </Pressable>
-                );
-              })}
-            </ScrollView>
-
-            {/* Two Promo Cards Row */}
-            <View style={styles.promoRow}>
-              <Pressable
-                style={styles.promoCard}
-                onPress={() =>
-                  navigation.navigate('TableSelection', {
-                    mode: 'pool_101',
-                    isPractice: !onlineModeEnabled,
-                  })
-                }>
-                <View>
-                  <Text style={styles.promoTag}>Pool Rummy Tables</Text>
-                  <Text style={styles.promoTitle}>61 • 101 • 201 • 241 Pool</Text>
-                  <Text style={styles.promoLink}>
-                    {onlineModeEnabled ? 'Play Online »' : 'Play vs Bot »'}
-                  </Text>
-                </View>
-                <View style={styles.promoBadge}>
-                  <ReaIcon name="trophy" size={20} />
-                </View>
-              </Pressable>
-
-              <Pressable
-                style={styles.promoCard}
-                onPress={() => navigation.navigate('Kyc')}>
-                <View>
-                  <Text style={styles.promoTag}>Account &amp; Help</Text>
-                  <Text style={styles.promoTitle}>KYC &amp; How to Play</Text>
-                  <Text style={styles.promoLink}>Manage Account »</Text>
-                </View>
-                <View style={styles.promoBadge}>
-                  <ReaIcon name="help" size={20} />
-                </View>
-              </Pressable>
+                ))}
             </View>
 
         {/* Active Games Section (Ongoing Eligible Pool Tables) */}
@@ -357,10 +281,10 @@ export function LobbyScreen({ navigation }: Props) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0A0B0E' },
+  container: { flex: 1, backgroundColor: '#070E22' },
   root: {
     flex: 1,
-    backgroundColor: '#0A0B0E',
+    backgroundColor: 'transparent',
     paddingHorizontal: 14,
     paddingVertical: 8,
   },
@@ -371,8 +295,8 @@ const styles = StyleSheet.create({
   },
   leftRail: {
     width: 68,
-    backgroundColor: 'rgba(0,0,0,0.28)',
-    borderRadius: 14,
+    backgroundColor: 'rgba(15,26,56,0.85)',
+    borderRadius: 20,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.12)',
     paddingVertical: 8,
@@ -388,7 +312,7 @@ const styles = StyleSheet.create({
   },
   railIcon: { width: 32, height: 32 },
   railLabel: { color: '#CBD5E1', fontFamily: FONTS.semiBold, fontSize: 8 },
-  railLabelActive: { color: '#FDC830', fontFamily: FONTS.bold },
+  railLabelActive: { color: '#E8B84A', fontFamily: FONTS.bold },
   rightContent: { flex: 1 },
   header: {
     flexDirection: 'row',
@@ -431,14 +355,39 @@ const styles = StyleSheet.create({
     gap: 6,
     backgroundColor: 'rgba(0,0,0,0.35)',
     borderWidth: 1,
-    borderColor: '#D4A024',
+    borderColor: '#D9982B',
     paddingLeft: 10,
     paddingRight: 4,
-    paddingVertical: 3,
-    borderRadius: 18,
+    paddingVertical: 4,
+    borderRadius: 20,
   },
-  addCashLabel: { color: '#FDE68A', fontFamily: FONTS.bold, fontSize: 11 },
-  addCashImg: { width: 76, height: 24 },
+  addCashLabel: { color: '#FDE68A', fontFamily: FONTS.bold, fontSize: 13 },
+  profilePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: 'rgba(15,26,56,0.92)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.14)',
+    borderRadius: 24,
+    paddingLeft: 12,
+    paddingRight: 3,
+    paddingVertical: 3,
+  },
+  profileText: { alignItems: 'flex-end', maxWidth: 110 },
+  profileName: { color: '#FFFFFF', fontFamily: FONTS.bold, fontSize: 12 },
+  profileSub: { color: '#9FB3D1', fontFamily: FONTS.medium, fontSize: 9 },
+  profileRing: { borderWidth: 1.5, borderColor: '#E8B84A', borderRadius: 20, padding: 1 },
+  addCashBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: '#E8B84A',
+    borderRadius: 12,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  addCashBadgeText: { color: '#0B1530', fontFamily: FONTS.bold, fontSize: 10 },
   modeArtImg: { width: 64, height: 42, marginBottom: 4 },
   plusCircle: {
     width: 24,
@@ -450,23 +399,23 @@ const styles = StyleSheet.create({
   },
   plusText: { color: '#111827', fontFamily: FONTS.bold, fontSize: 15, lineHeight: 18 },
   cardsRow: {
-    flexGrow: 1,
-    gap: 14,
+    flex: 1,
+    flexDirection: 'row',
+    gap: TILE_GAP,
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 4,
   },
   modeTile: {
-    width: 142,
-    height: 152,
-    borderRadius: 12,
-    borderWidth: 2,
-    borderColor: '#FFFFFF',
-    padding: 8,
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    elevation: 5,
+    borderRadius: 18,
+    overflow: 'hidden',
+    elevation: 8,
   },
+  tilePressed: { transform: [{ scale: 0.96 }] },
+  tileContent: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 18, gap: 2 },
+  modeNumber: { fontFamily: FONTS.bold, fontSize: 46, lineHeight: 50 },
+  playChip: { borderRadius: 10, paddingHorizontal: 10, paddingVertical: 3, marginTop: 4 },
+  playChipText: { color: '#0B1530', fontFamily: FONTS.bold, fontSize: 10, letterSpacing: 0.8 },
   modeEmblem: {
     flex: 1,
     width: '100%',
@@ -477,12 +426,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 6,
   },
-  modeTitle: {
-    color: '#FFFFFF',
-    fontFamily: FONTS.bold,
-    fontSize: 20,
-    textAlign: 'center',
-  },
+  modeTitle: { color: '#FFFFFF', fontFamily: FONTS.bold, fontSize: 13, letterSpacing: 2 },
   playingText: {
     color: '#FDE68A',
     fontFamily: FONTS.semiBold,
@@ -496,8 +440,8 @@ const styles = StyleSheet.create({
   },
   promoCard: {
     flex: 1,
-    backgroundColor: '#14171E',
-    borderRadius: 12,
+    backgroundColor: 'rgba(15,26,56,0.92)',
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.1)',
     paddingHorizontal: 14,
@@ -515,7 +459,7 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     backgroundColor: '#78350F',
     borderWidth: 1.5,
-    borderColor: '#F5B800',
+    borderColor: '#E8B84A',
     alignItems: 'center',
     justifyContent: 'center',
   },

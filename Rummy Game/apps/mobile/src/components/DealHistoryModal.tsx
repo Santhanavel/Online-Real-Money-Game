@@ -6,7 +6,7 @@ import {
   getContiguousGroups,
   isWildCard,
 } from '../engine/localBotRummy';
-import { FONTS, REA_COLORS, type CardThemeId } from '../theme/tokens';
+import { FONTS, BRAND_COLORS, type CardThemeId } from '../theme/tokens';
 
 interface DealHistoryModalProps {
   visible: boolean;
@@ -391,7 +391,7 @@ const styles = StyleSheet.create({
   drawer: {
     width: '58%',
     height: '100%',
-    backgroundColor: '#4D0B0C',
+    backgroundColor: '#1C2B57',
     borderTopLeftRadius: 12,
     borderBottomLeftRadius: 12,
     paddingHorizontal: 14,
@@ -477,7 +477,7 @@ const styles = StyleSheet.create({
     width: 20,
     height: 20,
     borderRadius: 10,
-    backgroundColor: '#2B0708',
+    backgroundColor: '#0F1C3D',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -487,7 +487,7 @@ const styles = StyleSheet.create({
   selfTextAccent: { color: '#F59E0B' },
   winnerPill: {
     alignSelf: 'flex-start',
-    backgroundColor: '#143322',
+    backgroundColor: '#0F3D3B',
     color: '#4ADE80',
     fontFamily: FONTS.bold,
     fontSize: 7,
@@ -507,7 +507,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(255,255,255,0.08)',
   },
-  histDeal: { color: REA_COLORS.primary1, fontFamily: FONTS.bold, fontSize: 12 },
+  histDeal: { color: BRAND_COLORS.primary1, fontFamily: FONTS.bold, fontSize: 12 },
   histPts: { color: '#FFFFFF', fontFamily: FONTS.medium, fontSize: 12 },
   scColRank: { width: 38, alignItems: 'center' },
   scColPlayer: { width: 92 },
@@ -520,7 +520,7 @@ const styles = StyleSheet.create({
     left: 164,
     zIndex: 40,
     minWidth: 112,
-    backgroundColor: '#2B0708',
+    backgroundColor: '#0F1C3D',
     borderRadius: 8,
     borderWidth: 1,
     borderColor: '#F59E0B',
