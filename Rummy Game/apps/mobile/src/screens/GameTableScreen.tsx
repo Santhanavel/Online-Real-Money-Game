@@ -2,6 +2,7 @@ import { showDialog } from '../components/ui/AppDialog';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
+  Dimensions,
   Easing,
   LayoutAnimation,
   Modal,
@@ -16,14 +17,15 @@ import {
 } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { GameSettingsDrawer } from '../components/GameSettingsDrawer';
+import { WaitingRoomLayer } from './WaitingRoomScreen';
 import { DealHistoryModal } from '../components/DealHistoryModal';
 import { MiniTableBubble } from '../components/MiniTableBubble';
 import { PlayingCard } from '../components/PlayingCard';
 import { GameIcon } from '../components/art/GameIcon';
-import { TableArt } from '../components/art/TableArt';
+import { TableArt, TableRoom } from '../components/art/TableArt';
 import { TurnTimerRing } from '../components/TurnTimerRing';
 import {
-  calculateHandPoints,
   type DealPlayerRow,
   evaluateHandMelds,
   getContiguousGroups,
@@ -33,11 +35,15 @@ import {
   isWildCard,
   performBotTurn,
   type RummyCard,
+  scoreBotHand,
+  isPoolMatchOver,
+  NEXT_DEAL_MS,
   sortHandBySuit,
   startNewDeal,
 } from '../engine/localBotRummy';
 import { getTableSeatLayout } from '../engine/playerSeatLayout';
 import {
+  applyPlayerLeavesDeal,
   createTurnTimerPatch,
   getRemainingSecondsFromExpiry,
 } from '../engine/tableTimerManager';
@@ -116,6 +122,35 @@ interface DraggableHandCardProps {
   ) => boolean;
 }
 
+/**
+ * Where a dragged hand card lands: the nearest other card decides the group, and the
+ * side of that card's centre decides before/after. 4-5-6, drag 6 left over 5 -> 4-6-5,
+ * further over 4 -> 6-4-5.
+ */
+function computeDropSlot(
+  list: HandCardLayout[],
+  draggedId: string,
+  dragLeftX: number,
+): { neighborId: string; after: boolean } | null {
+  const centre = dragLeftX + HAND_CARD_W / 2;
+  let best: HandCardLayout | null = null;
+  let bestDist = Infinity;
+  for (const l of list) {
+    if (l.id === draggedId) continue;
+    const c = l.x + (l.isLastCard ? HAND_CARD_W : HAND_CARD_VISIBLE_W) / 2;
+    const d = Math.abs(c - centre);
+    if (d < bestDist) {
+      bestDist = d;
+      best = l;
+    }
+  }
+  if (!best) return null;
+  const bestCentre = best.x + (best.isLastCard ? HAND_CARD_W : HAND_CARD_VISIBLE_W) / 2;
+  return { neighborId: best.id, after: centre >= bestCentre };
+}
+
+const PAN_GRANT_OFFSET = 0.03 * Dimensions.get('window').width;
+
 function DraggableHandCard({
   card,
   baseX,
@@ -135,6 +170,17 @@ function DraggableHandCard({
   const scale = useRef(new Animated.Value(1)).current;
   const baseXRef = useRef(baseX);
   const baseZRef = useRef(zIndex);
+  // Keeps the card above its neighbours from pick-up until it has settled into its new slot,
+  // so it never slides underneath other cards on the way back.
+  const [lifted, setLifted] = useState(false);
+  const settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const settle = () => {
+    if (settleTimerRef.current) clearTimeout(settleTimerRef.current);
+    settleTimerRef.current = setTimeout(() => setLifted(false), HAND_ANIM_MS + 220);
+  };
+  useEffect(() => () => {
+    if (settleTimerRef.current) clearTimeout(settleTimerRef.current);
+  }, []);
   baseXRef.current = baseX;
   baseZRef.current = zIndex;
 
@@ -155,13 +201,17 @@ function DraggableHandCard({
     () =>
       PanResponder.create({
         onStartShouldSetPanResponder: () => false,
+        // REA HAND_DECK_PAN_CARD_GRANT_OFFSET = 3% of screen width: smaller
+        // finger movement stays a tap (select), so selection is not lost.
         onMoveShouldSetPanResponder: (_, g) =>
-          Math.abs(g.dx) > 5 || Math.abs(g.dy) > 5,
+          !(Math.abs(g.dx) < PAN_GRANT_OFFSET && Math.abs(g.dy) < PAN_GRANT_OFFSET),
         onPanResponderGrant: () => {
           animX.stopAnimation();
           pan.setValue({ x: 0, y: 0 });
           animX.setValue(baseXRef.current);
           scale.setValue(1.06);
+          if (settleTimerRef.current) clearTimeout(settleTimerRef.current);
+          setLifted(true);
           callbacksRef.current.onDragStart(card.id, baseXRef.current, baseZRef.current);
         },
         onPanResponderMove: (_, g) => {
@@ -170,6 +220,7 @@ function DraggableHandCard({
         },
         onPanResponderRelease: (_, g) => {
           scale.setValue(1);
+          settle();
           const releaseX = baseXRef.current + g.dx;
           const handledImmediately = callbacksRef.current.onDragEnd(
             card.id,
@@ -189,8 +240,10 @@ function DraggableHandCard({
             }).start();
           }
         },
+        onPanResponderTerminationRequest: () => false,
         onPanResponderTerminate: () => {
           scale.setValue(1);
+          settle();
           callbacksRef.current.onDragEnd(card.id, 0, 0, 0, 0);
           Animated.spring(pan, {
             toValue: { x: 0, y: 0 },
@@ -206,12 +259,12 @@ function DraggableHandCard({
       {...panResponder.panHandlers}
       style={[
         styles.absHandCard,
-        { zIndex: isDragging ? 999 : zIndex },
-        isDragging && styles.draggingCard,
+        { zIndex: isDragging || lifted ? 999 : zIndex, elevation: isDragging || lifted ? 30 : 0 },
+        (isDragging || lifted) && styles.draggingCard,
         {
           transform: [
             { translateX: Animated.add(animX, pan.x) },
-            { translateY: isDragging ? pan.y : 0 },
+            { translateY: pan.y },
             { scale },
           ],
         },
@@ -229,6 +282,9 @@ function DraggableHandCard({
     </Animated.View>
   );
 }
+
+/** The table's box inside the play area; seats sit on its edges. */
+const TABLE_RECT = { top: 70, bottom: 53, left: '9%', right: '9%' } as const;
 
 function AnimatedSeatSlot({
   tableId,
@@ -256,38 +312,18 @@ function AnimatedSeatSlot({
       animY.setValue(yPercent);
       return;
     }
-    Animated.parallel([
-      Animated.timing(animX, {
-        toValue: xPercent,
-        duration: 320,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: false,
-      }),
-      Animated.timing(animY, {
-        toValue: yPercent,
-        duration: 320,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: false,
-      }),
-    ]).start();
+    // No reseat slide: snap seats into place.
+    animX.setValue(xPercent);
+    animY.setValue(yPercent);
   }, [animX, animY, tableId, xPercent, yPercent]);
 
   return (
-    <Animated.View
+    <View
       ref={setRef}
-      style={[
-        styles.absTopSeat,
-        {
-          left: animX.interpolate({
-            inputRange: [0, 100],
-            outputRange: ['0%', '100%'],
-          }),
-          top: animY,
-        },
-      ]}
+      style={[styles.absTopSeat, { left: `${xPercent}%`, top: `${yPercent}%` }]}
       onLayout={onMeasured}>
       {children}
-    </Animated.View>
+    </View>
   );
 }
 
@@ -297,7 +333,12 @@ export function GameTableScreen({ navigation, route }: Props) {
     mode: routeMode,
     maxPlayers: routeMaxPlayers = 2,
     entryFeePaise: routeFee,
+    isOnline: routeIsOnline,
+    inviteCode: routeInviteCode,
   } = route.params;
+  // Waiting / toss / seating run on this same table before the first deal.
+  const [pregame, setPregame] = useState(Boolean(route.params.pregame));
+  const handlePregameDone = useCallback(() => setPregame(false), []);
   const cardTheme = useAppStore(s => s.cardTheme);
   const setCardTheme = useAppStore(s => s.setCardTheme);
   const soundEnabled = useAppStore(s => s.soundEnabled);
@@ -401,7 +442,10 @@ export function GameTableScreen({ navigation, route }: Props) {
   const matchPhase = localMatch?.phase;
   const lastDealtKeyRef = useRef<string | null>(null);
   const prevTurnRef = useRef<string | undefined>(undefined);
-  const dealAnim = useRef(new Animated.Value(1)).current;
+  const lastTurnSoundAtRef = useRef(0);
+  const [landedCardId, setLandedCardId] = useState<string | null>(null);
+  const landedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const dealAnim = useRef(new Animated.Value(route.params.pregame ? 0 : 1)).current;
   const [isDealing, setIsDealing] = useState(false);
   const [tossNow, setTossNow] = useState(() => Date.now());
   const isTossActive = Boolean(
@@ -481,13 +525,13 @@ export function GameTableScreen({ navigation, route }: Props) {
   }, [currentTableId, isOnlineTable, localMatch?.dealNumber, navigation, onlineMeta]);
 
   useEffect(() => {
-    if (!localMatch && !isOnlineTable) {
+    if (!pregame && !localMatch && !isOnlineTable) {
       addOrSelectTable(
         currentTableId,
         startNewDeal(routeMode, routeFee, 1, 0, 0, [], undefined, routeMaxPlayers),
       );
     }
-  }, [addOrSelectTable, currentTableId, isOnlineTable, localMatch, routeFee, routeMaxPlayers, routeMode]);
+  }, [addOrSelectTable, currentTableId, isOnlineTable, localMatch, pregame, routeFee, routeMaxPlayers, routeMode]);
 
   useEffect(() => {
     setDraggingId(null);
@@ -496,6 +540,51 @@ export function GameTableScreen({ navigation, route }: Props) {
     cardShiftStateRef.current.resetShift();
     cardShiftStateRef.current.setIsPanInProgress(false);
   }, [currentTableId]);
+
+  // Next deal (REA): one countdown, owned by the table. It starts when the
+  // deal ends, keeps running whether the scoreboard is open or closed, and
+  // only at zero does the next deal start (deal animation, then turn timer).
+  const nextDealDeadline = localMatch?.nextDealDeadlineAt;
+  const [nextDealLeft, setNextDealLeft] = useState(0);
+  useEffect(() => {
+    if (isOnlineTable || matchPhase !== 'ended') return;
+    const m = useAppStore.getState().tables[currentTableId];
+    if (!m || m.phase !== 'ended' || m.nextDealDeadlineAt || isPoolMatchOver(m)) return;
+    updateTable(currentTableId, { ...m, nextDealDeadlineAt: Date.now() + NEXT_DEAL_MS });
+  }, [currentTableId, isOnlineTable, matchPhase, updateTable]);
+  useEffect(() => {
+    if (isOnlineTable || matchPhase !== 'ended' || !nextDealDeadline) {
+      setNextDealLeft(0);
+      return undefined;
+    }
+    const tick = () =>
+      setNextDealLeft(Math.max(0, Math.ceil((nextDealDeadline - Date.now()) / 1000)));
+    tick();
+    const iv = setInterval(tick, 500);
+    const t = setTimeout(() => {
+      const m = useAppStore.getState().tables[currentTableId];
+      if (!m || m.phase !== 'ended' || m.nextDealDeadlineAt !== nextDealDeadline) return;
+      if (isPoolMatchOver(m)) return;
+      updateTable(
+        currentTableId,
+        startNewDeal(
+          m.mode,
+          m.entryFeePaise,
+          m.dealNumber + 1,
+          m.playerGameScore,
+          m.botGameScore,
+          m.dealHistory,
+          undefined,
+          m.maxPlayers ?? 2,
+          m.opponents,
+        ),
+      );
+    }, Math.max(0, nextDealDeadline - Date.now()));
+    return () => {
+      clearInterval(iv);
+      clearTimeout(t);
+    };
+  }, [currentTableId, isOnlineTable, matchPhase, nextDealDeadline, updateTable]);
 
   useEffect(() => {
     if (!matchPhase || matchPhase === 'ended') return undefined;
@@ -529,7 +618,18 @@ export function GameTableScreen({ navigation, route }: Props) {
       });
       anim.start(({ finished }) => {
         setIsDealing(false);
+        // Turn timer starts only once the cards are in hand.
+        const m = useAppStore.getState().tables[currentTableId];
+        if (finished && m && !isOnlineTable && m.phase !== 'ended') {
+          updateTable(currentTableId, {
+            ...m,
+            ...createTurnTimerPatch(m.turn, m.turnId ?? 0, Date.now(), {
+              durationMs: m.turnDurationMs,
+            }),
+          });
+        }
         if (finished && matchTurn === 'player') {
+          lastTurnSoundAtRef.current = Date.now();
           soundManager.play('player_turn', 0.75);
         }
       });
@@ -540,7 +640,7 @@ export function GameTableScreen({ navigation, route }: Props) {
       setIsDealing(false);
       soundManager.stop('deal');
     };
-  }, [currentTableId, dealAnim, matchDeal, matchPhase, matchTurn, updateTable]);
+  }, [currentTableId, dealAnim, isOnlineTable, matchDeal, matchPhase, matchTurn, updateTable]);
 
   useEffect(() => {
     if (
@@ -548,8 +648,10 @@ export function GameTableScreen({ navigation, route }: Props) {
       prevTurnRef.current !== 'player' &&
       matchTurn === 'player' &&
       matchPhase === 'draw' &&
-      !isDealing
+      !isDealing &&
+      Date.now() - lastTurnSoundAtRef.current > 1500
     ) {
+      lastTurnSoundAtRef.current = Date.now();
       soundManager.play('player_turn', 0.75);
     }
     prevTurnRef.current = matchTurn;
@@ -602,7 +704,7 @@ export function GameTableScreen({ navigation, route }: Props) {
       return undefined;
     }
     botTurnLockRef.current = lockKey;
-    soundManager.play('other_player_turn_sound', 0.65);
+    soundManager.play('other_player_turn_sound', 0.4);
     const remainingMs = localMatch.turnExpiryAt
       ? Math.max(800, localMatch.turnExpiryAt - Date.now())
       : 5000 + Math.floor(Math.random() * 5001);
@@ -678,8 +780,24 @@ export function GameTableScreen({ navigation, route }: Props) {
   }, [currentTableId, flyPos, flyScale, localMatch, updateTable]);
 
   const hand = useMemo(() => localMatch?.playerHand ?? [], [localMatch?.playerHand]);
+
+  useEffect(() => {
+    if (landedCardId && !hand.some(c => c.id === landedCardId)) setLandedCardId(null);
+  }, [hand, landedCardId]);
   const openDeck = useMemo(() => localMatch?.openDeck ?? [], [localMatch?.openDeck]);
   const isPlayerTurn = localMatch?.turn === 'player';
+  // REA in-game hint label (TIME_CONSTANTS.HINT_BASE_TIME = 3s).
+  const [hint, setHint] = useState<string | null>(null);
+  const hintTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const showHint = useCallback((msg: string, ms = 3000) => {
+    if (hintTimerRef.current) clearTimeout(hintTimerRef.current);
+    setHint(msg);
+    hintTimerRef.current = setTimeout(() => setHint(null), ms);
+  }, []);
+  useEffect(() => () => {
+    if (hintTimerRef.current) clearTimeout(hintTimerRef.current);
+  }, []);
+  const playerOut = Boolean(localMatch?.playerDropped) && localMatch?.phase !== 'ended';
   const canDraw = isPlayerTurn && localMatch?.phase === 'draw';
   const isPostDraw = isPlayerTurn && localMatch?.phase === 'discard';
   const isBotDeclared = localMatch?.phase === 'bot_declared';
@@ -688,7 +806,8 @@ export function GameTableScreen({ navigation, route }: Props) {
 
   const finalizeBotDeclaration = useCallback(() => {
     if (!localMatch) return;
-    const cappedPts = evaluateHandMelds(hand, wildRank).points;
+    // A player who already dropped took their points when dropping.
+    const cappedPts = localMatch.playerDropped ? 0 : evaluateHandMelds(hand, wildRank).points;
     const nextPlayerGame = localMatch.playerGameScore + cappedPts;
     const winnerId = localMatch.declaringBotId ?? 'bot';
     const opponents = localMatch.opponents ?? [
@@ -703,7 +822,7 @@ export function GameTableScreen({ navigation, route }: Props) {
     ];
     const nextOpponents = opponents.map(opp => {
       if (opp.id === winnerId || opp.eliminated) return opp;
-      const oppPts = calculateHandPoints(opp.hand, wildRank);
+      const oppPts = scoreBotHand(opp.hand, wildRank);
       const nextScore = opp.gameScore + oppPts;
       return { ...opp, gameScore: nextScore, eliminated: nextScore >= poolCfg.limit };
     });
@@ -715,9 +834,9 @@ export function GameTableScreen({ navigation, route }: Props) {
         name: 'You',
         isSelf: true,
         isWinner: false,
-        isDropped: false,
+        isDropped: Boolean(localMatch.playerDropped),
         cards: hand,
-        dealScore: cappedPts,
+        dealScore: localMatch.playerDropped ? localMatch.playerDropPoints ?? 0 : cappedPts,
         gameScore: nextPlayerGame,
       },
       ...nextOpponents.map(opp => ({
@@ -761,6 +880,11 @@ export function GameTableScreen({ navigation, route }: Props) {
 
   useEffect(() => {
     if (!isBotDeclared) return;
+    if (localMatch?.playerDropped) {
+      // Nothing for a dropped player to arrange: settle the deal straight away.
+      const t = setTimeout(finalizeBotDeclaration, 1200);
+      return () => clearTimeout(t);
+    }
     setBotDeclareSeconds(20);
     const interval = setInterval(() => {
       setBotDeclareSeconds(prev => {
@@ -873,7 +997,9 @@ export function GameTableScreen({ navigation, route }: Props) {
     return { list, byId, melds };
   }, [evaluatedMelds.melds, groupedHand, handAreaWidth]);
 
+  const lastShiftKeyRef = useRef('');
   const handleDragStart = useCallback((cardId: string, baseX: number, baseZ: number) => {
+    lastShiftKeyRef.current = '';
     dragOriginXRef.current = baseX;
     dragZIndexRef.current = baseZ;
     cardShiftStateRef.current.resetShift();
@@ -900,33 +1026,24 @@ export function GameTableScreen({ navigation, route }: Props) {
       }
       setIsHoveringShow(prev => (prev ? false : prev));
       const origX = dragOriginXRef.current;
-      const dragX = origX + dx;
-      let nextZ: number | null = null;
-      for (const other of handLayouts.list) {
-        if (other.id === cardId) continue;
-        const shift = cardShiftStateRef.current.getShift(other.id);
-        const [relPos, inBounds] = isPanInCardBoundaries(dragX, other, shift, false);
-        if (inBounds) {
-          nextZ = relPos === 'left' ? other.zIndex - 1 : other.zIndex + 1;
-          break;
-        }
-      }
-      if (nextZ !== null) {
-        dragZIndexRef.current = nextZ;
-        setDragZIndex(prev => (prev === nextZ ? prev : nextZ!));
-        let changed = false;
-        for (const other of handLayouts.list) {
-          if (other.id === cardId) continue;
-          const curShift = cardShiftStateRef.current.getShift(other.id);
-          const [shouldShift, nextShift] = getCardsShiftValue(other.x, curShift, origX, dx);
-          if (shouldShift && nextShift !== curShift) {
-            cardShiftStateRef.current.setShift(other.id, nextShift);
-            changed = true;
-          }
-        }
-        if (changed) {
-          setShiftMap(cardShiftStateRef.current.getAll());
-        }
+      const slot = computeDropSlot(handLayouts.list, cardId, origX + dx);
+      if (!slot) return;
+      // Cards between the old and new slot slide one step to open a gap.
+      const order = handLayouts.list.map(l => l.id);
+      const from = order.indexOf(cardId);
+      const nIdx = order.indexOf(slot.neighborId);
+      let to = slot.after ? nIdx + 1 : nIdx;
+      if (to > from) to -= 1;
+      const next: Record<string, number> = {};
+      order.forEach((id, i) => {
+        if (id === cardId) return;
+        if (to < from && i >= to && i < from) next[id] = HAND_CARD_VISIBLE_W;
+        else if (to > from && i > from && i <= to) next[id] = -HAND_CARD_VISIBLE_W;
+      });
+      const key = JSON.stringify(next);
+      if (key !== lastShiftKeyRef.current) {
+        lastShiftKeyRef.current = key;
+        setShiftMap(next);
       }
     },
     [handLayouts.list],
@@ -959,6 +1076,23 @@ export function GameTableScreen({ navigation, route }: Props) {
           0.2,
         );
 
+        const droppedOnOpen = isPanCardInTableDeckRange(
+          moveX - HAND_CARD_W / 2,
+          moveY - HAND_CARD_H / 2,
+          openRectRef.current,
+          0.2,
+        );
+        // REA: finish / discard by drag only with 14 cards (your turn, after
+        // picking); otherwise the card goes back into the hand.
+        if ((droppedOnShow || droppedOnOpen) && !isPostDraw) {
+          cardShiftStateRef.current.resetShift();
+          if (!isPlayerTurn || localMatch.playerDropped) {
+            showHint('Please wait for your turn.', 2000);
+          } else {
+            showHint('Please pick a card first', 2000);
+          }
+          return false;
+        }
         if (droppedOnShow) {
           cardShiftStateRef.current.resetShift();
           setSelectedIds([cardId]);
@@ -966,7 +1100,7 @@ export function GameTableScreen({ navigation, route }: Props) {
           setShowDeclareConfirm(true);
           return true;
         }
-        if (isPostDraw) {
+        if (isPostDraw && droppedOnOpen) {
           cardShiftStateRef.current.resetShift();
           const cardObj = hand.find(c => c.id === cardId);
           const oRect = openRectRef.current;
@@ -997,8 +1131,9 @@ export function GameTableScreen({ navigation, route }: Props) {
                 useNativeDriver: true,
               }),
             ]).start(() => {
-              setFlyingDiscard(null);
+              hideCardUntilGone(cardId);
               discardCardById(cardId, true);
+              setFlyingDiscard(null);
             });
           } else {
             discardCardById(cardId);
@@ -1015,34 +1150,22 @@ export function GameTableScreen({ navigation, route }: Props) {
         return false;
       }
 
-      // 2. Exact REA module_1039.js getIsGroupOfOneCardConditionSatisfiedAndNewCardsObj
-      const [singleGroupOk, singleGroupResult] =
-        getIsGroupOfOneCardConditionSatisfiedAndNewCardsObj(
-          handLayouts.byId,
-          dx,
-          dy,
-          groupedHand,
-          cardId,
-          cardShiftStateRef.current,
-        );
-      if (singleGroupOk && singleGroupResult) {
-        cardShiftStateRef.current.resetShift();
-        const nextCards = flattenGroupsToHand(singleGroupResult);
-        soundManager.playWithHaptic('hand_action', 15);
-        updateTable(currentTableId, { ...localMatch, playerHand: nextCards });
-        return true;
-      }
-
-      // 3. Exact REA module_1039.js getNewMyCardObjOnDragEnd
-      const nextGroups = getNewMyCardObjOnDragEnd(
-        draggedLayout,
-        dx,
-        groupedHand,
-        handLayouts.byId,
-        cardShiftStateRef.current,
-      );
+      // 2. Move the card into the slot it was dropped on (joins that card's group).
+      const slot = computeDropSlot(handLayouts.list, cardId, draggedLayout.x + dx);
       cardShiftStateRef.current.resetShift();
-      const nextCards = flattenGroupsToHand(nextGroups);
+      if (!slot) return false;
+      const moving = hand.find(c => c.id === cardId);
+      if (!moving) return false;
+      const groups = groupedHand.map(g => g.filter(c => c.id !== cardId));
+      const gi = groups.findIndex(g => g.some(c => c.id === slot.neighborId));
+      if (gi < 0) return false;
+      const ni = groups[gi].findIndex(c => c.id === slot.neighborId);
+      groups[gi] = [
+        ...groups[gi].slice(0, slot.after ? ni + 1 : ni),
+        moving,
+        ...groups[gi].slice(slot.after ? ni + 1 : ni),
+      ];
+      const nextCards = flattenGroupsToHand(groups.filter(g => g.length > 0));
       if (!hasCardGroupingDiverged(hand, nextCards)) return false;
 
       soundManager.playWithHaptic('hand_action', 12);
@@ -1057,8 +1180,10 @@ export function GameTableScreen({ navigation, route }: Props) {
       groupedHand,
       hand,
       handLayouts.byId,
+      isPlayerTurn,
       isPostDraw,
       localMatch,
+      showHint,
       updateTable,
     ],
   );
@@ -1136,6 +1261,12 @@ export function GameTableScreen({ navigation, route }: Props) {
     });
   };
 
+  const hideCardUntilGone = (cardId: string) => {
+    setLandedCardId(cardId);
+    if (landedTimerRef.current) clearTimeout(landedTimerRef.current);
+    landedTimerRef.current = setTimeout(() => setLandedCardId(null), 3000);
+  };
+
   const animateButtonFlyToTarget = (
     cardId: string,
     targetRect: Rect | null,
@@ -1184,8 +1315,9 @@ export function GameTableScreen({ navigation, route }: Props) {
           useNativeDriver: true,
         }),
       ]).start(() => {
-        setFlyingDiscard(null);
+        hideCardUntilGone(cardObj.id);
         onDone();
+        setFlyingDiscard(null);
       });
     };
 
@@ -1209,9 +1341,14 @@ export function GameTableScreen({ navigation, route }: Props) {
       if (rRect) rootRectRef.current = rRect;
       measureNode(handAreaRef.current, handAreaRectRef.current, hRect => {
         if (hRect) handAreaRectRef.current = hRect;
-        if (targetRect && openDeckRef.current) {
-          measureNode(openDeckRef.current, targetRect, oRect => {
-            if (oRect) openRectRef.current = oRect;
+        const toShow = targetRect !== null && targetRect === showRectRef.current;
+        const targetNode = toShow ? showBoxRef.current : openDeckRef.current;
+        if (targetRect && targetNode) {
+          measureNode(targetNode, targetRect, oRect => {
+            if (oRect) {
+              if (toShow) showRectRef.current = oRect;
+              else openRectRef.current = oRect;
+            }
             runFly(rRect, hRect, oRect);
           });
         } else {
@@ -1229,7 +1366,7 @@ export function GameTableScreen({ navigation, route }: Props) {
       if (!drawn) return;
       const nextTurn = getNextActiveTurn('player', localMatch.opponents);
       const nextTurnId = (localMatch.turnId ?? 1) + 1;
-      soundManager.play('discard_card', 0.75);
+      soundManager.play('pick_card', 0.75);
       updateTable(currentTableId, {
         ...localMatch,
         closedDeck: closed,
@@ -1244,7 +1381,22 @@ export function GameTableScreen({ navigation, route }: Props) {
     }
   };
 
+  // REA pick validation messages (PICK_NOT_ALLOWED_NOT_YOUR_TURN / _ALREADY_PICKED).
+  const pickBlockedHint = (): boolean => {
+    if (!localMatch || localMatch.phase === 'ended' || localMatch.playerDropped) return true;
+    if (!isPlayerTurn || isTossActive || isDealing) {
+      showHint('Please wait for your turn.');
+      return true;
+    }
+    if (localMatch.phase === 'discard') {
+      showHint('You have already picked a card.');
+      return true;
+    }
+    return false;
+  };
+
   const handleDrawClosed = () => {
+    if (pickBlockedHint()) return;
     if (!localMatch || !canDraw || flyingDiscard) return;
     if (isOnlineTable && onlineMeta) {
       soundManager.playWithHaptic('pick_card', 20);
@@ -1288,6 +1440,7 @@ export function GameTableScreen({ navigation, route }: Props) {
   };
 
   const handleDrawOpen = () => {
+    if (pickBlockedHint()) return;
     if (!localMatch || !canDraw || flyingDiscard) return;
     if (openDeck.length === 0) return;
     if (isOnlineTable && onlineMeta) {
@@ -1341,70 +1494,24 @@ export function GameTableScreen({ navigation, route }: Props) {
     soundManager.playWithHaptic('drop', 30);
     const isFirstDrop = !forceMiddleDrop && !localMatch.hasPlayerDrawnThisDeal;
     const dropPts = isFirstDrop ? poolCfg.firstDrop : poolCfg.middleDrop;
-    const nextPlayerGame = localMatch.playerGameScore + dropPts;
-    const opponents = localMatch.opponents ?? [
-      {
-        id: 'bot',
-        name: 'RummyBot',
-        hand: localMatch.botHand,
-        gameScore: localMatch.botGameScore,
-        dropped: false,
-        eliminated: false,
-      },
-    ];
-    const winnerBot = opponents.find(o => !o.eliminated) ?? opponents[0];
-    const sortedBot = sortHandBySuit(winnerBot.hand, wildRank);
-    const playerRows: DealPlayerRow[] = [
-      {
-        id: 'player',
-        name: 'You',
-        isSelf: true,
-        isWinner: false,
-        isDropped: true,
-        cards: localMatch.playerHand,
-        dealScore: dropPts,
-        gameScore: nextPlayerGame,
-      },
-      ...opponents.map(opp => ({
-        id: opp.id,
-        name: opp.name,
-        isSelf: false,
-        isWinner: opp.id === winnerBot.id,
-        isDropped: opp.dropped,
-        cards: sortHandBySuit(opp.hand, wildRank),
-        dealScore: 0,
-        gameScore: opp.gameScore,
-      })),
-    ];
-    const result = {
-      dealNumber: localMatch.dealNumber,
-      winner: 'bot' as const,
-      winnerName: winnerBot.name,
-      reason: 'drop' as const,
-      playerDealScore: dropPts,
-      botDealScore: 0,
-      playerGameScore: nextPlayerGame,
-      botGameScore: localMatch.botGameScore,
-      playerCards: localMatch.playerHand,
-      botCards: sortedBot,
-      playerRows,
-    };
-    updateTable(currentTableId, {
-      ...localMatch,
-      phase: 'ended',
-      playerGameScore: nextPlayerGame,
-      lastDealResult: result,
-      dealHistory: [...localMatch.dealHistory, result],
-    });
-    navigation.navigate('Scoreboard', {
-      tableId: currentTableId,
-      dealNumber: localMatch.dealNumber,
-    });
+    const next = applyPlayerLeavesDeal(localMatch, dropPts, 'drop');
+    updateTable(currentTableId, next);
+    if (next.phase === 'ended') {
+      navigation.navigate('Scoreboard', {
+        tableId: currentTableId,
+        dealNumber: localMatch.dealNumber,
+      });
+    }
   };
   autoDropRef.current = handleConfirmDrop;
 
   const handleConfirmDeclare = () => {
     if (!localMatch || localMatch.phase === 'ended' || isSubmittingRef.current) return;
+    if (!isPostDraw) {
+      setShowDeclareConfirm(false);
+      showHint(isPlayerTurn ? 'Please pick a card first' : 'Please wait for your turn.');
+      return;
+    }
     if (isOnlineTable && onlineMeta) {
       setShowDeclareConfirm(false);
       const closingId =
@@ -1449,7 +1556,7 @@ export function GameTableScreen({ navigation, route }: Props) {
       soundManager.playWithHaptic('declare', 35);
       const nextOpponents = opponents.map(opp => {
         if (opp.eliminated) return opp;
-        const pts = calculateHandPoints(opp.hand, wildRank);
+        const pts = scoreBotHand(opp.hand, wildRank);
         const nextScore = opp.gameScore + pts;
         return { ...opp, gameScore: nextScore, eliminated: nextScore >= poolCfg.limit };
       });
@@ -1500,57 +1607,29 @@ export function GameTableScreen({ navigation, route }: Props) {
         lastDealResult: result,
         dealHistory: [...localMatch.dealHistory, result],
       });
+      navigation.navigate('Scoreboard', {
+        tableId: currentTableId,
+        dealNumber: localMatch.dealNumber,
+      });
     } else {
       soundManager.playWithHaptic('wrong_declare', 45);
-      const nextPlayerGame = localMatch.playerGameScore + 80;
-      const winnerBot = opponents.find(o => !o.eliminated) ?? opponents[0];
-      const playerRows: DealPlayerRow[] = [
-        {
-          id: 'player',
-          name: 'You',
-          isSelf: true,
-          isWinner: false,
-          isDropped: false,
-          cards: handToEval,
-          dealScore: 80,
-          gameScore: nextPlayerGame,
-        },
-        ...opponents.map(opp => ({
-          id: opp.id,
-          name: opp.name,
-          isSelf: false,
-          isWinner: opp.id === winnerBot.id,
-          isDropped: opp.dropped,
-          cards: sortHandBySuit(opp.hand, wildRank),
-          dealScore: 0,
-          gameScore: opp.gameScore,
-        })),
-      ];
-      const result = {
-        dealNumber: localMatch.dealNumber,
-        winner: 'bot' as const,
-        winnerName: winnerBot.name,
-        reason: 'wrong_declare' as const,
-        playerDealScore: 80,
-        botDealScore: 0,
-        playerGameScore: nextPlayerGame,
-        botGameScore: localMatch.botGameScore,
-        playerCards: handToEval,
-        botCards: sortedBot,
-        playerRows,
-      };
-      updateTable(currentTableId, {
-        ...localMatch,
-        phase: 'ended',
-        playerGameScore: nextPlayerGame,
-        lastDealResult: result,
-        dealHistory: [...localMatch.dealHistory, result],
-      });
+      // Wrong show: 80 points and out of this deal; others play on.
+      const next = applyPlayerLeavesDeal(
+        { ...localMatch, playerHand: hand },
+        80,
+        'wrong_declare',
+      );
+      updateTable(currentTableId, next);
+      if (next.phase === 'ended') {
+        navigation.navigate('Scoreboard', {
+          tableId: currentTableId,
+          dealNumber: localMatch.dealNumber,
+        });
+      } else {
+        isSubmittingRef.current = false;
+        showDialog('Wrong Show', 'Your show was invalid: 80 points. The other players continue this deal.');
+      }
     }
-    navigation.navigate('Scoreboard', {
-      tableId: currentTableId,
-      dealNumber: localMatch.dealNumber,
-    });
   };
 
   const handleAddGame = () => {
@@ -1570,7 +1649,7 @@ export function GameTableScreen({ navigation, route }: Props) {
 
   const topOpenCard = useMemo(() => openDeck[openDeck.length - 1], [openDeck]);
   const totalPlayers =
-    1 + (localMatch?.opponents?.length ?? (routeMaxPlayers === 6 ? 5 : 1));
+    1 + (localMatch?.opponents?.length ?? (routeMaxPlayers - 1));
   const prizePoolInr = Math.round((activeFeePaise / 100) * totalPlayers * 0.9);
   const walletInr = (wallet.availableBalancePaise / 100).toFixed(2);
   const history = localMatch?.dealHistory ?? [];
@@ -1578,6 +1657,7 @@ export function GameTableScreen({ navigation, route }: Props) {
 
   return (
     <SafeAreaView style={styles.container}>
+      <TableRoom />
       <View
         ref={rootRef}
         style={styles.root}
@@ -1587,24 +1667,54 @@ export function GameTableScreen({ navigation, route }: Props) {
             if (w > 0) rootRectRef.current = { x, y, w, h };
           });
         }}>
-        {/* Top Sleek Pill Header */}
-        <View style={styles.topPillBar}>
+        {/* Corner buttons: leave + discards top-left, settings + history top-right */}
+        <View style={styles.cornerLeft} pointerEvents="box-none">
           <Pressable
-            style={styles.exitBtn}
+            style={styles.cornerBtn}
             onPress={() => {
               soundManager.play('dialog');
               setShowLeaveConfirm(true);
             }}>
-            <GameIcon name="leave" size={14} />
+            <GameIcon name="leave" size={22} />
           </Pressable>
+          <Pressable
+            style={styles.cornerBtn}
+            onPress={() => {
+              soundManager.play('tap');
+              setShowOpenHistory(v => !v);
+            }}>
+            <GameIcon name="discards" size={20} color="#E8B84A" />
+          </Pressable>
+        </View>
+        <View style={styles.cornerRight} pointerEvents="box-none">
+            <Pressable
+              style={styles.cornerBtn}
+              onPress={() => {
+                soundManager.play('tap');
+                setShowQuickSettings(true);
+              }}>
+              <GameIcon name="settings" size={22} />
+            </Pressable>
+            <Pressable
+              style={styles.cornerBtn}
+              onPress={() => {
+                soundManager.play('tap');
+                setShowDealHistory(true);
+              }}>
+              <GameIcon name="history" size={20} color="#E8B84A" />
+            </Pressable>
+        </View>
+
+        {/* Top Sleek Pill Header */}
+        <View style={styles.topPillBar} pointerEvents="box-none">
+          <View style={styles.topBarInner}>
+          <View style={styles.topLeftGroup}>
 
           <View style={styles.centerMeta}>
             <Text style={styles.matchHeader}>
-              {poolCfg.label} • 👤 {routeMaxPlayers} • ₹{activeFeePaise / 100} • 🏆 ₹{prizePoolInr} ›
+              {poolCfg.label} • 👤 {localMatch?.maxPlayers ?? routeMaxPlayers} • ₹{activeFeePaise / 100} • 🏆 ₹{prizePoolInr} • Deal {localMatch?.dealNumber ?? 1}
             </Text>
-            <Text style={styles.dealPill}>
-              Deal {localMatch?.dealNumber ?? 1} • #{currentTableId.slice(-8)}
-            </Text>
+          </View>
           </View>
 
           <View style={styles.topRight}>
@@ -1616,47 +1726,9 @@ export function GameTableScreen({ navigation, route }: Props) {
                 <Text style={styles.plusBadgeText}>+</Text>
               </View>
             </Pressable>
-            <Pressable
-              style={styles.menuBtn}
-              onPress={() => {
-                soundManager.play('dialog');
-                setShowQuickSettings(true);
-              }}>
-              <GameIcon name="settings" size={14} />
-            </Pressable>
           </View>
         </View>
 
-        {/* Corner Utility Icons (Top-Left Discarded Cards, Top-Right Game History) */}
-        <View style={styles.subRow}>
-          <Pressable
-            style={styles.subIconBtn}
-            onPress={() => {
-              soundManager.play('dialog');
-              setShowOpenHistory(v => !v);
-            }}>
-            <GameIcon name="discards" size={22} color="#E8B84A" />
-          </Pressable>
-          <View style={styles.topRightSubRow}>
-            <Pressable
-              style={styles.checksPillBtn}
-              onPress={() => {
-                soundManager.play('dialog');
-                setShowDeclareChecks(v => !v);
-              }}>
-              <Text style={styles.checksPillText}>
-                {evaluatedMelds.isPureSeq && evaluatedMelds.isSequence ? '✓ Ready' : 'Checks'}
-              </Text>
-            </Pressable>
-            <Pressable
-              style={styles.subIconBtn}
-              onPress={() => {
-                soundManager.play('dialog');
-                setShowDealHistory(true);
-              }}>
-              <GameIcon name="history" size={22} color="#E8B84A" />
-            </Pressable>
-          </View>
         </View>
 
         {showDeclareChecks ? (
@@ -1686,10 +1758,10 @@ export function GameTableScreen({ navigation, route }: Props) {
           </View>
         ) : null}
 
-        {isBotDeclared ? (
+        {isBotDeclared && !localMatch?.playerDropped ? (
           <View style={styles.botDeclareBanner}>
             <Text style={styles.botDeclareText}>
-              RummyBot declared! Group your cards ({botDeclareSeconds}s)
+              {localMatch?.opponents?.find(o => o.id === localMatch.declaringBotId)?.name ?? 'RummyBot'} declared! Group your cards ({botDeclareSeconds}s)
             </Text>
             <Pressable style={styles.declareNowBtn} onPress={finalizeBotDeclaration}>
               <Text style={styles.actionText}>Declare Now</Text>
@@ -1702,13 +1774,15 @@ export function GameTableScreen({ navigation, route }: Props) {
           <TableArt style={styles.tableOvalImg} />
           {/* Top Rim Seats via shared REA seat layout (re-seats automatically on elimination) */}
           {(() => {
-            if (localMatch && (routeMaxPlayers === 6 || (localMatch.opponents?.length ?? 0) > 1)) {
+            if (localMatch) {
               const { rest } = getTableSeatLayout(localMatch, {
                 includeEliminated: false,
                 playerLimit: poolCfg.limit,
               });
               return (
-                <View style={styles.topSeatsRow6}>
+                <>
+                <View style={styles.topSeatsRow6} pointerEvents="none" />
+                <View style={styles.seatOverlay} pointerEvents="box-none">
                   {rest.map(seat => {
                     const isActiveBot = !isTossActive && seat.isActiveTurn && localMatch.phase === 'draw';
                     const tossCard = isTossActive ? localMatch.tossCards?.[seat.id] : undefined;
@@ -1726,6 +1800,7 @@ export function GameTableScreen({ navigation, route }: Props) {
                         onMeasured={() => {
                           botSeatRefs.current[seat.id]?.measureInWindow((x, y, w, h) => {
                             if (w > 0) botRectsRef.current[seat.id] = { x, y, w, h };
+                            if (w > 0 && seat.id === 'bot') botRectRef.current = { x, y, w, h };
                           });
                         }}>
                         {isTossWinner ? (
@@ -1761,56 +1836,15 @@ export function GameTableScreen({ navigation, route }: Props) {
                     );
                   })}
                 </View>
+                </>
               );
             }
-            return (
-            <View
-              style={styles.topSeat}
-              ref={botSeatRef}
-              onLayout={() => {
-                botSeatRef.current?.measureInWindow((x, y, w, h) => {
-                  if (w > 0) {
-                    botRectRef.current = { x, y, w, h };
-                    botRectsRef.current.bot = { x, y, w, h };
-                  }
-                });
-              }}>
-              {showTossWinnerBadge && localMatch?.tossWinnerId && localMatch.tossWinnerId !== 'player' ? (
-                <View style={styles.tossWonBadge}>
-                  <Text style={styles.tossWonText}>TOSS WON</Text>
-                </View>
-              ) : null}
-              <TurnTimerRing
-                secondsRemaining={!isTossActive && !isPlayerTurn ? turnSeconds : 24}
-                totalSeconds={24}
-                active={!isTossActive && !isPlayerTurn}
-                avatarName="RummyBot"
-                isBot
-                namePill={`${localMatch?.botGameScore ?? 0} pts • RummyBot`}
-              />
-              {isTossActive && localMatch?.tossCards ? (
-                (() => {
-                  const oppToss =
-                    localMatch.tossCards.bot ??
-                    Object.entries(localMatch.tossCards).find(([k]) => k !== 'player')?.[1];
-                  return oppToss ? (
-                    <View style={styles.tossCardWrap}>
-                      <PlayingCard
-                        suit={oppToss.suit}
-                        rank={oppToss.rank}
-                        themeId={cardTheme}
-                        width={36}
-                        height={50}
-                      />
-                    </View>
-                  ) : null;
-                })()
-              ) : null}
-            </View>
-            );
+            return <View style={styles.topSeatsRow6} pointerEvents="none" />;
           })()}
 
-          <View style={styles.centerDecks}>
+          <View style={[styles.centerDecks, pregame && styles.hiddenSeat]} pointerEvents={pregame ? 'none' : 'auto'}>
+            {/* Positions are measured on the table: decks at 34%, Show slot at 66%. */}
+            <View style={styles.deckGroup}>
             <View style={styles.closedWithWildWrap}>
               <View style={styles.wildTucked}>
                 <PlayingCard
@@ -1830,9 +1864,6 @@ export function GameTableScreen({ navigation, route }: Props) {
                     if (w > 0) closedRectRef.current = { x, y, w, h };
                   });
                 }}>
-                {canDraw ? (
-                  <View style={styles.deckGlow} />
-                ) : null}
                 <PlayingCard
                   suit="spades"
                   rank="A"
@@ -1856,9 +1887,6 @@ export function GameTableScreen({ navigation, route }: Props) {
               <Pressable
                 style={styles.deckGlowWrap}
                 onLongPress={() => setShowOpenHistory(true)}>
-                {canDraw ? (
-                  <View style={styles.deckGlow} />
-                ) : null}
                 {topOpenCard ? (
                   <PlayingCard
                     suit={topOpenCard.suit}
@@ -1875,6 +1903,8 @@ export function GameTableScreen({ navigation, route }: Props) {
               </Pressable>
             </View>
 
+            </View>
+
             <View
               ref={showBoxRef}
               style={styles.showHereSlotWrap}
@@ -1886,9 +1916,21 @@ export function GameTableScreen({ navigation, route }: Props) {
               <Pressable
                 style={[styles.showTarget, isHoveringShow && styles.showTargetHover]}
                 onPress={() => {
-                  if (isPostDraw && selectedIds.length === 1) {
-                    soundManager.play('dialog');
-                    setShowDeclareConfirm(true);
+                  // REA module_1664 "Finish Here" tap.
+                  if (!localMatch || localMatch.phase === 'ended' || localMatch.playerDropped) return;
+                  if (isPlayerTurn && !isTossActive && !isDealing) {
+                    if (localMatch.phase !== 'draw') {
+                      if (selectedIds.length === 1) {
+                        soundManager.play('dialog');
+                        setShowDeclareConfirm(true);
+                      } else {
+                        showHint('Please choose a card to finish');
+                      }
+                    } else {
+                      showHint('Please pick a card first');
+                    }
+                  } else {
+                    showHint('Please wait for your turn to pick a card');
                   }
                 }}>
                 <Text style={styles.showTargetText}>SHOW{'\n'}HERE</Text>
@@ -1901,6 +1943,7 @@ export function GameTableScreen({ navigation, route }: Props) {
             ref={handAreaRef}
             style={[
               styles.handArea,
+              (pregame || playerOut) && styles.hiddenSeat,
               {
                 opacity: dealAnim.interpolate({
                   inputRange: [0, 0.15, 1],
@@ -1931,31 +1974,11 @@ export function GameTableScreen({ navigation, route }: Props) {
                 if (mw > 0) handAreaRectRef.current = { x, y, w: mw, h: mh };
               });
             }}>
-            {handLayouts.melds.map(m => (
-              <View
-                key={m.key}
-                style={[
-                  styles.meldLabelBox,
-                  {
-                    left: m.left,
-                    backgroundColor: m.valid ? '#055843' : '#740009',
-                    borderRadius: 6,
-                    paddingHorizontal: 4,
-                    paddingVertical: 1,
-                  },
-                ]}>
-                <Text style={m.valid ? styles.meldTick : styles.meldCross}>
-                  {m.valid ? '✓' : '✕'}
-                </Text>
-                <Text style={styles.meldLabelText} numberOfLines={1}>
-                  {m.label}
-                </Text>
-              </View>
-            ))}
             {handLayouts.list.map(layout => {
               if (
-                flyingDiscard?.tableId === currentTableId &&
-                flyingDiscard.card.id === layout.id
+                (flyingDiscard?.tableId === currentTableId &&
+                  flyingDiscard.card.id === layout.id) ||
+                landedCardId === layout.id
               ) {
                 return null;
               }
@@ -2006,10 +2029,10 @@ export function GameTableScreen({ navigation, route }: Props) {
                 active={!isTossActive && isPlayerTurn}
                 avatarName="You"
                 isSelf
-                namePill={`${localMatch?.playerGameScore ?? 0} pts • You`}
+                namePill={playerOut ? `${localMatch?.playerGameScore ?? 0} pts • Dropped` : `${localMatch?.playerGameScore ?? 0} pts • You`}
               />
             </View>
-            {!isPostDraw && localMatch?.phase !== 'ended' ? (
+            {!pregame && localMatch && !playerOut && isPlayerTurn && localMatch.phase === 'draw' && !isTossActive && !isDealing ? (
               <Pressable
                 style={styles.dropPillBtn}
                 onPress={() => {
@@ -2020,6 +2043,41 @@ export function GameTableScreen({ navigation, route }: Props) {
               </Pressable>
             ) : null}
           </View>
+          {!pregame && playerOut ? (
+            <View style={styles.tableNotice} pointerEvents="none">
+              <Text style={styles.tableNoticeTitle}>You are out of this deal</Text>
+              <Text style={styles.tableNoticeSub}>
+                +{localMatch?.playerDropPoints ?? 0} pts. The others are still playing.
+              </Text>
+            </View>
+          ) : null}
+          {!pregame && !isOnlineTable && localMatch?.phase === 'ended' && nextDealLeft > 0 ? (
+            <View style={styles.tableNotice} pointerEvents="box-none">
+              <Text style={styles.tableNoticeTitle}>Next deal starts in</Text>
+              <Text style={styles.tableNoticeCount}>{nextDealLeft}</Text>
+              <Pressable
+                style={styles.tableNoticeBtn}
+                onPress={() =>
+                  navigation.navigate('Scoreboard', {
+                    tableId: currentTableId,
+                    dealNumber: localMatch.dealNumber,
+                  })
+                }>
+                <Text style={styles.tableNoticeBtnText}>Scoreboard</Text>
+              </Pressable>
+            </View>
+          ) : null}
+          {pregame ? (
+            <WaitingRoomLayer
+              tableId={currentTableId}
+              mode={routeMode}
+              maxPlayers={routeMaxPlayers}
+              entryFeePaise={routeFee}
+              inviteCode={routeInviteCode}
+              isOnline={routeIsOnline}
+              onStart={handlePregameDone}
+            />
+          ) : null}
         </View>
 
         {/* Floating Bottom-Left: Joined Tables (up to 3) + Green "+ Game" Pill */}
@@ -2055,6 +2113,15 @@ export function GameTableScreen({ navigation, route }: Props) {
           </Pressable>
         </View>
 
+        {hint ? (
+          <View style={styles.hintWrap} pointerEvents="none">
+            <View style={styles.hintBox}>
+              <Text style={styles.hintIcon}>i</Text>
+              <Text style={styles.hintText}>{hint}</Text>
+            </View>
+          </View>
+        ) : null}
+
         {/* Floating Bottom-Right Contextual Action Buttons */}
         <View style={styles.floatingBottomRight}>
           {selectedIds.length >= 2 ? (
@@ -2089,7 +2156,7 @@ export function GameTableScreen({ navigation, route }: Props) {
               </Pressable>
             </>
           ) : null}
-          {isBotDeclared ? (
+          {isBotDeclared && !localMatch?.playerDropped ? (
             <Pressable style={styles.showPillBtn} onPress={finalizeBotDeclaration}>
               <GameIcon name="show" size={16} />
               <Text style={styles.actionText}>Declare Now</Text>
@@ -2236,68 +2303,23 @@ export function GameTableScreen({ navigation, route }: Props) {
         </Modal>
 
         {/* In-Game Quick Settings Modal (module_2709.js) */}
-        <Modal visible={showQuickSettings} transparent animationType="fade">
-          <View style={styles.modalOverlay}>
-            <View style={styles.modalCard}>
-              <Text style={styles.modalTitle}>Settings</Text>
-              <View style={styles.modalBtnRow}>
-                <Pressable
-                  style={styles.settingToggle}
-                  onPress={() => setSoundEnabled(!soundEnabled)}>
-                  <Text style={styles.settingLabel}>
-                    Sound: {soundEnabled ? 'ON' : 'OFF'}
-                  </Text>
-                </Pressable>
-                <Pressable
-                  style={styles.settingToggle}
-                  onPress={() => {
-                    const next = !vibrationEnabled;
-                    setVibrationEnabled(next);
-                    if (next) soundManager.haptic(25);
-                  }}>
-                  <Text style={styles.settingLabel}>
-                    Vibration: {vibrationEnabled ? 'ON' : 'OFF'}
-                  </Text>
-                </Pressable>
-              </View>
-              <View style={styles.themeRow}>
-                {(Object.keys(CARD_THEMES) as CardThemeId[]).map(id => (
-                  <Pressable
-                    key={id}
-                    style={[
-                      styles.themeBtn,
-                      cardTheme === id && styles.themeBtnActive,
-                    ]}
-                    onPress={() => {
-                      setCardTheme(id);
-                      soundManager.play('hand_action');
-                    }}>
-                    <Text style={styles.themeBtnText}>
-                      {CARD_THEMES[id].label} {cardTheme === id ? '✓' : ''}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
-              <Pressable
-                style={styles.settingToggle}
-                onPress={() => {
-                  soundManager.play('hand_action');
-                  setDropAfterMoves(
-                    dropAfterMoves === 3 ? 1 : ((dropAfterMoves + 1) as 1 | 2 | 3),
-                  );
-                }}>
-                <Text style={styles.settingLabel}>
-                  Drop after {dropAfterMoves} missed {dropAfterMoves > 1 ? 'moves' : 'move'} ▾
-                </Text>
-              </Pressable>
-              <Pressable
-                style={styles.groupPillBtn}
-                onPress={() => setShowQuickSettings(false)}>
-                <Text style={styles.darkActionText}>Resume</Text>
-              </Pressable>
-            </View>
-          </View>
-        </Modal>
+        <GameSettingsDrawer
+          visible={showQuickSettings}
+          soundEnabled={soundEnabled}
+          vibrationEnabled={vibrationEnabled}
+          dropAfterMoves={dropAfterMoves}
+          onToggleSound={() => setSoundEnabled(!soundEnabled)}
+          onToggleVibration={() => {
+            const next = !vibrationEnabled;
+            setVibrationEnabled(next);
+            if (next) soundManager.haptic(25);
+          }}
+          onCycleDropAfter={() => {
+            soundManager.play('hand_action');
+            setDropAfterMoves(dropAfterMoves === 3 ? 1 : ((dropAfterMoves + 1) as 1 | 2 | 3));
+          }}
+          onClose={() => setShowQuickSettings(false)}
+        />
         {/* Leave Table Confirmation Modal (REA Leave Flow) */}
         <Modal visible={showLeaveConfirm} transparent animationType="fade">
           <View style={styles.modalOverlay}>
@@ -2331,27 +2353,48 @@ export function GameTableScreen({ navigation, route }: Props) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#070E22' },
-  root: { flex: 1, backgroundColor: '#070E22', paddingHorizontal: 10, paddingTop: 4 },
+  root: { flex: 1, backgroundColor: 'transparent', paddingHorizontal: 10, paddingTop: 4 },
+  // Corner header: leave + match info top-left, wallet + settings top-right,
+  // so the table and its top seats can use the full screen height.
+  // Centred single-line header; top seats sit below it.
   topPillBar: {
-    width: '86%',
-    alignSelf: 'center',
-    marginTop: 6,
+    position: 'absolute',
+    top: 4,
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    zIndex: 30,
+  },
+  topBarInner: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: '#101B38',
-    borderRadius: 24,
+    gap: 10,
+    backgroundColor: 'rgba(16,27,56,0.94)',
+    borderRadius: 22,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
-    paddingHorizontal: 14,
-    paddingVertical: 3,
+    borderColor: 'rgba(184,146,58,0.6)',
+    paddingHorizontal: 6,
+    paddingVertical: 4,
   },
-  exitBtn: { padding: 4 },
+  topLeftGroup: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 8 },
+  cornerLeft: { position: 'absolute', top: 8, left: 12, gap: 10, zIndex: 31 },
+  cornerRight: { position: 'absolute', top: 8, right: 12, gap: 10, zIndex: 31 },
+  cornerBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(16,27,56,0.94)',
+    borderWidth: 1,
+    borderColor: 'rgba(184,146,58,0.6)',
+  },
+  exitBtn: { padding: 5 },
   exitText: { color: '#E2E8F0', fontFamily: FONTS.bold, fontSize: 13 },
   centerMeta: { alignItems: 'center' },
   matchHeader: { color: '#FFFFFF', fontFamily: FONTS.bold, fontSize: 12 },
   dealPill: { color: '#94A3B8', fontFamily: FONTS.medium, fontSize: 9 },
-  topRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  topRight: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   walletPill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -2374,15 +2417,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   plusBadgeText: { color: '#111827', fontFamily: FONTS.bold, fontSize: 12, lineHeight: 14 },
-  menuBtn: { paddingHorizontal: 4 },
+  menuBtn: { padding: 5 },
   menuText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
   subRow: {
+    position: 'absolute',
+    top: 6,
+    left: 10,
+    right: 10,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 8,
-    marginTop: 2,
-    marginBottom: -18,
     zIndex: 8,
   },
   subIconBtn: {
@@ -2545,27 +2589,17 @@ const styles = StyleSheet.create({
   },
   felt: {
     flex: 1,
-    backgroundColor: '#070E22',
+    backgroundColor: 'transparent',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingTop: 4,
     paddingBottom: 10,
     position: 'relative',
   },
-  tableOvalImg: {
-    top: 28,
-    bottom: 4,
-    left: '6%',
-    right: '6%',
-  },
+  tableOvalImg: TABLE_RECT,
+  seatOverlay: { position: 'absolute', zIndex: 6, ...TABLE_RECT },
   topSeat: { marginTop: -4 },
-  topSeatsRow6: {
-    width: '100%',
-    height: 66,
-    position: 'relative',
-    marginTop: 2,
-    zIndex: 6,
-  },
+  topSeatsRow6: { width: '100%', height: 110 },
   tossWonBadge: {
     backgroundColor: '#E8B84A',
     borderRadius: 6,
@@ -2583,10 +2617,11 @@ const styles = StyleSheet.create({
   tossCardWrap: {
     marginTop: 3,
   },
+  // Seat centred on its point on the table edge (avatar ring is 54px).
   absTopSeat: {
     position: 'absolute',
-    top: 0,
     marginLeft: -56,
+    marginTop: -27,
     width: 112,
     alignItems: 'center',
   },
@@ -2620,15 +2655,27 @@ const styles = StyleSheet.create({
   },
   turnNoteText: { color: '#FDE68A', fontFamily: FONTS.medium, fontSize: 9 },
   centerDecks: {
+    width: '82%',
+    alignSelf: 'center',
+    height: 68,
+  },
+  deckGroup: {
+    position: 'absolute',
+    left: '34%',
+    marginLeft: -50,
+    top: 2,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingLeft: 16,
   },
   openDeckSlotWrap: {
-    marginLeft: 18,
+    marginLeft: 8,
   },
+  // Show slot sits at the right edge of the felt, as far from the open deck as possible.
   showHereSlotWrap: {
-    marginLeft: 56,
+    position: 'absolute',
+    left: '66%',
+    marginLeft: -25,
+    top: 2,
   },
   closedWithWildWrap: { flexDirection: 'row', alignItems: 'center' },
   wildTucked: {
@@ -2658,24 +2705,26 @@ const styles = StyleSheet.create({
     width: 50,
     height: 64,
     borderRadius: 6,
-    borderWidth: 1,
-    borderColor: 'rgba(0,0,0,0.32)',
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: 'rgba(255,224,138,0.85)',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(0,0,0,0.08)',
+    backgroundColor: 'rgba(10,20,50,0.35)',
   },
   showTargetHover: {
     borderColor: '#4ADE80',
     backgroundColor: 'rgba(34,197,94,0.28)',
   },
   showTargetText: {
-    color: 'rgba(0,0,0,0.58)',
+    color: '#FFE08A',
     fontFamily: FONTS.bold,
-    fontSize: 9,
+    fontSize: 10,
     textAlign: 'center',
   },
   handArea: {
-    width: '100%',
+    width: '80%',
+    alignSelf: 'center',
     height: HAND_CARD_H + 18,
     position: 'relative',
     zIndex: 10,
@@ -2697,7 +2746,7 @@ const styles = StyleSheet.create({
     left: 0,
     top: 14,
   },
-  draggingCard: { zIndex: 999, elevation: 16 },
+  draggingCard: { zIndex: 999, elevation: 30 },
   flyOverlay: {
     position: 'absolute',
     left: 0,
@@ -2705,16 +2754,83 @@ const styles = StyleSheet.create({
     zIndex: 1000,
     elevation: 20,
   },
+  hiddenSeat: { opacity: 0 },
   bottomSeatRow: {
+    zIndex: 22,
     width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
   },
+  hintWrap: {
+    position: 'absolute',
+    top: 52,
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    zIndex: 60,
+    elevation: 60,
+  },
+  hintBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: 'rgba(10,20,48,0.94)',
+    borderColor: '#B8923A',
+    borderWidth: 1,
+    borderRadius: 18,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+  },
+  hintIcon: {
+    color: '#0A1430',
+    backgroundColor: '#F5D27A',
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    textAlign: 'center',
+    fontFamily: FONTS.bold,
+    fontSize: 12,
+    overflow: 'hidden',
+  },
+  hintText: { color: '#FFFFFF', fontFamily: FONTS.semiBold, fontSize: 13 },
+  tableNotice: {
+    position: 'absolute',
+    top: 70,
+    bottom: 53,
+    left: '9%',
+    right: '9%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 18,
+  },
+  tableNoticeTitle: {
+    color: '#F5D27A',
+    fontFamily: FONTS.bold,
+    fontSize: 16,
+    backgroundColor: 'rgba(8,16,44,0.85)',
+    paddingHorizontal: 16,
+    paddingVertical: 6,
+    borderRadius: 10,
+    overflow: 'hidden',
+  },
+  tableNoticeSub: { color: '#E5E7EB', fontFamily: FONTS.medium, fontSize: 13, marginTop: 6 },
+  tableNoticeCount: { color: '#FFFFFF', fontFamily: FONTS.bold, fontSize: 44, marginTop: 4 },
+  tableNoticeBtn: {
+    marginTop: 8,
+    borderWidth: 1.5,
+    borderColor: '#B8923A',
+    backgroundColor: '#0A1430',
+    paddingHorizontal: 18,
+    paddingVertical: 7,
+    borderRadius: 18,
+  },
+  tableNoticeBtnText: { color: '#F5D27A', fontFamily: FONTS.bold, fontSize: 13 },
   dropPillBtn: {
     position: 'absolute',
     left: '59%',
+    bottom: -6,
     borderWidth: 1.5,
     borderColor: '#FFFFFF',
     backgroundColor: 'rgba(14,17,22,0.85)',
@@ -2725,8 +2841,8 @@ const styles = StyleSheet.create({
   dropPillText: { color: '#FFFFFF', fontFamily: FONTS.bold, fontSize: 11 },
   floatingBottomLeft: {
     position: 'absolute',
-    left: 14,
-    bottom: 6,
+    left: 8,
+    bottom: 2,
     flexDirection: 'row',
     alignItems: 'flex-end',
     gap: 8,
@@ -2804,24 +2920,24 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   modalCard: {
-    backgroundColor: COLORS.authCard,
-    borderRadius: 14,
-    padding: 16,
+    backgroundColor: '#0F1C40',
+    borderRadius: 16,
+    padding: 18,
     width: 380,
     alignItems: 'center',
     gap: 12,
-    borderWidth: 1,
-    borderColor: COLORS.borderSubtle,
+    borderWidth: 1.5,
+    borderColor: '#B8923A',
   },
   maroonModalCard: {
-    backgroundColor: '#2B0608',
-    borderRadius: 14,
+    backgroundColor: '#0F1C40',
+    borderRadius: 16,
     padding: 18,
-    width: 370,
+    width: 380,
     alignItems: 'center',
     gap: 12,
     borderWidth: 1.5,
-    borderColor: 'rgba(245,158,11,0.45)',
+    borderColor: '#B8923A',
   },
   modalCloseX: { position: 'absolute', right: 12, top: 10, padding: 4 },
   modalCloseXText: { color: '#CBD5E1', fontSize: 14, fontWeight: '700' },
@@ -2830,15 +2946,15 @@ const styles = StyleSheet.create({
   modalBtnRow: { flexDirection: 'row', gap: 12 },
   outlineOrangeBtn: {
     borderWidth: 1.5,
-    borderColor: '#F59E0B',
-    paddingHorizontal: 22,
+    borderColor: '#E8B84A',
+    paddingHorizontal: 26,
     paddingVertical: 8,
     borderRadius: 16,
   },
-  outlineOrangeText: { color: '#F59E0B', fontFamily: FONTS.bold, fontSize: 12 },
+  outlineOrangeText: { color: '#E8B84A', fontFamily: FONTS.bold, fontSize: 12 },
   filledOrangeBtn: {
-    backgroundColor: '#F59E0B',
-    paddingHorizontal: 22,
+    backgroundColor: '#E8B84A',
+    paddingHorizontal: 26,
     paddingVertical: 8,
     borderRadius: 16,
   },

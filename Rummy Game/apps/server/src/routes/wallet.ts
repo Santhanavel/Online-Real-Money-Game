@@ -37,6 +37,23 @@ async function sandboxCredit(depositService: DepositService, userId: string, amo
   await depositService.handleWebhook(payload, signature);
 }
 
+/**
+ * Only winnings can be withdrawn. Added cash is for playing.
+ * withdrawable = prizes won - (withdrawals requested - withdrawals returned), capped by the available balance.
+ */
+async function getWithdrawablePaise(walletService: WalletService, userId: string, availablePaise: number) {
+  const rows = await walletService.getLedgerHistory(userId, 5000);
+  let won = 0;
+  let out = 0;
+  for (const r of rows) {
+    const amt = Math.abs(Number(r.amount_paise));
+    if (r.tx_type === 'prize_credit') won += amt;
+    else if (r.tx_type === 'withdrawal_lock') out += amt;
+    else if (r.tx_type === 'withdrawal_reversal') out -= amt;
+  }
+  return Math.max(0, Math.min(availablePaise, won - out));
+}
+
 export function createWalletRouter(
   walletService: WalletService,
   depositService: DepositService,
@@ -52,8 +69,13 @@ export function createWalletRouter(
         await sandboxCredit(depositService, userId, WELCOME_TEST_CREDIT_PAISE);
       }
       const wallet = await walletService.getWallet(userId);
-      const reconciliation = await walletService.reconcileWallet(req.auth!.userId);
-      res.status(200).json({ wallet, reconciliation });
+      const reconciliation = await walletService.reconcileWallet(userId);
+      const withdrawable_paise = await getWithdrawablePaise(
+        walletService,
+        userId,
+        Number(wallet.available_balance_paise),
+      );
+      res.status(200).json({ wallet: { ...wallet, withdrawable_paise }, reconciliation });
     } catch (err) {
       next(err);
     }
@@ -96,6 +118,18 @@ export function createWalletRouter(
     async (req: AuthenticatedRequest, res, next) => {
       try {
         const body = withdrawSchema.parse(req.body);
+        const current = await walletService.getWallet(req.auth!.userId);
+        const withdrawable = await getWithdrawablePaise(
+          walletService,
+          req.auth!.userId,
+          Number(current.available_balance_paise),
+        );
+        if (body.amountPaise > withdrawable) {
+          res.status(400).json({
+            error: `Only winnings can be withdrawn. You can withdraw up to ₹${(withdrawable / 100).toFixed(2)}.`,
+          });
+          return;
+        }
         const result = await withdrawalService.requestWithdrawal({
           userId: req.auth!.userId,
           amountPaise: body.amountPaise,

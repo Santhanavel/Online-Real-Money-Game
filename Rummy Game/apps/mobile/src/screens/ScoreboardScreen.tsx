@@ -1,5 +1,5 @@
 import { showDialog } from '../components/ui/AppDialog';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Modal,
   Pressable,
@@ -38,7 +38,7 @@ export function ScoreboardScreen({ navigation, route }: Props) {
   const updateTable = useAppStore(s => s.updateTable);
   const removeTable = useAppStore(s => s.removeTable);
   const setActiveTableId = useAppStore(s => s.setActiveTableId);
-  const creditWalletPaise = useAppStore(s => s.creditWalletPaise);
+  const creditWinningsPaise = useAppStore(s => s.creditWinningsPaise);
   const debitWalletPaise = useAppStore(s => s.debitWalletPaise);
   const wallet = useAppStore(s => s.wallet);
   const cardTheme = useAppStore(s => s.cardTheme);
@@ -76,7 +76,7 @@ export function ScoreboardScreen({ navigation, route }: Props) {
   const poolCfg = getPoolConfig(localMatch?.mode ?? 'pool_101');
   const wildRank = localMatch?.wildRank ?? '7';
   const maxLimit = poolCfg.limit;
-  const playerCount = (localMatch?.maxPlayers ?? 2) === 6 ? 6 : 2;
+  const playerCount = localMatch?.maxPlayers ?? 2;
   const entryInr = (localMatch?.entryFeePaise ?? 5000) / 100;
   const prizeInr = Math.round(entryInr * playerCount * 0.9);
   const effectiveSplitInr = splitSettledInr ?? localMatch?.splitSettledInr ?? null;
@@ -147,7 +147,7 @@ export function ScoreboardScreen({ navigation, route }: Props) {
             splitSettledInr: effectiveSplitInr,
           });
         }
-        creditWalletPaise(effectivePrizeInr * 100);
+        creditWinningsPaise(effectivePrizeInr * 100);
         setShowWinModal(true);
         soundManager.play('winning_sound', 0.85);
         soundManager.play('clapping', 0.75);
@@ -169,7 +169,7 @@ export function ScoreboardScreen({ navigation, route }: Props) {
     }
     return undefined;
   }, [
-    creditWalletPaise,
+    creditWinningsPaise,
     effectivePrizeInr,
     effectiveSplitInr,
     localMatch,
@@ -211,30 +211,6 @@ export function ScoreboardScreen({ navigation, route }: Props) {
       });
     }
   }, [isOnlineTable, localMatch, navigation, onlineMeta?.serverPhase, tableId]);
-
-  const handleNextDeal = useCallback(() => {
-    if (isOnlineTable) {
-      // Server-authoritative next-deal transition arrives via WebSocket
-      return;
-    }
-    if (!localMatch) {
-      navigation.goBack();
-      return;
-    }
-    const next = startNewDeal(
-      localMatch.mode,
-      localMatch.entryFeePaise,
-      localMatch.dealNumber + 1,
-      localMatch.playerGameScore,
-      localMatch.botGameScore,
-      localMatch.dealHistory,
-      undefined,
-      localMatch.maxPlayers ?? 2,
-      localMatch.opponents,
-    );
-    updateTable(tableId, next);
-    navigation.goBack();
-  }, [localMatch, navigation, tableId, updateTable]);
 
   const handleRejoin = () => {
     if (!localMatch) return;
@@ -326,25 +302,23 @@ export function ScoreboardScreen({ navigation, route }: Props) {
     });
   };
 
+  // Display only: the game table owns the next-deal countdown and starts
+  // the deal at zero. Here we just show it and return to the table in time.
+  const nextDealDeadlineAt = localMatch?.nextDealDeadlineAt;
   useEffect(() => {
-    if (waitingForDeclare || matchOver || !localMatch) return undefined;
-    let deadline = localMatch.nextDealDeadlineAt;
-    if (!deadline) {
-      deadline = Date.now() + 10_000;
-      updateTable(tableId, { ...localMatch, nextDealDeadlineAt: deadline });
-    }
+    if (isOnlineTable || matchOver || !nextDealDeadlineAt) return undefined;
     const tick = () => {
-      const rem = Math.max(0, Math.ceil((deadline! - Date.now()) / 1000));
+      const rem = Math.max(0, Math.ceil((nextDealDeadlineAt - Date.now()) / 1000));
       setNextDealSeconds(rem);
       if (rem <= 0) {
         clearInterval(interval);
-        handleNextDeal();
+        if (navigation.isFocused()) navigation.goBack();
       }
     };
-    const interval = setInterval(tick, 1000);
+    const interval = setInterval(tick, 500);
     tick();
     return () => clearInterval(interval);
-  }, [handleNextDeal, localMatch, matchOver, tableId, updateTable, waitingForDeclare]);
+  }, [isOnlineTable, matchOver, navigation, nextDealDeadlineAt]);
 
   const rows = useMemo(() => {
     if (result?.playerRows && result.playerRows.length > 0) {
@@ -424,7 +398,7 @@ export function ScoreboardScreen({ navigation, route }: Props) {
             ) : (
               <Pressable
                 style={styles.backToTableBtn}
-                onPress={waitingForDeclare ? () => navigation.goBack() : handleNextDeal}>
+                onPress={() => navigation.goBack()}>
                 <Text style={styles.backToTableText}>Back to Table</Text>
               </Pressable>
             )}
@@ -665,11 +639,6 @@ export function ScoreboardScreen({ navigation, route }: Props) {
             {!waitingForDeclare && canRejoin ? (
               <Pressable style={styles.nextDealBtn} onPress={handleRejoin}>
                 <Text style={styles.darkBtnText}>Rejoin</Text>
-              </Pressable>
-            ) : null}
-            {!waitingForDeclare && !matchOver ? (
-              <Pressable style={styles.nextDealBtn} onPress={handleNextDeal}>
-                <Text style={styles.darkBtnText}>Next Deal</Text>
               </Pressable>
             ) : null}
           </View>

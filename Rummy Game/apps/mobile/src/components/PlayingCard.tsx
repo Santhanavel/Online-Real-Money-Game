@@ -1,6 +1,6 @@
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
-import { CardBackArt, CardFaceArt, WildJokerBadgeArt } from './art/CardArt';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { CardBackArt, CardFaceArt } from './art/CardArt';
 import type { CardThemeId } from '../theme/tokens';
 
 export type CardSuit = 'spades' | 'hearts' | 'diamonds' | 'clubs' | 'joker';
@@ -47,11 +47,6 @@ export function PlayingCard({
         ) : (
           <CardFaceArt suit={suit} rank={rank} themeId={themeId} width={width - (selected ? 4 : 0)} height={height - (selected ? 4 : 0)} />
         )}
-        {!faceDown && isWildJoker ? (
-          <View style={styles.jokerBadge}>
-            <WildJokerBadgeArt size={17} />
-          </View>
-        ) : null}
       </Pressable>
     </View>
   );
@@ -78,6 +73,29 @@ const styles = StyleSheet.create({
   selectedBorder: {
     borderWidth: 2,
     borderColor: '#E8B84A',
+  },
+  wildFrame: {
+    position: 'absolute', left: 0, right: 0, top: 0, bottom: 0,
+    borderWidth: 2.5,
+    borderColor: '#F5B400',
+    backgroundColor: 'rgba(245,180,0,0.10)',
+  },
+  wildTag: {
+    position: 'absolute',
+    left: 0,
+    bottom: 3,
+    width: '20%',
+    minWidth: 9,
+    backgroundColor: '#F5B400',
+    borderTopRightRadius: 4,
+    borderBottomRightRadius: 4,
+    alignItems: 'center',
+    justifyContent: 'space-evenly',
+  },
+  wildTagText: {
+    color: '#3A2200',
+    fontWeight: '900',
+    includeFontPadding: false,
   },
   jokerBadge: {
     position: 'absolute',

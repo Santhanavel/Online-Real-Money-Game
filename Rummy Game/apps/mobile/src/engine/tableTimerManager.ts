@@ -1,5 +1,4 @@
 import {
-  calculateHandPoints,
   getNextActiveTurn,
   getPoolConfig,
   performBotTurn,
@@ -52,11 +51,18 @@ export function getRemainingSecondsFromExpiry(
   return Math.max(0, Math.ceil((turnExpiryAt - now) / 1000));
 }
 
-function buildAutoDropDealResult(state: LocalMatchState): LocalMatchState {
+/**
+ * The player leaves the current deal (drop, auto-drop or wrong show).
+ * REA pool rules: with two or more players still in, the deal goes on
+ * without the player; otherwise the last one in wins the deal with 0.
+ */
+export function applyPlayerLeavesDeal(
+  state: LocalMatchState,
+  penalty: number,
+  reason: 'drop' | 'wrong_declare',
+  now = Date.now(),
+): LocalMatchState {
   const cfg = getPoolConfig(state.mode);
-  const isFirstMove = !state.hasPlayerDrawnThisDeal && state.turnCount === 0;
-  const dropPenalty = isFirstMove ? cfg.firstDrop : cfg.middleDrop;
-
   let playerHand = [...state.playerHand];
   let openDeck = [...state.openDeck];
   if (playerHand.length > 13) {
@@ -67,8 +73,7 @@ function buildAutoDropDealResult(state: LocalMatchState): LocalMatchState {
     const [returned] = playerHand.splice(retIdx, 1);
     if (returned) openDeck = [...openDeck, returned];
   }
-
-  const newPlayerGameScore = state.playerGameScore + dropPenalty;
+  const newPlayerGameScore = state.playerGameScore + penalty;
   const opps = state.opponents ?? [
     {
       id: 'bot',
@@ -80,6 +85,29 @@ function buildAutoDropDealResult(state: LocalMatchState): LocalMatchState {
     },
   ];
   const activeOpps = opps.filter(o => !o.dropped && !o.eliminated);
+  const label = reason === 'drop' ? 'You dropped' : 'Wrong show';
+
+  if (activeOpps.length >= 2) {
+    const nextTurn =
+      state.turn === 'player' ? getNextActiveTurn('player', opps, true) : state.turn;
+    const nextTurnId = (state.turnId ?? 1) + (state.turn === 'player' ? 1 : 0);
+    return {
+      ...state,
+      playerHand,
+      openDeck,
+      drawnCardId: null,
+      phase: 'draw',
+      playerDropped: true,
+      playerDropPoints: penalty,
+      playerGameScore: newPlayerGameScore,
+      lastActionText: `${label} (+${penalty} pts). Others continue this deal.`,
+      ...(state.turn === 'player'
+        ? createTurnTimerPatch(nextTurn, nextTurnId, now)
+        : {}),
+      turn: nextTurn,
+    };
+  }
+
   const winnerOpp = activeOpps[0] ?? opps[0];
   const playerRows: DealPlayerRow[] = [
     {
@@ -88,43 +116,27 @@ function buildAutoDropDealResult(state: LocalMatchState): LocalMatchState {
       isSelf: true,
       rank: 2,
       isWinner: false,
-      isDropped: true,
+      isDropped: reason === 'drop',
       isEliminated: newPlayerGameScore >= cfg.limit,
-      declareStatus: 'none',
+      declareStatus: reason === 'wrong_declare' ? 'invalid' : 'none',
       cards: playerHand,
-      dealScore: dropPenalty,
+      dealScore: penalty,
       gameScore: newPlayerGameScore,
-    },
-    ...opps.map((o, idx) => {
-      const isWinner = o.id === winnerOpp?.id;
-      const dealPts = isWinner ? 0 : calculateHandPoints(o.hand, state.wildRank);
-      const nextScore = o.gameScore + dealPts;
-      return {
-        id: o.id,
-        name: o.name,
-        isSelf: false,
-        rank: isWinner ? 1 : idx + 2,
-        isWinner,
-        isDropped: o.dropped,
-        isEliminated: o.eliminated || nextScore >= cfg.limit,
-        declareStatus: (isWinner ? 'valid' : 'none') as 'valid' | 'none',
-        cards: o.hand,
-        dealScore: dealPts,
-        gameScore: nextScore,
-      };
-    }),
+    } as DealPlayerRow,
+    ...opps.map((o, idx) => ({
+      id: o.id,
+      name: o.name,
+      isSelf: false,
+      rank: o.id === winnerOpp?.id ? 1 : idx + 2,
+      isWinner: o.id === winnerOpp?.id,
+      isDropped: o.dropped,
+      isEliminated: o.eliminated,
+      declareStatus: (o.id === winnerOpp?.id ? 'valid' : 'none') as 'valid' | 'none',
+      cards: o.hand,
+      dealScore: 0,
+      gameScore: o.gameScore,
+    })),
   ];
-
-  const updatedOpps = opps.map(o => {
-    const row = playerRows.find(r => r.id === o.id);
-    const nextScore = row?.gameScore ?? o.gameScore;
-    return {
-      ...o,
-      gameScore: nextScore,
-      eliminated: o.eliminated || nextScore >= cfg.limit,
-    };
-  });
-
   const dealResult: DealResult = {
     dealId: `deal_${state.dealNumber}`,
     dealNumber: state.dealNumber,
@@ -132,29 +144,34 @@ function buildAutoDropDealResult(state: LocalMatchState): LocalMatchState {
     wildRank: state.wildRank,
     winner: 'bot',
     winnerName: winnerOpp?.name ?? 'RummyBot',
-    reason: 'drop',
-    playerDealScore: dropPenalty,
+    reason,
+    playerDealScore: penalty,
     botDealScore: 0,
     playerGameScore: newPlayerGameScore,
-    botGameScore: updatedOpps[0]?.gameScore ?? state.botGameScore,
+    botGameScore: opps[0]?.gameScore ?? state.botGameScore,
     playerCards: playerHand,
     botCards: winnerOpp?.hand ?? state.botHand,
     playerRows,
   };
-
   return {
     ...state,
     phase: 'ended',
     playerHand,
     openDeck,
     drawnCardId: null,
+    playerDropped: true,
+    playerDropPoints: penalty,
     playerGameScore: newPlayerGameScore,
-    botGameScore: updatedOpps[0]?.gameScore ?? state.botGameScore,
-    opponents: updatedOpps,
-    lastActionText: `Auto-dropped (+${dropPenalty} pts).`,
+    lastActionText: `${label} (+${penalty} pts).`,
     lastDealResult: dealResult,
     dealHistory: [...state.dealHistory, dealResult],
   };
+}
+
+function buildAutoDropDealResult(state: LocalMatchState): LocalMatchState {
+  const cfg = getPoolConfig(state.mode);
+  const isFirstMove = !state.hasPlayerDrawnThisDeal && state.turnCount === 0;
+  return applyPlayerLeavesDeal(state, isFirstMove ? cfg.firstDrop : cfg.middleDrop, 'drop');
 }
 
 /**
@@ -227,7 +244,8 @@ export function reconcileTableAt(
           ...buildAutoDropDealResult({ ...cur, missedMoves: nextMissed }),
           lastProcessedTurnKey: turnKey,
         };
-        break;
+        if (cur.phase === 'ended') break;
+        continue;
       }
 
       // Auto-skip turn, returning drawn card to openDeck if player already drew
@@ -242,7 +260,7 @@ export function reconcileTableAt(
         if (returned) openDeck = [...openDeck, returned];
       }
 
-      const nextTurn = getNextActiveTurn('player', cur.opponents);
+      const nextTurn = getNextActiveTurn('player', cur.opponents, cur.playerDropped);
       const nextTurnId = turnId + 1;
       cur = {
         ...cur,

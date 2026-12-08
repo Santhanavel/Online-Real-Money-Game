@@ -2,7 +2,7 @@
  * RummyLife original badges: trophy, "WON" ribbon, rank-one medal.
  */
 import React, { memo } from 'react';
-import Svg, { Defs, LinearGradient, Path, Rect, Stop, Text as SvgText } from 'react-native-svg';
+import Svg, { Defs, G, LinearGradient, Path, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import { starPath } from './suits';
 
 export const TrophyArt = memo(function TrophyArt({ size = 48 }: { size?: number }) {
@@ -111,21 +111,28 @@ export const ModeTileArt = memo(function ModeTileArt({
         </LinearGradient>
       </Defs>
       <Rect x={0} y={0} width={140} height={170} rx={18} fill={`url(#${gid})`} />
-      {[-16, 0, 16].map((deg, i) => (
-        <Rect
-          key={deg}
-          x={56}
-          y={16}
-          width={28}
-          height={40}
-          rx={5}
-          fill={i === 1 ? '#FFFFFF' : '#0B1530'}
-          stroke={accent}
-          strokeWidth={2}
-          transform={`rotate(${deg} 70 62)`}
-        />
+      {/* Big fanned cards, centred; the pool number sits on the front card. */}
+      {[-18, 18].map(deg => (
+        <G key={deg} transform={`rotate(${deg} 70 128)`}>
+          <Rect x={42} y={34} width={56} height={80} rx={7} fill="#0B1530" stroke={accent} strokeWidth={2} />
+          <Rect x={47} y={39} width={46} height={70} rx={5} fill="none" stroke={accent} strokeOpacity={0.45} strokeWidth={1} />
+          <Path d={starPath(70, 74, 9, 3.8)} fill={accent} fillOpacity={0.5} />
+        </G>
       ))}
-      <Path d={starPath(70, 36, 8, 3.4)} fill={accent} />
+      <Rect x={40} y={30} width={60} height={86} rx={8} fill="#FFFFFF" stroke={accent} strokeWidth={2.5} />
+      <Rect x={45} y={35} width={50} height={76} rx={5} fill="none" stroke={accent} strokeOpacity={0.35} strokeWidth={1} />
+      <Path d={starPath(52, 44, 4.5, 1.9)} fill={accent} />
+      <Path d={starPath(88, 102, 4.5, 1.9)} fill={accent} />
+      <SvgText
+        x={70}
+        y={limit >= 100 ? 82 : 85}
+        fontSize={limit >= 100 ? 26 : 32}
+        fontFamily="Barlow-Bold"
+        fontWeight="bold"
+        fill={bg}
+        textAnchor="middle">
+        {limit}
+      </SvgText>
       <Rect x={1} y={1} width={138} height={168} rx={17} fill="none" stroke={accent} strokeOpacity={0.7} strokeWidth={2} />
     </Svg>
   );

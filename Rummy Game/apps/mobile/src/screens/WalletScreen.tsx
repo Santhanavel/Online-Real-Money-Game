@@ -24,7 +24,7 @@ const ACTIONS = [
 export function WalletScreen({ navigation }: Props) {
   const wallet = useAppStore(s => s.wallet);
   const transactions = useAppStore(s => s.transactions);
-  const total = wallet.availableBalancePaise + wallet.lockedBalancePaise;
+  const total = wallet.availableBalancePaise;
 
   useEffect(() => {
     refreshWallet();
@@ -36,27 +36,22 @@ export function WalletScreen({ navigation }: Props) {
       <View style={styles.row}>
         <Panel style={styles.hero} glow="rgba(232,184,74,0.45)">
           <WalletHero width={110} />
-          <Text style={styles.totalLabel}>TOTAL BALANCE</Text>
+          <Text style={styles.totalLabel}>AVAILABLE BALANCE</Text>
           <Text style={styles.total}>{inr(total)}</Text>
           <View style={styles.split}>
             <View style={styles.splitCol}>
-              <View style={[styles.dot, { backgroundColor: UI.green }]} />
-              <Text style={styles.splitLabel}>Playable</Text>
+              <View style={[styles.dot, { backgroundColor: UI.gold }]} />
+              <Text style={styles.splitLabel}>Available balance</Text>
               <Text style={styles.splitValue}>{inr(wallet.availableBalancePaise)}</Text>
             </View>
             <View style={styles.divider} />
             <View style={styles.splitCol}>
-              <View style={[styles.dot, { backgroundColor: UI.gold }]} />
-              <Text style={styles.splitLabel}>In play</Text>
-              <Text style={styles.splitValue}>{inr(wallet.lockedBalancePaise)}</Text>
-            </View>
-            <View style={styles.divider} />
-            <View style={styles.splitCol}>
-              <View style={[styles.dot, { backgroundColor: '#5BC0EB' }]} />
-              <Text style={styles.splitLabel}>Withdrawing</Text>
-              <Text style={styles.splitValue}>{inr(wallet.pendingWithdrawalPaise)}</Text>
+              <View style={[styles.dot, { backgroundColor: UI.green }]} />
+              <Text style={styles.splitLabel}>Withdrawable</Text>
+              <Text style={styles.splitValue}>{inr(wallet.withdrawablePaise ?? 0)}</Text>
             </View>
           </View>
+          <Text style={styles.note}>Added cash is for playing. Only winnings can be withdrawn.</Text>
         </Panel>
 
         <View style={styles.right}>
@@ -112,6 +107,7 @@ const styles = StyleSheet.create({
   splitLabel: { color: UI.muted, fontFamily: FONTS.medium, fontSize: 10 },
   splitValue: { color: UI.text, fontFamily: FONTS.bold, fontSize: 13 },
   divider: { width: 1, backgroundColor: UI.border },
+  note: { color: UI.muted, fontFamily: FONTS.medium, fontSize: 10, textAlign: 'center', marginTop: 4 },
   right: { flex: 1, gap: 12 },
   actions: { flexDirection: 'row', gap: 12 },
   action: {

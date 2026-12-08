@@ -7,13 +7,15 @@ import {
   Text,
   View,
 } from 'react-native';
-import { AvatarArt, TableBackground } from '../components/art/TableArt';
+import { AvatarArt, TableArt, TableRoom } from '../components/art/TableArt';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PlayingCard, type CardSuit } from '../components/PlayingCard';
-import { startNewDeal } from '../engine/localBotRummy';
+import { TurnTimerRing } from '../components/TurnTimerRing';
+import { GameIcon } from '../components/art/GameIcon';
+import { getPoolConfig, startNewDeal } from '../engine/localBotRummy';
 import {
-  PLAYER_COORDINATES,
+  getRestPlayersWithCoordinates,
   separateMeAndRestPlayers,
 } from '../engine/playerSeatLayout';
 import type { MainStackParamList } from '../navigation/types';
@@ -26,7 +28,7 @@ import { useAppStore } from '../store/useAppStore';
 import { COLORS, FONTS, BRAND_COLORS } from '../theme/tokens';
 
 
-const BOT_NAMES_6P = ['Arjun', 'Priya', 'Kavin', 'Advika', 'Jeevan'];
+const BOT_NAMES_6P = ['Arjun', 'Priya', 'Kavin', 'Advika', 'Jeevan', 'Meera', 'Ravi'];
 const TOSS_SUITS: Exclude<CardSuit, 'joker'>[] = ['spades', 'hearts', 'clubs', 'diamonds'];
 const TOSS_RANKS: Array<{ rank: string; value: number }> = [
   { rank: '2', value: 2 },
@@ -46,8 +48,38 @@ const TOSS_RANKS: Array<{ rank: string; value: number }> = [
 
 type Props = NativeStackScreenProps<MainStackParamList, 'WaitingRoom'>;
 
+/** Old route kept for safety: the waiting stage now runs on the game table itself. */
 export function WaitingRoomScreen({ navigation, route }: Props) {
-  const { tableId, mode, maxPlayers, entryFeePaise, inviteCode, isOnline } = route.params;
+  useEffect(() => {
+    navigation.replace('GameTable', { ...route.params, pregame: true });
+  }, [navigation, route.params]);
+  return <View style={{ flex: 1, backgroundColor: '#070E22' }} />;
+}
+
+export interface WaitingRoomLayerProps {
+  tableId: string;
+  mode: MainStackParamList['WaitingRoom']['mode'];
+  maxPlayers: 2 | 6 | 8;
+  entryFeePaise: number;
+  inviteCode?: string;
+  isOnline?: boolean;
+  /** Waiting, toss and seating are done: start dealing on the same table. */
+  onStart: () => void;
+}
+
+/**
+ * Waiting -> toss -> seating, drawn inside the game table screen (same table,
+ * same seats), so the game starts without changing screens.
+ */
+export function WaitingRoomLayer({
+  tableId,
+  mode,
+  maxPlayers,
+  entryFeePaise,
+  inviteCode,
+  isOnline,
+  onStart,
+}: WaitingRoomLayerProps) {
   const addOrSelectTable = useAppStore(s => s.addOrSelectTable);
   const syncOnlineTableState = useAppStore(s => s.syncOnlineTableState);
   const token = useAppStore(s => s.token);
@@ -63,7 +95,7 @@ export function WaitingRoomScreen({ navigation, route }: Props) {
       const j = Math.floor(Math.random() * (i + 1));
       [pool[i], pool[j]] = [pool[j], pool[i]];
     }
-    const botCount = maxPlayers === 6 ? 5 : 1;
+    const botCount = maxPlayers - 1;
     const pRank = pool[0];
     const playerCard = {
       suit: TOSS_SUITS[Math.floor(Math.random() * TOSS_SUITS.length)],
@@ -73,8 +105,8 @@ export function WaitingRoomScreen({ navigation, route }: Props) {
     const botCards = Array.from({ length: botCount }, (_, idx) => {
       const bRank = pool[idx + 1];
       return {
-        id: maxPlayers === 6 ? `bot_${idx}` : 'bot',
-        name: maxPlayers === 6 ? BOT_NAMES_6P[idx] : 'RummyBot',
+        id: maxPlayers > 2 ? `bot_${idx}` : 'bot',
+        name: maxPlayers > 2 ? BOT_NAMES_6P[idx] : 'RummyBot',
         suit: TOSS_SUITS[Math.floor(Math.random() * TOSS_SUITS.length)],
         rank: bRank.rank,
         value: bRank.value,
@@ -92,13 +124,40 @@ export function WaitingRoomScreen({ navigation, route }: Props) {
       }
     }
 
+    // Re-seat by toss (REA): highest card first, then descending, clockwise.
+    // You stay at bottom centre, so the order is rotated to start after you.
+    const ranked = [
+      { key: -1, value: playerCard.value },
+      ...botCards.map((b, idx) => ({ key: idx, value: b.value })),
+    ].sort((a, b) => b.value - a.value);
+    const meAt = ranked.findIndex(r => r.key === -1);
+    const newOrder = [...ranked.slice(meAt + 1), ...ranked.slice(0, meAt)].map(r => r.key);
+    // newSeatOf[botIdx] = seat index after re-seating
+    const newSeatOf: number[] = [];
+    newOrder.forEach((botIdx, seatIdx) => {
+      newSeatOf[botIdx] = seatIdx;
+    });
+
     return {
       playerCard,
       botCards,
       winnerId,
       winnerName,
+      newOrder,
+      newSeatOf,
     };
   }, [maxPlayers]);
+
+  const onlineOpponents = useAppStore(s => s.tables[tableId]?.opponents?.length ?? 0);
+  const [practiceJoined, setPracticeJoined] = useState(0);
+  useEffect(() => {
+    if (isOnline) return undefined;
+    const total = maxPlayers - 1;
+    if (practiceJoined >= total) return undefined;
+    const t = setTimeout(() => setPracticeJoined(n => n + 1), 320);
+    return () => clearTimeout(t);
+  }, [isOnline, maxPlayers, practiceJoined]);
+  const joinedCount = phase !== 'waiting' ? maxPlayers - 1 : isOnline ? onlineOpponents : practiceJoined;
 
   const tossCardAnim = useRef(new Animated.Value(0)).current;
   const tossWonAnim = useRef(new Animated.Value(0)).current;
@@ -124,17 +183,6 @@ export function WaitingRoomScreen({ navigation, route }: Props) {
       return unsub;
     }
 
-    const deal = startNewDeal(
-      mode,
-      entryFeePaise,
-      1,
-      0,
-      0,
-      [],
-      tossDraw.winnerId,
-      maxPlayers,
-    );
-    addOrSelectTable(tableId, deal);
     return undefined;
   }, [
     addOrSelectTable,
@@ -151,15 +199,9 @@ export function WaitingRoomScreen({ navigation, route }: Props) {
 
   useEffect(() => {
     if (isOnline && onlineMeta?.serverPhase === 'in_progress') {
-      navigation.replace('GameTable', {
-        tableId,
-        mode,
-        maxPlayers,
-        entryFeePaise,
-        isOnline: true,
-      });
+      onStart();
     }
-  }, [entryFeePaise, isOnline, maxPlayers, mode, navigation, onlineMeta?.serverPhase, tableId]);
+  }, [isOnline, onStart, onlineMeta?.serverPhase]);
 
   useEffect(() => {
     if (isOnline) {
@@ -211,20 +253,54 @@ export function WaitingRoomScreen({ navigation, route }: Props) {
     // phase === 'reseat': real repositioning along the table rim without hiding seats
     reseatAnim.setValue(0);
     soundManager.play('shuffle', 0.7);
-    const moveAnim = Animated.timing(reseatAnim, {
-      toValue: 1,
-      duration: 500,
-      easing: Easing.inOut(Easing.cubic),
-      useNativeDriver: true,
-    });
+    const anyMove = tossDraw.newSeatOf.some((seat, idx) => seat !== idx);
+    const moveAnim = Animated.sequence([
+      Animated.delay(250),
+      Animated.timing(reseatAnim, {
+        toValue: 1,
+        duration: anyMove ? 1400 : 300,
+        easing: Easing.inOut(Easing.cubic),
+        useNativeDriver: false,
+      }),
+      Animated.delay(450),
+    ]);
     moveAnim.start(({ finished }) => {
       if (!finished) return;
-      navigation.replace('GameTable', {
-        tableId,
+      // Opponents in their new seat order; ids follow the seat (bot_0 = first
+      // after you), names travel with the player.
+      const seated = tossDraw.newOrder.map(botIdx => ({
+        id: '',
+        name: tossDraw.botCards[botIdx].name,
+        hand: [],
+        gameScore: 0,
+        dropped: false,
+        eliminated: false,
+      }));
+      const winnerBotIdx = tossDraw.botCards.findIndex(b => b.id === tossDraw.winnerId);
+      const winnerSeatId =
+        tossDraw.winnerId === 'player'
+          ? 'player'
+          : maxPlayers > 2
+            ? `bot_${tossDraw.newSeatOf[winnerBotIdx]}`
+            : 'bot';
+      const deal = startNewDeal(
         mode,
-        maxPlayers,
         entryFeePaise,
+        1,
+        0,
+        0,
+        [],
+        winnerSeatId,
+        maxPlayers,
+        maxPlayers > 2 ? seated : undefined,
+      );
+      addOrSelectTable(tableId, {
+        ...deal,
+        tossCards: undefined,
+        tossDeadlineAt: undefined,
+        tossShown: true,
       });
+      onStart();
     });
 
     return () => {
@@ -236,7 +312,9 @@ export function WaitingRoomScreen({ navigation, route }: Props) {
     entryFeePaise,
     maxPlayers,
     mode,
-    navigation,
+    onStart,
+    addOrSelectTable,
+    tossDraw.winnerId,
     phase,
     reseatAnim,
     tableId,
@@ -244,8 +322,7 @@ export function WaitingRoomScreen({ navigation, route }: Props) {
     tossWonAnim,
   ]);
 
-  const botSeatCount = Math.max(1, Math.min(5, tossDraw.botCards.length));
-  const [, orderedBots] = separateMeAndRestPlayers(
+    const [, orderedBots] = separateMeAndRestPlayers(
     [
       { id: 'player', seatPosition: 1, botIdx: -1 },
       ...tossDraw.botCards.map((b, idx) => ({
@@ -256,51 +333,50 @@ export function WaitingRoomScreen({ navigation, route }: Props) {
     ],
     'player',
   );
-  const finalCoords = PLAYER_COORDINATES[botSeatCount] ?? PLAYER_COORDINATES[1];
-  const topSeatPercents = orderedBots.map(
-    (_, idx) => finalCoords[idx]?.x ?? 50,
-  );
+  // Same seat spots as the game table (percent of the table box).
+  const seatCoords = getRestPlayersWithCoordinates(orderedBots);
+  const seatAt = (seatIdx: number) => seatCoords[seatIdx] ?? seatCoords[0];
 
   return (
-    <SafeAreaView style={styles.container}>
-      <TableBackground style={styles.felt} testID="route-WaitingRoom">
+    <View style={styles.layer} pointerEvents="box-none">
+      {/* Same table as the game, drawn over it until cards are dealt. */}
+      <TableArt style={styles.tableRect} showLogo={false} />
+      <View style={styles.felt} testID="route-WaitingRoom" pointerEvents="box-none">
         {/* Top Rim Locked / Reseating Seats */}
-        <View style={styles.topSeatsRow}>
-          {topSeatPercents.map((pct, idx) => {
-            const botInfo = tossDraw.botCards[idx] ?? tossDraw.botCards[0];
+        <View style={styles.topSeatsRow} />
+        <View style={styles.seatOverlay} pointerEvents="none">
+          {seatCoords.map((seat, idx) => {
+            const botInfo = tossDraw.botCards[seat.botIdx] ?? tossDraw.botCards[0];
+            const joined = idx < joinedCount;
             const isWinner = tossDraw.winnerId === botInfo.id;
-            // Reposition seats along the rim from clustered pre-toss positions to final seats
-            const preTossOffsetX = maxPlayers === 6 ? (50 - pct) * 2.2 : 120;
-            const preTossOffsetY = maxPlayers === 6 ? (idx % 2 === 0 ? 22 : -14) : 24;
+            // Re-seat: glide from the joined seat to the seat won in the toss.
+            const to = seatAt(tossDraw.newSeatOf[seat.botIdx] ?? idx);
+            const left = reseatAnim.interpolate({
+              inputRange: [0, 1],
+              outputRange: [`${seat.xPercent}%`, `${to.xPercent}%`],
+            });
+            const top = reseatAnim.interpolate({
+              inputRange: [0, 1],
+              outputRange: [`${seat.yPercent}%`, `${to.yPercent}%`],
+            });
             return (
               <Animated.View
-                key={pct}
-                style={[
-                  styles.absSeat,
-                  { left: `${pct}%` },
-                  phase === 'reseat' && {
-                    transform: [
-                      {
-                        translateX: reseatAnim.interpolate({
-                          inputRange: [0, 1],
-                          outputRange: [preTossOffsetX, 0],
-                        }),
-                      },
-                      {
-                        translateY: reseatAnim.interpolate({
-                          inputRange: [0, 1],
-                          outputRange: [preTossOffsetY, 0],
-                        }),
-                      },
-                    ],
-                  },
-                ]}>
-                <View style={styles.avatar}>
-                  <AvatarArt name={phase !== 'waiting' ? botInfo.name : 'Locked'} isBot size={36} />
-                </View>
-                <Text style={styles.seatLabel} numberOfLines={1}>
-                  {phase !== 'waiting' ? botInfo.name : 'Locked'}
-                </Text>
+                key={seat.id}
+                style={[styles.absSeat, { left, top }]}>
+                {joined ? (
+                  <TurnTimerRing
+                    secondsRemaining={24}
+                    totalSeconds={24}
+                    avatarName={botInfo.name}
+                    isBot
+                    namePill={phase !== 'waiting' ? botInfo.name : 'Joined'}
+                  />
+                ) : (
+                  <>
+                    <View style={styles.emptyAvatar} />
+                    <Text style={styles.emptyLabel}>Waiting…</Text>
+                  </>
+                )}
                 {phase === 'toss' ? (
                   <Animated.View
                     style={[
@@ -356,6 +432,7 @@ export function WaitingRoomScreen({ navigation, route }: Props) {
         </View>
 
         {/* REA Waiting / Toss / Reseat Overlay */}
+        <View style={styles.centerOnTable} pointerEvents="none">
         <View style={styles.overlayCenter}>
           {phase === 'waiting' ? (
             <>
@@ -369,9 +446,6 @@ export function WaitingRoomScreen({ navigation, route }: Props) {
               {inviteCode ? (
                 <Text style={styles.invite}>Table Code: {inviteCode}</Text>
               ) : null}
-              <Pressable style={styles.leaveBtn} onPress={() => navigation.goBack()}>
-                <Text style={styles.leaveText}>Leave Table</Text>
-              </Pressable>
             </>
           ) : phase === 'toss' ? (
             <View style={styles.reseatBanner}>
@@ -384,32 +458,18 @@ export function WaitingRoomScreen({ navigation, route }: Props) {
           ) : (
             <View style={styles.reseatBanner}>
               <Text style={styles.reseatText}>
-                Re-seating players after toss...
+                Re-seating players by toss order...
               </Text>
             </View>
           )}
+        </View>
+
         </View>
 
         {/* Bottom Rim Seat (You) */}
         <Animated.View
           style={[
             styles.bottomSeatWrap,
-            phase === 'reseat' && {
-              transform: [
-                {
-                  translateX: reseatAnim.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [-110, 0],
-                  }),
-                },
-                {
-                  translateY: reseatAnim.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [-18, 0],
-                  }),
-                },
-              ],
-            },
           ]}>
           {phase === 'toss' ? (
             <Animated.View
@@ -460,10 +520,7 @@ export function WaitingRoomScreen({ navigation, route }: Props) {
               ) : null}
             </Animated.View>
           ) : null}
-          <View style={styles.avatar}>
-            <AvatarArt name="You" isSelf size={36} />
-          </View>
-          <Text style={styles.seatLabel}>You</Text>
+
         </Animated.View>
 
         {/* Bottom-Right Secure Privacy Notice */}
@@ -474,29 +531,34 @@ export function WaitingRoomScreen({ navigation, route }: Props) {
             </Text>
           </View>
         ) : null}
-      </TableBackground>
-    </SafeAreaView>
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#070E22', padding: 14 },
+  container: { flex: 1, backgroundColor: '#070E22' },
+  tableRect: { top: 70, bottom: 53, left: '9%', right: '9%' },
   felt: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 14,
+    paddingTop: 46,
+    paddingBottom: 12,
   },
-  topSeatsRow: {
-    width: '100%',
-    height: 92,
-    position: 'relative',
-  },
+  topSeatsRow: { width: '100%', height: 92 },
+  seatOverlay: { position: 'absolute', top: 70, bottom: 53, left: '9%', right: '9%' },
+  emptyAvatar: { width: 54, height: 54, borderRadius: 27, backgroundColor: '#0A1022', borderWidth: 2, borderColor: 'rgba(255,255,255,0.25)', borderStyle: 'dashed' },
+  emptyLabel: { color: '#94A3B8', fontFamily: FONTS.semiBold, fontSize: 10, marginTop: 3, backgroundColor: 'rgba(11,21,48,0.9)', paddingHorizontal: 8, borderRadius: 8 },
+  topBar: { position: 'absolute', top: 4, left: 0, right: 0, alignItems: 'center', zIndex: 30 },
+  topBarInner: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: 'rgba(16,27,56,0.94)', borderRadius: 22, borderWidth: 1, borderColor: 'rgba(184,146,58,0.6)', paddingLeft: 6, paddingRight: 14, paddingVertical: 2 },
+  leaveIconBtn: { padding: 5 },
+  topBarText: { color: '#FFFFFF', fontFamily: FONTS.bold, fontSize: 12 },
   absSeat: {
     position: 'absolute',
-    top: 0,
-    marginLeft: -36,
-    width: 72,
+    marginLeft: -56,
+    marginTop: -27,
+    width: 112,
     alignItems: 'center',
     gap: 2,
   },
@@ -519,10 +581,14 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   tossCardWrap: { marginTop: 2, alignItems: 'center', gap: 2 },
+  layer: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 20 },
+  centerOnTable: { position: 'absolute', top: 70, bottom: 53, left: '9%', right: '9%', alignItems: 'center', justifyContent: 'center' },
   overlayCenter: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    backgroundColor: 'rgba(15,28,64,0.92)',
+    borderWidth: 1.5,
+    borderColor: '#B8923A',
     paddingHorizontal: 24,
     paddingVertical: 14,
     borderRadius: 16,
@@ -553,7 +619,10 @@ const styles = StyleSheet.create({
   pillNoticeText: { color: '#FFFFFF', fontFamily: FONTS.medium, fontSize: 12 },
   invite: { color: '#A7F3D0', fontFamily: FONTS.bold, fontSize: 12 },
   leaveBtn: {
-    marginTop: 4,
+    position: 'absolute',
+    top: 12,
+    left: 12,
+    zIndex: 20,
     backgroundColor: COLORS.dangerRed,
     paddingHorizontal: 14,
     paddingVertical: 5,
@@ -569,7 +638,8 @@ const styles = StyleSheet.create({
     borderRadius: 16,
   },
   reseatText: { color: BRAND_COLORS.primary1, fontFamily: FONTS.bold, fontSize: 14 },
-  bottomSeatWrap: { alignItems: 'center', gap: 2 },
+  // You: on the bottom edge of the table, centred, like the game table.
+  bottomSeatWrap: { position: 'absolute', left: '50%', marginLeft: -56, width: 112, bottom: 84, alignItems: 'center', gap: 2 },
   tossWonRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 2 },
   tossWonBadge: {
     backgroundColor: BRAND_COLORS.primary1,

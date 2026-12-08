@@ -420,10 +420,10 @@ C/C++: Hard link from 'C:\Users\santh\.gradle\caches\9.4.1\transforms\7e0f1a5737
 > Task :app:generateReleaseAssets UP-TO-DATE
 > Task :react-native-gesture-handler:generateReleaseAssets UP-TO-DATE
 > Task :react-native-gesture-handler:mergeReleaseAssets UP-TO-DATE
-> Task :app:mergeReleaseGlobalSynthetics UP-TO-DATE
-> Task :app:compileReleaseArtProfile UP-TO-DATE
 > Task :react-native-orientation-locker:generateReleaseAssets UP-TO-DATE
 > Task :react-native-orientation-locker:mergeReleaseAssets UP-TO-DATE
+> Task :app:mergeReleaseGlobalSynthetics UP-TO-DATE
+> Task :app:compileReleaseArtProfile UP-TO-DATE
 > Task :react-native-reanimated:generateReleaseAssets UP-TO-DATE
 > Task :react-native-reanimated:mergeReleaseAssets UP-TO-DATE
 > Task :react-native-safe-area-context:generateReleaseAssets UP-TO-DATE
@@ -459,7 +459,6 @@ C/C++: Hard link from 'C:\Users\santh\.gradle\caches\9.4.1\transforms\7e0f1a5737
 > Task :react-native-svg:prepareLintJarForPublish UP-TO-DATE
 > Task :react-native-gesture-handler:generateReleaseLintModel UP-TO-DATE
 > Task :react-native-gesture-handler:prepareLintJarForPublish UP-TO-DATE
-> Task :app:compressReleaseAssets
 > Task :react-native-orientation-locker:processReleaseJavaRes NO-SOURCE
 > Task :react-native-orientation-locker:createFullJarRelease UP-TO-DATE
 > Task :react-native-orientation-locker:extractProguardFiles UP-TO-DATE
@@ -473,6 +472,7 @@ C/C++: Hard link from 'C:\Users\santh\.gradle\caches\9.4.1\transforms\7e0f1a5737
 > Task :react-native-screens:processReleaseJavaRes UP-TO-DATE
 > Task :react-native-screens:createFullJarRelease UP-TO-DATE
 > Task :react-native-screens:extractProguardFiles UP-TO-DATE
+> Task :app:compressReleaseAssets
 > Task :react-native-screens:generateReleaseLintModel UP-TO-DATE
 > Task :react-native-screens:prepareLintJarForPublish UP-TO-DATE
 > Task :react-native-sound:processReleaseJavaRes UP-TO-DATE
@@ -640,6 +640,6 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/9.4.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 37s
+BUILD SUCCESSFUL in 39s
 460 actionable tasks: 52 executed, 408 up-to-date
 Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.4.1/userguide/configuration_cache_enabling.html

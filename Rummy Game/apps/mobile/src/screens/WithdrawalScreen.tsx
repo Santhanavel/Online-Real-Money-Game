@@ -82,13 +82,13 @@ export function WithdrawalScreen({ navigation }: Props) {
   const wallet = useAppStore(s => s.wallet);
   const bankAccounts = useAppStore(s => s.bankAccounts);
   const removeBankAccount = useAppStore(s => s.removeBankAccount);
-  const debitWalletPaise = useAppStore(s => s.debitWalletPaise);
+  const debitWithdrawalPaise = useAppStore(s => s.debitWithdrawalPaise);
   const [selectedId, setSelectedId] = useState<string | null>(bankAccounts[0]?.id ?? null);
   const [adding, setAdding] = useState(bankAccounts.length === 0);
   const [amountInr, setAmountInr] = useState('');
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
-  const availableInr = Math.floor(wallet.availableBalancePaise / 100);
+  const availableInr = Math.floor((wallet.withdrawablePaise ?? 0) / 100);
   const selected = bankAccounts.find(b => b.id === selectedId) ?? bankAccounts[0];
 
   const confirmRemove = (acc: BankAccount) =>
@@ -102,7 +102,7 @@ export function WithdrawalScreen({ navigation }: Props) {
     const amt = Math.floor(Number(amountInr));
     if (!selected) return setStatus({ ok: false, text: 'Add a bank account first.' });
     if (!Number.isFinite(amt) || amt < MIN_WITHDRAW_INR) return setStatus({ ok: false, text: `Minimum withdrawal is ₹${MIN_WITHDRAW_INR}.` });
-    if (amt > availableInr) return setStatus({ ok: false, text: 'Amount is more than your playable balance.' });
+    if (amt > availableInr) return setStatus({ ok: false, text: 'You can only withdraw your winnings.' });
     setBusy(true);
     try {
       if (token && token !== OFFLINE_TOKEN) {
@@ -117,7 +117,7 @@ export function WithdrawalScreen({ navigation }: Props) {
         });
         await refreshWallet();
       } else {
-        debitWalletPaise(amt * 100);
+        debitWithdrawalPaise(amt * 100);
       }
       setAmountInr('');
       setStatus({ ok: true, text: `₹${amt.toLocaleString('en-IN')} on its way to ${selected.bankName} ${mask(selected.accountNumber)}` });
@@ -139,7 +139,10 @@ export function WithdrawalScreen({ navigation }: Props) {
       />
       <View style={styles.row}>
         <Panel style={styles.amountPanel} glow="rgba(91,192,235,0.5)">
-          <Text style={styles.sectionLabel}>AMOUNT</Text>
+          <View style={styles.wdHead}>
+            <Text style={styles.sectionLabel}>WITHDRAWABLE (WINNINGS)</Text>
+            <Text style={styles.wdValue}>₹{availableInr.toLocaleString('en-IN')}</Text>
+          </View>
           <View style={styles.amountBox}>
             <Text style={styles.rupee}>₹</Text>
             <TextInput
@@ -175,7 +178,7 @@ export function WithdrawalScreen({ navigation }: Props) {
           ) : (
             <View style={styles.hintRow}>
               <GameIcon name="shield" size={13} color={UI.muted} />
-              <Text style={styles.hint}>Min ₹{MIN_WITHDRAW_INR} · Test mode, no real transfer</Text>
+              <Text style={styles.hint}>Only winnings can be withdrawn · Min ₹{MIN_WITHDRAW_INR}</Text>
             </View>
           )}
         </Panel>
@@ -215,6 +218,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   row: { flex: 1, flexDirection: 'row', gap: 14 },
   amountPanel: { width: 270, gap: 10 },
+  wdHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  wdValue: { color: UI.green, fontFamily: FONTS.bold, fontSize: 16 },
   sectionLabel: { color: UI.muted, fontFamily: FONTS.semiBold, fontSize: 11, letterSpacing: 1.2 },
   amountBox: {
     flexDirection: 'row',

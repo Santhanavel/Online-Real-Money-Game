@@ -22,6 +22,7 @@ export type SoundEffect =
   | 'pick_card'
   | 'player_turn'
   | 'shuffle'
+  | 'tap'
   | 'timer_tick'
   | 'tip_appearing'
   | 'toss_win_v1'
@@ -40,7 +41,7 @@ function playRawSound(name: SoundEffect, volume = 0.85): void {
     existing.play();
     return;
   }
-  const instance = new Sound(`${name}.mp3`, Sound.MAIN_BUNDLE, error => {
+  const instance = new Sound(`${name}.wav`, Sound.MAIN_BUNDLE, error => {
     if (error) {
       soundCache.delete(name);
       return;

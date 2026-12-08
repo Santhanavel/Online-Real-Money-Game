@@ -1,0 +1,616 @@
+{
+  "generatedAt": "2026-12-08T05:28:44.884Z",
+  "outputDir": "apps/mobile/src/assets/art",
+  "assets": [
+    {
+      "file": "cards/ace_spades.png",
+      "kind": "card",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/2_spades.png",
+      "kind": "card",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/3_spades.png",
+      "kind": "card",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/4_spades.png",
+      "kind": "card",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/5_spades.png",
+      "kind": "card",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/6_spades.png",
+      "kind": "card",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/7_spades.png",
+      "kind": "card",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/8_spades.png",
+      "kind": "card",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/9_spades.png",
+      "kind": "card",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/10_spades.png",
+      "kind": "card",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/jack_spades.png",
+      "kind": "card",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/queen_spades.png",
+      "kind": "card",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/king_spades.png",
+      "kind": "card",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/ace_hearts.png",
+      "kind": "card",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/2_hearts.png",
+      "kind": "card",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/3_hearts.png",
+      "kind": "card",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/4_hearts.png",
+      "kind": "card",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/5_hearts.png",
+      "kind": "card",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/6_hearts.png",
+      "kind": "card",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/7_hearts.png",
+      "kind": "card",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/8_hearts.png",
+      "kind": "card",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/9_hearts.png",
+      "kind": "card",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/10_hearts.png",
+      "kind": "card",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/jack_hearts.png",
+      "kind": "card",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/queen_hearts.png",
+      "kind": "card",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/king_hearts.png",
+      "kind": "card",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/ace_diamonds.png",
+      "kind": "card",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/2_diamonds.png",
+      "kind": "card",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/3_diamonds.png",
+      "kind": "card",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/4_diamonds.png",
+      "kind": "card",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/5_diamonds.png",
+      "kind": "card",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/6_diamonds.png",
+      "kind": "card",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/7_diamonds.png",
+      "kind": "card",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/8_diamonds.png",
+      "kind": "card",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/9_diamonds.png",
+      "kind": "card",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/10_diamonds.png",
+      "kind": "card",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/jack_diamonds.png",
+      "kind": "card",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/queen_diamonds.png",
+      "kind": "card",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/king_diamonds.png",
+      "kind": "card",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/ace_clubs.png",
+      "kind": "card",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/2_clubs.png",
+      "kind": "card",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/3_clubs.png",
+      "kind": "card",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/4_clubs.png",
+      "kind": "card",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/5_clubs.png",
+      "kind": "card",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/6_clubs.png",
+      "kind": "card",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/7_clubs.png",
+      "kind": "card",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/8_clubs.png",
+      "kind": "card",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/9_clubs.png",
+      "kind": "card",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/10_clubs.png",
+      "kind": "card",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/jack_clubs.png",
+      "kind": "card",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/queen_clubs.png",
+      "kind": "card",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/king_clubs.png",
+      "kind": "card",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/joker_1.png",
+      "kind": "joker",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/joker_2.png",
+      "kind": "joker",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/back.png",
+      "kind": "back",
+      "width": 600,
+      "height": 840,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/pip_spades.png",
+      "kind": "pip",
+      "width": 400,
+      "height": 300,
+      "format": "png",
+      "channels": 4,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/pip_hearts.png",
+      "kind": "pip",
+      "width": 400,
+      "height": 300,
+      "format": "png",
+      "channels": 4,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/pip_diamonds.png",
+      "kind": "pip",
+      "width": 400,
+      "height": 300,
+      "format": "png",
+      "channels": 4,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "cards/pip_clubs.png",
+      "kind": "pip",
+      "width": 400,
+      "height": 300,
+      "format": "png",
+      "channels": 4,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "table/felt.png",
+      "kind": "table",
+      "width": 1600,
+      "height": 700,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    },
+    {
+      "file": "table/room.png",
+      "kind": "table",
+      "width": 1920,
+      "height": 1080,
+      "format": "png",
+      "channels": 3,
+      "space": "srgb",
+      "iccProfile": true
+    }
+  ]
+}

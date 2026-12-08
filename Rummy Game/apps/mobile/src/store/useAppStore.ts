@@ -46,6 +46,7 @@ function savePersistedState(state: AppState) {
     dropAfterMoves: state.dropAfterMoves,
     serverHost: state.serverHost,
     bankAccounts: state.bankAccounts,
+    avatarIndex: state.avatarIndex,
     welcomeCreditGiven: state.welcomeCreditGiven,
   };
   SessionPrefs.setItem(SESSION_KEY, JSON.stringify(payload)).catch(() => {});
@@ -56,6 +57,8 @@ export interface WalletSummary {
   lockedBalancePaise: number;
   pendingDepositPaise: number;
   pendingWithdrawalPaise: number;
+  /** Winnings only: the part of the available balance that can be withdrawn. */
+  withdrawablePaise?: number;
 }
 
 export interface BankAccount {
@@ -96,6 +99,8 @@ interface AppState {
   onlineModeEnabled: boolean;
   serverHost: string;
   bankAccounts: BankAccount[];
+  avatarIndex: number;
+  setAvatarIndex: (i: number) => void;
   welcomeCreditGiven: boolean;
   addBankAccount: (acc: Omit<BankAccount, 'id'>) => void;
   removeBankAccount: (id: string) => void;
@@ -126,6 +131,8 @@ interface AppState {
   debitWalletPaise: (amountPaise: number) => void;
   setDropAfterMoves: (moves: 1 | 2 | 3) => void;
   creditWalletPaise: (amountPaise: number) => void;
+  creditWinningsPaise: (amountPaise: number) => void;
+  debitWithdrawalPaise: (amountPaise: number) => void;
   setTransactions: (transactions: LedgerItem[]) => void;
   setCardTheme: (theme: CardThemeId) => void;
   setSoundEnabled: (enabled: boolean) => void;
@@ -165,6 +172,13 @@ export const useAppStore = create<AppState>(set => ({
   onlineModeEnabled: false,
   serverHost: DEFAULT_SERVER_HOST,
   bankAccounts: [],
+  avatarIndex: 0,
+  setAvatarIndex: avatarIndex =>
+    set(state => {
+      const next = { ...state, avatarIndex };
+      savePersistedState(next);
+      return next;
+    }),
   welcomeCreditGiven: false,
   addBankAccount: acc =>
     set(state => {
@@ -259,6 +273,7 @@ export const useAppStore = create<AppState>(set => ({
           stateCode: parsed.stateCode ?? state.stateCode,
           wallet: parsed.wallet ?? state.wallet,
           cardTheme: 'classic',
+          avatarIndex: typeof parsed.avatarIndex === 'number' ? parsed.avatarIndex : 0,
           bankAccounts: Array.isArray(parsed.bankAccounts) ? parsed.bankAccounts : state.bankAccounts,
           welcomeCreditGiven: Boolean(parsed.welcomeCreditGiven),
           soundEnabled:
@@ -327,6 +342,36 @@ export const useAppStore = create<AppState>(set => ({
         wallet: {
           ...state.wallet,
           availableBalancePaise: Math.max(0, state.wallet.availableBalancePaise - amountPaise),
+          withdrawablePaise: Math.min(
+            state.wallet.withdrawablePaise ?? 0,
+            Math.max(0, state.wallet.availableBalancePaise - amountPaise),
+          ),
+        },
+      };
+      savePersistedState(next);
+      return next;
+    }),
+  creditWinningsPaise: amountPaise =>
+    set(state => {
+      const next = {
+        ...state,
+        wallet: {
+          ...state.wallet,
+          availableBalancePaise: state.wallet.availableBalancePaise + amountPaise,
+          withdrawablePaise: (state.wallet.withdrawablePaise ?? 0) + amountPaise,
+        },
+      };
+      savePersistedState(next);
+      return next;
+    }),
+  debitWithdrawalPaise: amountPaise =>
+    set(state => {
+      const next = {
+        ...state,
+        wallet: {
+          ...state.wallet,
+          availableBalancePaise: Math.max(0, state.wallet.availableBalancePaise - amountPaise),
+          withdrawablePaise: Math.max(0, (state.wallet.withdrawablePaise ?? 0) - amountPaise),
         },
       };
       savePersistedState(next);

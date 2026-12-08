@@ -2,7 +2,9 @@
  * RummyLife original table, avatar and logo artwork (SVG).
  */
 import React, { memo } from 'react';
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Image, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { AVATAR_IMAGES, FELT_BLUE_IMAGE, ROOM_PALACE_IMAGE } from '../../assets/art';
+import { useAppStore } from '../../store/useAppStore';
 import Svg, {
   Circle,
   Defs,
@@ -20,7 +22,20 @@ import { crownPath, SuitGlyph } from './suits';
 
 export const TABLE_ASPECT = 2.58;
 
-/** Oval card table: wooden-navy rail, gold inlay, teal felt. Fills its container. */
+/** Room behind the table: the blurred evening scene, darkened so the table stands out. */
+export const TableRoom = memo(function TableRoom() {
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      <Image source={ROOM_PALACE_IMAGE} style={StyleSheet.absoluteFill} resizeMode="cover" />
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(5,10,26,0.45)' }]} />
+    </View>
+  );
+});
+
+/**
+ * Rectangular card table: slim navy rail with gold stitching, blue felt texture,
+ * a soft centre light and the RummyLife crest printed on the cloth.
+ */
 export const TableArt = memo(function TableArt({
   style,
   showLogo = true,
@@ -28,51 +43,72 @@ export const TableArt = memo(function TableArt({
   style?: StyleProp<ViewStyle>;
   showLogo?: boolean;
 }) {
-  const vw = 1000;
-  const vh = 1000 / TABLE_ASPECT;
-  const cx = vw / 2;
-  const cy = vh / 2;
   return (
     <View style={[StyleSheet.absoluteFill, style]} pointerEvents="none">
-      <Svg width="100%" height="100%" viewBox={`0 0 ${vw} ${vh}`} preserveAspectRatio="none">
-        <Defs>
-          <LinearGradient id="rail" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#2A3352" />
-            <Stop offset="0.5" stopColor="#151B30" />
-            <Stop offset="1" stopColor="#0A0E1C" />
-          </LinearGradient>
-          <RadialGradient id="felt" cx="50%" cy="45%" rx="55%" ry="60%">
-            <Stop offset="0" stopColor="#1C8C83" />
-            <Stop offset="0.65" stopColor="#0F5F5C" />
-            <Stop offset="1" stopColor="#083B3C" />
-          </RadialGradient>
-        </Defs>
-        <Ellipse cx={cx} cy={cy + 6} rx={cx - 4} ry={cy - 4} fill="#000" opacity={0.35} />
-        <Ellipse cx={cx} cy={cy} rx={cx - 8} ry={cy - 10} fill="url(#rail)" />
-        <Ellipse cx={cx} cy={cy} rx={cx - 34} ry={cy - 34} fill="none" stroke="#E8B84A" strokeWidth={3} opacity={0.85} />
-        <Ellipse cx={cx} cy={cy} rx={cx - 42} ry={cy - 42} fill="url(#felt)" />
-        <Ellipse cx={cx} cy={cy} rx={cx - 120} ry={cy - 95} fill="none" stroke="#FFFFFF" strokeOpacity={0.07} strokeWidth={2} />
-        {showLogo && (
-          <G opacity={0.16}>
-            <Path d={crownPath(cx, cy - 34, 70)} fill="#FFFFFF" />
-            <SvgText x={cx} y={cy + 30} fontSize={44} fontFamily="Barlow-Bold" fontWeight="bold" fill="#FFFFFF" textAnchor="middle" letterSpacing={8}>
-              RUMMYLIFE
-            </SvgText>
-          </G>
-        )}
-      </Svg>
+      <View style={tableStyles.rail}>
+        <View style={tableStyles.felt}>
+          <Image source={FELT_BLUE_IMAGE} style={StyleSheet.absoluteFill} resizeMode="cover" />
+          <Svg width="100%" height="100%" viewBox="0 0 600 300" preserveAspectRatio="none" style={StyleSheet.absoluteFill}>
+            <Defs>
+              <RadialGradient id="feltLight" gradientUnits="userSpaceOnUse" cx="270" cy="115" r="380" fx="270" fy="115">
+                <Stop offset="0" stopColor="#78A0FF" stopOpacity={0.16} />
+                <Stop offset="1" stopColor="#030818" stopOpacity={0.45} />
+              </RadialGradient>
+            </Defs>
+            <Rect x="0" y="0" width="600" height="300" fill="url(#feltLight)" />
+            <G fill="none" stroke="#D9BC72" strokeLinecap="round">
+              <Rect x="10" y="10" width="580" height="280" rx="14" strokeWidth={1} strokeDasharray="3 4" opacity={0.55} />
+              <Path d="M22 46 V22 H46 M28 40 V28 H40 M578 46 V22 H554 M572 40 V28 H560 M22 254 V278 H46 M28 260 V272 H40 M578 254 V278 H554 M572 260 V272 H560" strokeWidth={1.6} opacity={0.8} />
+              <Ellipse cx="300" cy="150" rx="120" ry="62" strokeWidth={1} opacity={0.22} />
+              <Ellipse cx="300" cy="150" rx="104" ry="52" strokeWidth={0.6} opacity={0.18} />
+              <Path d="M240 150 C250 120 290 112 300 130 C310 112 350 120 360 150 C350 180 310 188 300 170 C290 188 250 180 240 150 Z" strokeWidth={1} opacity={0.16} />
+            </G>
+          </Svg>
+          {showLogo ? null : null}
+        </View>
+      </View>
     </View>
   );
 });
 
-const AVATAR_PALETTE = [
-  ['#FF8A5B', '#C2410C'],
-  ['#5BC0EB', '#1D4E89'],
-  ['#9BC53D', '#3F6212'],
-  ['#E55381', '#831843'],
-  ['#F4C04E', '#92400E'],
-  ['#A78BFA', '#4C1D95'],
-];
+const tableStyles = StyleSheet.create({
+  rail: {
+    flex: 1,
+    borderRadius: 22,
+    backgroundColor: '#0A1430',
+    borderWidth: 1,
+    borderColor: '#2B3F78',
+    padding: 7,
+    elevation: 10,
+  },
+  stitch: {
+    position: 'absolute',
+    left: 3,
+    right: 3,
+    top: 3,
+    bottom: 3,
+    borderRadius: 23,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: 'rgba(232,184,74,0.55)',
+  },
+  felt: {
+    flex: 1,
+    borderRadius: 16,
+    borderWidth: 2,
+    borderColor: '#B8923A',
+    overflow: 'hidden',
+    backgroundColor: '#12306F',
+  },
+  crest: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: '38%',
+    alignItems: 'center',
+    opacity: 0.18,
+  },
+});
 
 function hash(s: string): number {
   let h = 0;
@@ -82,53 +118,41 @@ function hash(s: string): number {
   return Math.abs(h);
 }
 
-/** Circular avatar with initials. Colour is stable per name. Bots get a visor glyph. */
+/**
+ * Circular illustrated avatar. Your own avatar is the one you picked in Edit Profile;
+ * everyone else gets a stable portrait chosen from their name.
+ */
 export const AvatarArt = memo(function AvatarArt({
   name,
   size = 44,
-  isBot = false,
   isSelf = false,
+  avatarIndex,
 }: {
   name: string;
   size?: number;
   isBot?: boolean;
   isSelf?: boolean;
+  avatarIndex?: number;
 }) {
-  const [light, dark] = AVATAR_PALETTE[hash(name || '?') % AVATAR_PALETTE.length];
-  const initials = (name || '?')
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map(p => p[0]!.toUpperCase())
-    .join('');
-  const gid = `av-${light.slice(1)}`;
+  const chosen = useAppStore(s => s.avatarIndex);
+  const idx = avatarIndex ?? (isSelf ? chosen : hash(name || '?')) % AVATAR_IMAGES.length;
+  const ring = Math.max(2, Math.round(size * 0.06));
   return (
-    <Svg width={size} height={size} viewBox="0 0 100 100">
-      <Defs>
-        <LinearGradient id={gid} x1="0" y1="0" x2="1" y2="1">
-          <Stop offset="0" stopColor={light} />
-          <Stop offset="1" stopColor={dark} />
-        </LinearGradient>
-      </Defs>
-      <Circle cx={50} cy={50} r={48} fill={`url(#${gid})`} stroke={isSelf ? '#E8B84A' : '#FFFFFF'} strokeWidth={isSelf ? 5 : 3} />
-      {isBot ? (
-        <G>
-          <Rect x={26} y={30} width={48} height={36} rx={12} fill="#0B1530" opacity={0.85} />
-          <Circle cx={40} cy={48} r={6} fill="#5EEAD4" />
-          <Circle cx={60} cy={48} r={6} fill="#5EEAD4" />
-          <Rect x={47} y={18} width={6} height={12} rx={3} fill="#0B1530" opacity={0.85} />
-          <Rect x={36} y={72} width={28} height={6} rx={3} fill="#0B1530" opacity={0.6} />
-        </G>
-      ) : (
-        <SvgText x={50} y={63} fontSize={38} fontFamily="Barlow-Bold" fontWeight="bold" fill="#FFFFFF" textAnchor="middle">
-          {initials || '?'}
-        </SvgText>
-      )}
-    </Svg>
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        borderWidth: ring,
+        borderColor: isSelf ? '#E8B84A' : '#FFFFFF',
+        overflow: 'hidden',
+        backgroundColor: '#16244A',
+      }}>
+      <Image source={AVATAR_IMAGES[idx]} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+    </View>
   );
 });
 
-/** RummyLife wordmark with crown + spade emblem. */
 export const BrandLogo = memo(function BrandLogo({
   width = 220,
   compact = false,

@@ -35,18 +35,28 @@ node:events:487
 
 Error: listen EADDRINUSE: address already in use 0.0.0.0:4100
     at Server.setupListenHandle [as _listen2] (node:net:2167:16)
+    at list{"level":50,"time":1796671730622,"service":"royaldeck-backend","err":{"type":"HttpError","message":"User not found","stack":"Error: User not found\n    at DepositService.initiateDeposit (D:\\personal\\Rummy game\\Online-Real-Money-Game\\Rummy Game\\apps\\server\\src\\services\\depositService.ts:49:13)\n    at async sandboxCredit (D:\\personal\\Rummy game\\Online-Real-Money-Game\\Rummy Game\\apps\\server\\src\\routes\\wallet.ts:25:19)\n    at async <anonymous> (D:\\personal\\Rum1:22:22 am [tsx] change in ./src\routes\wallet.ts Rerunning...
+{"level":40,"time":1796673144527,"service":"royaldeck-backend","msg":"Using in-memory database: all data is lost when the server stops"}
+node:events:487
+      throw er; // Unhandled 'error' event
+      ^
+
+Error: listen EADDRINUSE: address already in use 0.0.0.0:4100
+    at Server.setupListenHandle [as _listen2] (node:net:2167:16)
+    at listenInCluster (node:net:2224:12)
+    at node:net:2448:7
+    at process.processTicksAndRejections (node1:22:35 am [tsx] change in ./src\routes\wallet.ts Restarting...
+{"level":40,"time":1796673156832,"service":"royaldeck-backend","msg":"Using in-memory database: all data is lost when the server stops"}
+node:events:487
+      throw er; // Unhandled 'error' event
+      ^
+
+Error: listen EADDRINUSE: address already in use 0.0.0.0:4100
+    at Server.setupListenHandle [as _listen2] (node:net:2167:16)
     at listenInCluster (node:net:2224:12)
     at node:net:2448:7
     at process.processTicksAndRejections (node:internal/process/task_queues:90:21)
 Emitted 'error' event on WebSocketServer instance at:
     at Server.emit (node:events:509:28)
     at emitErrorNT (node:net:2203:8)
-    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
-  code: 'EADDRINUSE',
-  errno: -4091,
-  syscall: 'listen',
-  address: '0.0.0.0',
-  port: 4100
-}
-
-Node.js v24.19.0
+    at process.processTicksAndRejections (node:in{"level":50,"time":1796673498572,"service":"royaldeck-backend","err":{"type":"HttpError","message":"User not found","stack":"Error: User not found\n    at DepositService.initiateDeposit (D:\\personal\\Rummy game\\Online-Real-Money-Game\\Rummy Game\\apps\\server\\src\\services\\depositService.ts:49:13)\n    at async sandboxCredit (D:\\personal\\Rummy game\\Online-Real-Money-Game\\Rummy Game\\apps\\server\\src\\routes\\wallet.ts:25:19)\n    at async <anonymous> (D:\\personal\\Rummy game\\Online-Real-Money-Game\\Rummy Game\\apps\\server\\src\\routes\\wallet.ts:69:9)","statusCode":404},"statusCode":404,"msg":"Unhandled backend error"}

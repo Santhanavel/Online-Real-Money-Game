@@ -15,7 +15,7 @@ export type MainStackParamList = {
   WaitingRoom: {
     tableId: string;
     mode: PoolMode;
-    maxPlayers: 2 | 6;
+    maxPlayers: 2 | 6 | 8;
     entryFeePaise: number;
     inviteCode?: string;
     isOnline?: boolean;
@@ -23,9 +23,12 @@ export type MainStackParamList = {
   GameTable: {
     tableId: string;
     mode: PoolMode;
-    maxPlayers: 2 | 6;
+    maxPlayers: 2 | 6 | 8;
     entryFeePaise: number;
     isOnline?: boolean;
+    /** Start with the waiting / toss / seating stage on this table. */
+    pregame?: boolean;
+    inviteCode?: string;
   };
   Scoreboard: { tableId: string; dealNumber: number };
   Results: { tableId: string; winnerName: string; prizeInr: number };

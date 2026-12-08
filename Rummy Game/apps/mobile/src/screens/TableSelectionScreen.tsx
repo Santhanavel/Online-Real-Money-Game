@@ -14,6 +14,7 @@ import {
   onlineMultiplayerClient,
 } from '../services/onlineMultiplayerClient';
 import { soundManager } from '../services/soundManager';
+import { refreshWallet } from '../services/walletSync';
 import { useAppStore } from '../store/useAppStore';
 import { FONTS } from '../theme/tokens';
 
@@ -39,7 +40,7 @@ const MODE_LABELS: Record<PoolMode, string> = {
 
 export function TableSelectionScreen({ navigation, route }: Props) {
   const { mode, isPractice } = route.params;
-  const [maxPlayers, setMaxPlayers] = useState<2 | 6>(2);
+  const [maxPlayers, setMaxPlayers] = useState<2 | 6 | 8>(2);
   const [joining, setJoining] = useState(false);
   const wallet = useAppStore(s => s.wallet);
   const tables = useAppStore(s => s.tables);
@@ -47,7 +48,6 @@ export function TableSelectionScreen({ navigation, route }: Props) {
   const userId = useAppStore(s => s.userId);
   const onlineModeEnabled = useAppStore(s => s.onlineModeEnabled);
   const syncOnlineTableState = useAppStore(s => s.syncOnlineTableState);
-  const debitWalletPaise = useAppStore(s => s.debitWalletPaise);
   const availableInr = (wallet.availableBalancePaise / 100).toFixed(2);
 
   const handleJoin = async (entryInr: number) => {
@@ -63,15 +63,27 @@ export function TableSelectionScreen({ navigation, route }: Props) {
         showDialog('Sign In Required', 'Please log in with OTP to play online.');
         return;
       }
+      if (wallet.availableBalancePaise < entryInr * 100) {
+        showDialog(
+          'Insufficient Balance',
+          `This table needs ₹${entryInr}. You have ₹${availableInr}.`,
+          [
+            { text: 'Cancel', style: 'cancel' },
+            { text: 'Add Cash', onPress: () => navigation.navigate('Deposit') },
+          ],
+          { icon: 'coins' },
+        );
+        return;
+      }
       try {
         setJoining(true);
         soundManager.playWithHaptic('lobby_game_type_tab_sound', 15);
-        // Non-cash test tables (entryFeePaise: 0) until real-money approvals are enabled
         const res = await onlineMultiplayerClient.joinPublicTable(token, {
           mode,
           maxPlayers,
-          entryFeePaise: 0,
+          entryFeePaise: entryInr * 100,
         });
+        refreshWallet();
         const mapped = mapServerStateToLocalMatchState(res.state, userId);
         syncOnlineTableState(res.state.config.tableId, mapped, {
           serverVersion: res.state.version,
@@ -79,7 +91,8 @@ export function TableSelectionScreen({ navigation, route }: Props) {
           inviteCode: res.state.config.inviteCode,
           winnerId: res.state.winnerId,
         });
-        navigation.navigate('WaitingRoom', {
+        navigation.navigate('GameTable', {
+          pregame: true,
           tableId: res.state.config.tableId,
           mode,
           maxPlayers,
@@ -98,38 +111,26 @@ export function TableSelectionScreen({ navigation, route }: Props) {
       return;
     }
 
-    const feePaise = entryInr * 100;
-    if (wallet.availableBalancePaise < feePaise) {
-      showDialog(
-        'Insufficient Balance',
-        `You need ₹${entryInr} to join this table.`,
-        [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Add Cash', onPress: () => navigation.navigate('Deposit') },
-        ],
-      );
-      return;
-    }
-    debitWalletPaise(feePaise);
     soundManager.playWithHaptic('lobby_game_type_tab_sound', 15);
-    navigation.navigate('WaitingRoom', {
+    navigation.navigate('GameTable', {
+          pregame: true,
       tableId: `tbl_bot_${Date.now()}`,
       mode,
       maxPlayers,
-      entryFeePaise: feePaise,
+      entryFeePaise: 0,
       isOnline: false,
     });
   };
 
   const meta = POOL_MODES.find(m => m.id === mode) ?? POOL_MODES[1];
   const cfg = getPoolConfig(mode);
-  const onlineFree = onlineModeEnabled && !isPractice;
+  const isCash = onlineModeEnabled && !isPractice;
 
   return (
     <Screen testID="route-TableSelection">
       <ScreenHeader
         title={MODE_LABELS[mode]}
-        subtitle={onlineFree ? 'Online tables · free test entry' : `Practice vs bots · out at ${cfg.limit} pts`}
+        subtitle={isCash ? `Online cash tables · out at ${cfg.limit} pts` : `Free practice vs bots · out at ${cfg.limit} pts`}
         onBack={() => navigation.goBack()}
         right={
           <View style={styles.headRight}>
@@ -137,30 +138,36 @@ export function TableSelectionScreen({ navigation, route }: Props) {
               <GameIcon name="help" size={14} color={UI.muted} />
               <Text style={styles.rulesText}>Rules</Text>
             </Pressable>
-            <View style={styles.toggleRow}>
-              {([2, 6] as const).map(count => {
-                const on = maxPlayers === count;
-                return (
-                  <Pressable
-                    key={count}
-                    style={[styles.toggleBtn, on && { backgroundColor: meta.accent }]}
-                    onPress={() => setMaxPlayers(count)}>
-                    <GameIcon name="user" size={14} color={on ? '#0B1530' : UI.muted} />
-                    <Text style={[styles.toggleText, on && styles.toggleTextActive]}>{count} Players</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-            <Pressable onPress={() => navigation.navigate('Deposit')}>
-              <BalancePill amountInr={availableInr} />
-            </Pressable>
+            {isCash ? (
+              <Pressable onPress={() => navigation.navigate('Deposit')}>
+                <BalancePill amountInr={availableInr} />
+              </Pressable>
+            ) : null}
           </View>
         }
       />
 
+      {/* Player count, centred under the header */}
+      <View style={styles.toggleWrap}>
+      <View style={styles.toggleRow}>
+        {(isCash ? ([2, 6] as const) : ([2, 6, 8] as const)).map(count => {
+          const on = maxPlayers === count;
+          return (
+            <Pressable
+              key={count}
+              style={[styles.toggleBtn, on && { backgroundColor: meta.accent }]}
+              onPress={() => setMaxPlayers(count)}>
+              <GameIcon name="user" size={14} color={on ? '#0B1530' : UI.muted} />
+              <Text style={[styles.toggleText, on && styles.toggleTextActive]}>{count} Players</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      </View>
+
       <View style={styles.grid}>
         {STAKES.map(stake => {
-          const short = !onlineFree && wallet.availableBalancePaise < stake.inr * 100;
+          const short = isCash && wallet.availableBalancePaise < stake.inr * 100;
           const pool = stake.inr * maxPlayers;
           return (
             <Pressable
@@ -185,15 +192,15 @@ export function TableSelectionScreen({ navigation, route }: Props) {
                 </Svg>
               </View>
               <View style={styles.stakeTop}>
-                <CoinStack amount={stake.inr / 2} size={34} />
+                <CoinStack amount={stake.inr / 2} size={28} />
                 <View>
                   <Text style={styles.entryLabel}>ENTRY</Text>
-                  <Text style={styles.stakeLabel}>{onlineFree ? 'FREE' : stake.label}</Text>
+                  <Text style={styles.stakeLabel}>{isCash ? stake.label : 'FREE'}</Text>
                 </View>
               </View>
               <View style={styles.prizeRow}>
                 <GameIcon name="trophy" size={13} color={UI.gold} />
-                <Text style={styles.prizeText}>Pool ₹{pool.toLocaleString('en-IN')}</Text>
+                <Text style={styles.prizeText}>{isCash ? `Pool ₹${pool.toLocaleString('en-IN')}` : `Practice · ${stake.label} table`}</Text>
               </View>
               <View style={[styles.playBar, { backgroundColor: short ? 'rgba(255,255,255,0.12)' : meta.accent }]}>
                 <Text style={[styles.playText, short && { color: UI.muted }]}>{short ? 'ADD CASH' : 'PLAY'}</Text>
@@ -221,10 +228,12 @@ const styles = StyleSheet.create({
   toggleBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 5, borderRadius: 15 },
   toggleText: { color: UI.muted, fontFamily: FONTS.bold, fontSize: 12 },
   toggleTextActive: { color: '#0B1530' },
-  grid: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 12, alignContent: 'center', justifyContent: 'center' },
+  toggleWrap: { alignItems: 'center', marginTop: 2, marginBottom: 6 },
+  grid: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 14, alignContent: 'center', justifyContent: 'center', paddingHorizontal: 40 },
+  // Square table buttons.
   stakeCard: {
-    width: '23%',
-    height: '46%',
+    width: 122,
+    aspectRatio: 1,
     borderRadius: 16,
     borderWidth: 1.5,
     overflow: 'hidden',
@@ -232,11 +241,11 @@ const styles = StyleSheet.create({
   },
   short: { opacity: 0.6 },
   pressed: { transform: [{ scale: 0.97 }] },
-  stakeTop: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingTop: 10 },
+  stakeTop: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingTop: 10 },
   entryLabel: { color: UI.muted, fontFamily: FONTS.semiBold, fontSize: 9, letterSpacing: 1.2 },
-  stakeLabel: { color: UI.text, fontFamily: FONTS.bold, fontSize: 20 },
-  prizeRow: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12 },
-  prizeText: { color: '#FDE68A', fontFamily: FONTS.semiBold, fontSize: 11 },
+  stakeLabel: { color: UI.text, fontFamily: FONTS.bold, fontSize: 18 },
+  prizeRow: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10 },
+  prizeText: { color: '#FDE68A', fontFamily: FONTS.semiBold, fontSize: 10, flexShrink: 1 },
   playBar: { alignItems: 'center', paddingVertical: 6 },
   playText: { color: '#0B1530', fontFamily: FONTS.bold, fontSize: 12, letterSpacing: 1.5 },
 });

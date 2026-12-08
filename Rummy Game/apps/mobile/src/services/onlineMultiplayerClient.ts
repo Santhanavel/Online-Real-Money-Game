@@ -290,7 +290,7 @@ class OnlineMultiplayerClient {
 
   joinPublicTable(
     token: string,
-    params: { mode: PoolMode; maxPlayers: 2 | 6; entryFeePaise: number },
+    params: { mode: PoolMode; maxPlayers: 2 | 6 | 8; entryFeePaise: number },
   ): Promise<ServerTableResponse> {
     return apiRequest<ServerTableResponse>('/tables/join', {
       method: 'POST',
@@ -301,7 +301,7 @@ class OnlineMultiplayerClient {
 
   createPrivateTable(
     token: string,
-    params: { mode: PoolMode; maxPlayers: 2 | 6; entryFeePaise: number },
+    params: { mode: PoolMode; maxPlayers: 2 | 6 | 8; entryFeePaise: number },
   ): Promise<ServerTableResponse> {
     return apiRequest<ServerTableResponse>('/tables/private', {
       method: 'POST',

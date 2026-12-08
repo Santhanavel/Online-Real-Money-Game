@@ -5,6 +5,7 @@ import {
   StyleSheet,
   Text,
   View,
+  Linking,
 } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -43,6 +44,29 @@ const MODE_TILES: ModeTile[] = POOL_MODES.map(m => ({
 }));
 
 export function LobbyScreen({ navigation }: Props) {
+  // Deep link: rummylife://practice?players=8&mode=pool_101 opens a practice table.
+  useEffect(() => {
+    const open = (url?: string | null) => {
+      if (!url || !url.startsWith('rummylife://practice')) return;
+      const q = url.split('?')[1] ?? '';
+      const params = Object.fromEntries(q.split('&').filter(Boolean).map(kv => kv.split('=')));
+      const players = Number(params.players);
+      const maxPlayers = players === 6 || players === 8 ? players : 2;
+      const mode = ['pool_61', 'pool_101', 'pool_201', 'pool_241'].includes(params.mode) ? params.mode : 'pool_101';
+      navigation.navigate('GameTable', {
+        pregame: true,
+        tableId: `tbl_bot_${Date.now()}`,
+        mode,
+        maxPlayers,
+        entryFeePaise: 0,
+        isOnline: false,
+      });
+    };
+    Linking.getInitialURL().then(open).catch(() => undefined);
+    const sub = Linking.addEventListener('url', e => open(e.url));
+    return () => sub.remove();
+  }, [navigation]);
+
   const wallet = useAppStore(s => s.wallet);
   const displayName = useAppStore(s => s.displayName);
   const tables = useAppStore(s => s.tables);
@@ -82,11 +106,6 @@ export function LobbyScreen({ navigation }: Props) {
         <View style={styles.header}>
           <View>
             <BrandLogo width={140} />
-            <Pressable onPress={() => setOnlineModeEnabled(!onlineModeEnabled)}>
-              <Text style={styles.onlineTotal}>
-                {onlineModeEnabled ? '● Online Multiplayer · tap to switch' : '● Offline Bot Practice · tap for Online'}
-              </Text>
-            </Pressable>
           </View>
 
           <View style={styles.headerRight}>
@@ -141,30 +160,6 @@ export function LobbyScreen({ navigation }: Props) {
               </Text>
             </Pressable>
 
-            <Pressable
-              style={styles.railBtn}
-              onPress={() => {
-                setRailTab('tournaments');
-                navigation.navigate('Pool101');
-              }}>
-              <IconBadge name="help" size={40} color={railTab === 'tournaments' ? '#0B1530' : '#9FB3D1'} from={railTab === 'tournaments' ? '#FFE08A' : '#16244A'} to={railTab === 'tournaments' ? '#D9982B' : '#0B1530'} ring={railTab === 'tournaments' ? '#E8B84A' : 'rgba(255,255,255,0.12)'} />
-              <Text
-                style={[styles.railLabel, railTab === 'tournaments' && styles.railLabelActive]}>
-                RULES
-              </Text>
-            </Pressable>
-
-            <Pressable
-              style={styles.railBtn}
-              onPress={() => {
-                setRailTab('my_games');
-                navigation.navigate('Wallet');
-              }}>
-              <IconBadge name="wallet" size={40} color={railTab === 'my_games' ? '#0B1530' : '#9FB3D1'} from={railTab === 'my_games' ? '#FFE08A' : '#16244A'} to={railTab === 'my_games' ? '#D9982B' : '#0B1530'} ring={railTab === 'my_games' ? '#E8B84A' : 'rgba(255,255,255,0.12)'} />
-              <Text style={[styles.railLabel, railTab === 'my_games' && styles.railLabelActive]}>
-                WALLET
-              </Text>
-            </Pressable>
           </View>
 
           <View style={styles.rightContent}>
@@ -190,7 +185,6 @@ export function LobbyScreen({ navigation }: Props) {
                       <ModeTileArt limit={getPoolConfig(tile.id).limit} accent={tile.border} bg={tile.bg} width={tileSize.w} height={tileSize.h} />
                     </View>
                     <View style={styles.tileContent}>
-                      <Text style={[styles.modeNumber, { color: tile.border }]}>{getPoolConfig(tile.id).limit}</Text>
                       <Text style={styles.modeTitle}>POOL RUMMY</Text>
                     </View>
                   </Pressable>
@@ -294,14 +288,16 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   leftRail: {
-    width: 68,
+    width: 76,
+    alignSelf: 'center',
     backgroundColor: 'rgba(15,26,56,0.85)',
     borderRadius: 20,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.12)',
-    paddingVertical: 8,
+    paddingVertical: 16,
     alignItems: 'center',
-    justifyContent: 'space-around',
+    justifyContent: 'center',
+    gap: 22,
   },
   railBtn: {
     alignItems: 'center',
@@ -404,7 +400,8 @@ const styles = StyleSheet.create({
     gap: TILE_GAP,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 4,
+    paddingTop: 0,
+    paddingBottom: 28,
   },
   modeTile: {
     borderRadius: 18,
@@ -412,7 +409,7 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   tilePressed: { transform: [{ scale: 0.96 }] },
-  tileContent: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 18, gap: 2 },
+  tileContent: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 14, gap: 2 },
   modeNumber: { fontFamily: FONTS.bold, fontSize: 46, lineHeight: 50 },
   playChip: { borderRadius: 10, paddingHorizontal: 10, paddingVertical: 3, marginTop: 4 },
   playChipText: { color: '#0B1530', fontFamily: FONTS.bold, fontSize: 10, letterSpacing: 0.8 },
@@ -426,7 +423,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 6,
   },
-  modeTitle: { color: '#FFFFFF', fontFamily: FONTS.bold, fontSize: 13, letterSpacing: 2 },
+  modeTitle: { color: '#FFFFFF', fontFamily: FONTS.bold, fontSize: 14, letterSpacing: 2.4 },
   playingText: {
     color: '#FDE68A',
     fontFamily: FONTS.semiBold,

@@ -6,32 +6,51 @@ export interface SeatCoord {
 }
 
 /**
- * Exact REA top-rim opponent coordinates from module_1614.js (PLAYER_COORDINATES),
- * keyed by the number of seated non-self opponents (1..5).
+ * Opponent seats on the rectangular table, keyed by opponent count (1..7).
+ * x and y are percentages of the table box: y = 0 is the top edge, x = 0 / 100
+ * the left / right edges. The device owner always sits at bottom centre (50, 100).
+ * Listed from the bottom-left, up the left side, across the top, down the right.
  */
 export const PLAYER_COORDINATES: Record<number, SeatCoord[]> = {
   1: [{ x: 50, y: 0 }],
   2: [
-    { x: 25, y: 0 },
-    { x: 75, y: 0 },
+    { x: 30, y: 0 },
+    { x: 70, y: 0 },
   ],
   3: [
-    { x: 20, y: 0 },
+    { x: 25, y: 0 },
     { x: 50, y: 0 },
-    { x: 80, y: 0 },
+    { x: 75, y: 0 },
   ],
   4: [
-    { x: 15, y: 26 },
-    { x: 35, y: 0 },
-    { x: 65, y: 0 },
-    { x: 85, y: 26 },
+    { x: 0, y: 50 },
+    { x: 33, y: 0 },
+    { x: 67, y: 0 },
+    { x: 100, y: 50 },
   ],
   5: [
-    { x: 15, y: 26 },
-    { x: 30, y: 0 },
+    { x: 0, y: 50 },
+    { x: 25, y: 0 },
     { x: 50, y: 0 },
-    { x: 70, y: 0 },
-    { x: 85, y: 26 },
+    { x: 75, y: 0 },
+    { x: 100, y: 50 },
+  ],
+  6: [
+    { x: 0, y: 66 },
+    { x: 0, y: 30 },
+    { x: 33, y: 0 },
+    { x: 67, y: 0 },
+    { x: 100, y: 30 },
+    { x: 100, y: 66 },
+  ],
+  7: [
+    { x: 0, y: 66 },
+    { x: 0, y: 30 },
+    { x: 25, y: 0 },
+    { x: 50, y: 0 },
+    { x: 75, y: 0 },
+    { x: 100, y: 30 },
+    { x: 100, y: 66 },
   ],
 };
 
@@ -87,7 +106,7 @@ export function separateMeAndRestPlayers<T extends { id: string; seatPosition?: 
 export function getRestPlayersWithCoordinates<T extends { id: string }>(
   restPlayers: T[],
 ): Array<T & { xPercent: number; yPercent: number }> {
-  const count = Math.max(1, Math.min(5, restPlayers.length));
+  const count = Math.max(1, Math.min(7, restPlayers.length));
   const coords = PLAYER_COORDINATES[count] ?? PLAYER_COORDINATES[1];
   return restPlayers.map((p, idx) => {
     // Anti-clockwise from bottom-center: first opponent sits on the right (85%) -> top -> left (15%)
@@ -125,7 +144,8 @@ export function getTableSeatLayout(
   const playerEliminated =
     playerLimit != null ? match.playerGameScore >= playerLimit : false;
   const playerDropped =
-    match.phase === 'ended' && match.lastDealResult?.reason === 'drop';
+    Boolean(match.playerDropped) ||
+    (match.phase === 'ended' && match.lastDealResult?.reason === 'drop');
 
   const allSeats: Omit<TableSeatInfo, 'xPercent' | 'yPercent'>[] = [
     {

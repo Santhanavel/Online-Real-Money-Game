@@ -1,0 +1,7 @@
+{
+  "name": "rummylife-card-art",
+  "private": true,
+  "description": "Programmatic SVG -> PNG generator for the Chinese dragon deck, table felt and room art.",
+  "scripts": { "generate": "node generate.js", "validate": "node validate.js" },
+  "dependencies": { "sharp": "^0.34.0" }
+}

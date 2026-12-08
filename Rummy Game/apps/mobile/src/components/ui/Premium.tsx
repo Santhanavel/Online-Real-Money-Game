@@ -33,24 +33,25 @@ export const UI = {
 export function Backdrop() {
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      <Svg width="100%" height="100%">
+      {/* Fixed 100x100 user space so the radial glows render as soft circles on Android. */}
+      <Svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">
         <Defs>
           <LinearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
             <Stop offset="0" stopColor="#0B1530" />
             <Stop offset="1" stopColor="#050A1A" />
           </LinearGradient>
-          <RadialGradient id="glowGold" cx="85%" cy="0%" r="55%">
-            <Stop offset="0" stopColor="#E8B84A" stopOpacity={0.16} />
+          <RadialGradient id="glowGold" gradientUnits="userSpaceOnUse" cx="88" cy="0" r="60" fx="88" fy="0">
+            <Stop offset="0" stopColor="#E8B84A" stopOpacity={0.18} />
             <Stop offset="1" stopColor="#E8B84A" stopOpacity={0} />
           </RadialGradient>
-          <RadialGradient id="glowTeal" cx="5%" cy="100%" r="55%">
-            <Stop offset="0" stopColor="#2DD4BF" stopOpacity={0.12} />
+          <RadialGradient id="glowTeal" gradientUnits="userSpaceOnUse" cx="5" cy="100" r="60" fx="5" fy="100">
+            <Stop offset="0" stopColor="#2DD4BF" stopOpacity={0.14} />
             <Stop offset="1" stopColor="#2DD4BF" stopOpacity={0} />
           </RadialGradient>
         </Defs>
-        <Rect x="0" y="0" width="100%" height="100%" fill="url(#bgGrad)" />
-        <Rect x="0" y="0" width="100%" height="100%" fill="url(#glowGold)" />
-        <Rect x="0" y="0" width="100%" height="100%" fill="url(#glowTeal)" />
+        <Rect x="0" y="0" width="100" height="100" fill="url(#bgGrad)" />
+        <Rect x="0" y="0" width="100" height="100" fill="url(#glowGold)" />
+        <Rect x="0" y="0" width="100" height="100" fill="url(#glowTeal)" />
       </Svg>
     </View>
   );

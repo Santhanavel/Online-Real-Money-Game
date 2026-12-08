@@ -9,6 +9,7 @@ interface ServerWallet {
   locked_balance_paise: number;
   pending_deposit_paise: number;
   pending_withdrawal_paise: number;
+  withdrawable_paise?: number;
 }
 
 interface ServerLedgerRow {
@@ -42,6 +43,7 @@ export function applyServerWallet(w: ServerWallet) {
     lockedBalancePaise: Number(w.locked_balance_paise),
     pendingDepositPaise: Number(w.pending_deposit_paise),
     pendingWithdrawalPaise: Number(w.pending_withdrawal_paise),
+    withdrawablePaise: Number(w.withdrawable_paise ?? 0),
   });
 }
 

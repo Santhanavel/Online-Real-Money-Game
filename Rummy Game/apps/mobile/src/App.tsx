@@ -3,6 +3,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppState, StatusBar, StyleSheet, View } from 'react-native';
+import { AppDialogHost } from './components/ui/AppDialog';
 import { RootNavigator } from './navigation/RootNavigator';
 import { useAppStore } from './store/useAppStore';
 
@@ -35,6 +36,7 @@ export function App() {
         ) : (
           <View style={styles.loading} />
         )}
+        <AppDialogHost />
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );
@@ -46,7 +48,7 @@ const styles = StyleSheet.create({
   },
   loading: {
     flex: 1,
-    backgroundColor: '#240507',
+    backgroundColor: '#070E22',
   },
 });
 

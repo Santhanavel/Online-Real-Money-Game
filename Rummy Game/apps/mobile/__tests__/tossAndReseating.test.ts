@@ -90,8 +90,8 @@ describe('REA Toss & Reseating Replication Suite (Phase 6)', () => {
     // Anti-clockwise seat order: Alice -> Bob (right, 75%) -> Cara (left, 25%)
     const layoutAlice = getTableSeatLayout(viewAlice, { includeEliminated: false, playerLimit: 101 });
     expect(layoutAlice.rest.map(r => ({ id: r.id, x: r.xPercent }))).toEqual([
-      { id: 'u2', x: 75 },
-      { id: 'u3', x: 25 },
+      { id: 'u2', x: 70 },
+      { id: 'u3', x: 30 },
     ]);
   });
 
@@ -107,9 +107,9 @@ describe('REA Toss & Reseating Replication Suite (Phase 6)', () => {
     };
     const layout = getTableSeatLayout(afterElim, { includeEliminated: false, playerLimit: 101 });
     expect(layout.rest.map(r => ({ id: r.id, x: r.xPercent }))).toEqual([
-      { id: 'bot_0', x: 80 },
+      { id: 'bot_0', x: 75 },
       { id: 'bot_2', x: 50 },
-      { id: 'bot_4', x: 20 },
+      { id: 'bot_4', x: 25 },
     ]);
   });
 
@@ -141,8 +141,8 @@ describe('REA Toss & Reseating Replication Suite (Phase 6)', () => {
       'me',
     );
     expect(getRestPlayersWithCoordinates(rest).map(r => ({ id: r.id, x: r.xPercent }))).toEqual([
-      { id: 'p2', x: 75 },
-      { id: 'p3', x: 25 },
+      { id: 'p2', x: 70 },
+      { id: 'p3', x: 30 },
     ]);
   });
 });

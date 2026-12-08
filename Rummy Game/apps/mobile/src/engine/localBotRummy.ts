@@ -51,7 +51,7 @@ export interface DealResult {
 export interface LocalMatchState {
   mode: PoolMode;
   entryFeePaise: number;
-  maxPlayers?: 2 | 6;
+  maxPlayers?: 2 | 6 | 8;
   dealNumber: number;
   tossWinner: 'player' | 'bot';
   turn: string;
@@ -83,6 +83,10 @@ export interface LocalMatchState {
   tossShown?: boolean;
   nextDealDeadlineAt?: number;
   declareWaitDeadlineAt?: number;
+  /** Player dropped (or wrong show) this deal; others keep playing. */
+  playerDropped?: boolean;
+  /** Points the player took for that drop / wrong show. */
+  playerDropPoints?: number;
   lastActionText: string;
   lastDealResult: DealResult | null;
   dealHistory: DealResult[];
@@ -90,7 +94,7 @@ export interface LocalMatchState {
   splitSettledInr?: number | null;
 }
 
-const BOT_NAMES_6P = ['Arjun', 'Priya', 'Kavin', 'Advika', 'Jeevan'];
+const BOT_NAMES_6P = ['Arjun', 'Priya', 'Kavin', 'Advika', 'Jeevan', 'Meera', 'Ravi'];
 
 const SUITS: Exclude<CardSuit, 'joker'>[] = ['spades', 'hearts', 'clubs', 'diamonds'];
 const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
@@ -114,9 +118,9 @@ export function getPoolConfig(mode: PoolMode): {
   }
 }
 
-export function createShuffledDoubleDeck(): RummyCard[] {
+export function createShuffledDoubleDeck(deckCount = 2): RummyCard[] {
   const deck: RummyCard[] = [];
-  for (let d = 0; d < 2; d++) {
+  for (let d = 0; d < deckCount; d++) {
     for (const suit of SUITS) {
       for (const rank of RANKS) {
         deck.push({
@@ -397,13 +401,110 @@ export function hasValidDeclarationStructure(hand: RummyCard[], wildRank: string
 export function getNextActiveTurn(
   currentTurn: string,
   opponents: BotPlayerState[] = [],
+  playerOut = false,
 ): string {
-  const activeOpps = opponents.filter(o => !o.dropped && !o.eliminated);
-  const order = ['player', ...activeOpps.map(o => o.id)];
-  if (order.length <= 1) return 'player';
-  const idx = order.indexOf(currentTurn);
-  if (idx === -1) return 'player';
-  return order[(idx + 1) % order.length];
+  // Seat order is fixed (player, then opponents in seat order); dropped or
+  // eliminated players are skipped but keep their place in the order.
+  const fullOrder = ['player', ...opponents.map(o => o.id)];
+  const isActive = (id: string) =>
+    id === 'player' ? !playerOut : opponents.some(o => o.id === id && !o.dropped && !o.eliminated);
+  const start = fullOrder.indexOf(currentTurn);
+  for (let step = 1; step <= fullOrder.length; step++) {
+    const id = fullOrder[((start < 0 ? 0 : start) + step) % fullOrder.length];
+    if (isActive(id)) return id;
+  }
+  return playerOut ? opponents.find(o => !o.dropped && !o.eliminated)?.id ?? 'player' : 'player';
+}
+
+/** Players still playing this deal (not dropped, not eliminated). */
+export function countActivePlayers(state: Pick<LocalMatchState, 'opponents' | 'playerDropped'>): number {
+  const opps = (state.opponents ?? []).filter(o => !o.dropped && !o.eliminated).length;
+  return opps + (state.playerDropped ? 0 : 1);
+}
+
+/**
+ * Points for a bot's hand using its best grouping (bots do not arrange cards
+ * by hand). Greedy: pure runs first, then sets, then runs/sets completed with
+ * wild cards. Same counting rule as evaluateHandMelds; capped at 80.
+ */
+export function scoreBotHand(hand: RummyCard[], wildRank: string): number {
+  const wilds = hand.filter(c => isWildCard(c, wildRank));
+  let free = hand.filter(c => !isWildCard(c, wildRank));
+  let wildLeft = wilds.length;
+  let pure = 0;
+  let seqs = 0;
+  const pts = (cards: RummyCard[]) => cards.reduce((s, c) => s + getCardPoints(c, wildRank), 0);
+  const allPts = pts(free);
+
+  // 1) pure runs (A low or high), longest first
+  const takeRun = (minLen: number): RummyCard[] | null => {
+    let best: RummyCard[] | null = null;
+    for (const suit of SUITS) {
+      const bySlot = new Map<number, RummyCard>();
+      for (const c of free) {
+        if (c.suit !== suit) continue;
+        const v = rankNumericValue(c.rank);
+        if (!bySlot.has(v)) bySlot.set(v, c);
+        if (v === 1 && !bySlot.has(14)) bySlot.set(14, c);
+      }
+      let run: RummyCard[] = [];
+      for (let v = 1; v <= 14; v++) {
+        const c = bySlot.get(v);
+        if (c && !run.includes(c)) {
+          run.push(c);
+          if (run.length >= minLen && (!best || run.length > best.length)) best = [...run];
+        } else {
+          run = c ? [c] : [];
+        }
+      }
+    }
+    return best;
+  };
+  for (let r = takeRun(3); r; r = takeRun(3)) {
+    const used = r;
+    free = free.filter(c => !used.includes(c));
+    pure++;
+    seqs++;
+  }
+  const pureFree = free;
+
+  // 2) natural sets (3-4 distinct suits of one rank)
+  let setFree = [...free];
+  for (const rank of RANKS) {
+    const seen = new Set<string>();
+    const grp = setFree.filter(c => c.rank === rank && !seen.has(c.suit) && seen.add(c.suit));
+    if (grp.length >= 3) setFree = setFree.filter(c => !grp.includes(c));
+  }
+
+  // 3) near-melds completed with wilds, highest value first
+  type Pair = { cards: RummyCard[]; isSeq: boolean; value: number };
+  const pairs: Pair[] = [];
+  for (let i = 0; i < setFree.length; i++) {
+    for (let j = i + 1; j < setFree.length; j++) {
+      const a = setFree[i];
+      const b = setFree[j];
+      if (a.rank === b.rank && a.suit !== b.suit) {
+        pairs.push({ cards: [a, b], isSeq: false, value: pts([a, b]) });
+      } else if (a.suit === b.suit) {
+        const gap = Math.abs(rankNumericValue(a.rank) - rankNumericValue(b.rank));
+        if (gap === 1 || gap === 2) pairs.push({ cards: [a, b], isSeq: true, value: pts([a, b]) });
+      }
+    }
+  }
+  pairs.sort((x, y) => Number(y.isSeq) - Number(x.isSeq) || y.value - x.value);
+  for (const pr of pairs) {
+    if (wildLeft <= 0) break;
+    if (!pr.cards.every(c => setFree.includes(c))) continue;
+    setFree = setFree.filter(c => !pr.cards.includes(c));
+    wildLeft--;
+    if (pr.isSeq) seqs++;
+  }
+
+  let total: number;
+  if (pure >= 1 && seqs >= 2) total = pts(setFree);
+  else if (pure >= 1) total = pts(pureFree);
+  else total = allPts;
+  return Math.min(80, total);
 }
 
 export function startNewDeal(
@@ -414,18 +515,19 @@ export function startNewDeal(
   botGameScore = 0,
   dealHistory: DealResult[] = [],
   forcedTossWinner?: string,
-  maxPlayers: 2 | 6 = 2,
+  maxPlayers: 2 | 6 | 8 = 2,
   prevOpponents?: BotPlayerState[],
 ): LocalMatchState {
-  const deck = createShuffledDoubleDeck();
+  // 8-player tables play with three decks; others with two.
+  const deck = createShuffledDoubleDeck(maxPlayers === 8 ? 3 : 2);
   const limit = getPoolConfig(mode).limit;
   let offset = 0;
   const playerHandRaw = deck.slice(offset, offset + 13);
   offset += 13;
 
   const opponents: BotPlayerState[] = [];
-  if (maxPlayers === 6) {
-    for (let i = 0; i < 5; i++) {
+  if (maxPlayers > 2) {
+    for (let i = 0; i < maxPlayers - 1; i++) {
       const prev = prevOpponents?.[i];
       const gScore = prev?.gameScore ?? 0;
       const eliminated = prev ? prev.eliminated || gScore >= limit : false;
@@ -613,7 +715,7 @@ export function performBotTurn(state: LocalMatchState): {
   }
 
   if (!picked) {
-    const nextTurn = getNextActiveTurn(activeBot.id, opponents);
+    const nextTurn = getNextActiveTurn(activeBot.id, opponents, state.playerDropped);
     return {
       drewFrom: 'closed',
       discarded: topOpen ?? botHand[0],
@@ -664,7 +766,7 @@ export function performBotTurn(state: LocalMatchState): {
   const nextOpponents = opponents.map(o =>
     o.id === activeBot.id ? { ...o, hand: finalBotHand } : o,
   );
-  const nextTurn = getNextActiveTurn(activeBot.id, nextOpponents);
+  const nextTurn = getNextActiveTurn(activeBot.id, nextOpponents, state.playerDropped);
 
   return {
     drewFrom,
@@ -685,4 +787,17 @@ export function performBotTurn(state: LocalMatchState): {
         : `${activeBot.name} picked from ${drewFrom === 'open' ? 'Open' : 'Closed'} Deck & discarded ${discarded.rank}`,
     },
   };
+}
+
+/** Seconds between the end of a deal and the next deal (scoreboard countdown). */
+export const NEXT_DEAL_MS = 10_000;
+
+/** Pool is decided: you are out, every opponent is out, or a split was taken. */
+export function isPoolMatchOver(m: LocalMatchState): boolean {
+  const limit = getPoolConfig(m.mode).limit;
+  if (m.splitSettledInr != null) return true;
+  if (m.playerGameScore >= limit) return true;
+  const opps = m.opponents ?? [];
+  if (opps.length > 0) return opps.every(o => o.eliminated || o.gameScore >= limit);
+  return m.botGameScore >= limit;
 }

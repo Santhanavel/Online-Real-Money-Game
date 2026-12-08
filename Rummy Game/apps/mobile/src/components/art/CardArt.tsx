@@ -11,69 +11,70 @@ import Svg, {
   Pattern,
   Rect,
   Stop,
+  Image as SvgImage,
   Text as SvgText,
 } from 'react-native-svg';
 import { CARD_THEMES, type CardThemeId } from '../../theme/tokens';
+import { Image } from 'react-native';
+import { CARD_BACK_IMAGE, COURT_IMAGES, DECK_BACK_IMAGE, DECK_IMAGES, DECK_JOKER_IMAGES, JOKER_IMAGES, PIP_IMAGES } from '../../assets/art';
 import { crownPath, starPath, SuitGlyph, suitColor, type SuitName } from './suits';
 
 const W = 100;
 const H = 140;
 const FONT = 'Barlow-Bold';
 
-/**
- * Classic rummy face: one big index in the top-left (readable when the hand is
- * fanned), a small suit under it, and a large suit bottom-right. Court cards get
- * a gold emblem so they stand out at a glance.
- */
-function ClassicFace({ rank, suit }: { rank: string; suit: SuitName }) {
+/** Rank + suit index in a corner; a white plate keeps it readable over illustrated art. */
+function CornerIndex({ rank, suit, plate }: { rank: string; suit: SuitName; plate: boolean }) {
   const color = suitColor(suit);
   const ten = rank === '10';
-  const court = rank === 'J' || rank === 'Q' || rank === 'K';
   return (
     <G>
-      <SvgText
-        x={ten ? 24 : 21}
-        y={40}
-        fontSize={ten ? 34 : 40}
-        fontFamily={FONT}
-        fontWeight="bold"
-        fill={color}
-        textAnchor="middle"
-        letterSpacing={ten ? -2 : 0}>
+      {plate ? <Rect x={2} y={2} width={24} height={46} rx={5} fill="#FFFFFF" opacity={0.92} /> : null}
+      <SvgText x={14} y={25} fontSize={ten ? 20 : 25} fontFamily={FONT} fontWeight="bold" fill={color} textAnchor="middle" letterSpacing={ten ? -1.5 : 0}>
         {rank}
       </SvgText>
-      <SuitGlyph suit={suit} cx={21} cy={58} size={22} />
-      {court ? (
-        <G>
-          <Path d={crownPath(68, 30, 34)} fill="#E5A91A" stroke={color} strokeWidth={1.4} />
-          {rank === 'Q' && <Path d={starPath(68, 30, 5, 2.2)} fill="#FFFFFF" />}
-          {rank === 'J' && <Path d={starPath(68, 31, 6, 2.6)} fill={color} />}
-        </G>
-      ) : null}
-      <SuitGlyph suit={suit} cx={64} cy={100} size={rank === 'A' ? 62 : 52} />
+      <SuitGlyph suit={suit} cx={14} cy={38} size={14} />
     </G>
   );
 }
 
-function JokerFace() {
-  const theme = CARD_THEMES.classic;
+/** Illustrated court card (J/Q/K): full art, gold frame, index in both corners. */
+function CourtFace({ rank, suit }: { rank: string; suit: SuitName }) {
+  return (
+    <G>
+      <SvgImage x={0} y={0} width={W} height={H} href={COURT_IMAGES[`${rank}_${suit}`]} preserveAspectRatio="xMidYMid slice" />
+      <Rect x={1.5} y={1.5} width={W - 3} height={H - 3} rx={7} fill="none" stroke="#C98E22" strokeWidth={2} />
+      <CornerIndex rank={rank} suit={suit} plate />
+      <G transform={`rotate(180 ${W / 2} ${H / 2})`}>
+        <CornerIndex rank={rank} suit={suit} plate />
+      </G>
+    </G>
+  );
+}
+
+/** Number card (A-10): big index, a large suit, and the suit's scenery art in the lower part. */
+function NumberFace({ rank, suit }: { rank: string; suit: SuitName }) {
+  return (
+    <G>
+      <SvgImage x={4} y={70} width={W - 8} height={66} href={PIP_IMAGES[suit]} preserveAspectRatio="xMidYMid slice" opacity={0.9} />
+      <CornerIndex rank={rank} suit={suit} plate={false} />
+      <SuitGlyph suit={suit} cx={62} cy={42} size={rank === 'A' ? 48 : 38} />
+    </G>
+  );
+}
+
+function JokerFace({ variant }: { variant: number }) {
   const letters = 'JOKER'.split('');
   return (
     <G>
-      <Rect x={8} y={8} width={84} height={124} rx={7} fill="none" stroke={theme.backAccent} strokeWidth={2} />
+      <SvgImage x={0} y={0} width={W} height={H} href={JOKER_IMAGES[variant % JOKER_IMAGES.length]} preserveAspectRatio="xMidYMid slice" />
+      <Rect x={1.5} y={1.5} width={W - 3} height={H - 3} rx={7} fill="none" stroke="#C98E22" strokeWidth={2} />
+      <Rect x={2} y={2} width={20} height={70} rx={5} fill="#FFFFFF" opacity={0.9} />
       {letters.map((ch, i) => (
-        <SvgText key={i} x={16} y={24 + i * 13} fontSize={12} fontFamily={FONT} fontWeight="bold" fill={SUIT_RED_OR(i)} textAnchor="middle">
+        <SvgText key={i} x={12} y={16 + i * 13} fontSize={12} fontFamily={FONT} fontWeight="bold" fill={SUIT_RED_OR(i)} textAnchor="middle">
           {ch}
         </SvgText>
       ))}
-      <Path d={starPath(55, 64, 26, 11)} fill={theme.backBg} />
-      <Path d={starPath(55, 64, 15, 6.5)} fill={theme.backAccent} />
-      <Path d={starPath(55, 64, 6, 2.6)} fill="#FFFFFF" />
-      <Path d={starPath(36, 104, 7, 3)} fill={SUIT_RED_OR(0)} />
-      <Path d={starPath(74, 108, 5, 2.2)} fill={SUIT_RED_OR(1)} />
-      <SvgText x={55} y={124} fontSize={11} fontFamily={FONT} fontWeight="bold" fill={theme.backBg} textAnchor="middle" letterSpacing={2}>
-        RUMMYLIFE
-      </SvgText>
     </G>
   );
 }
@@ -85,32 +86,26 @@ function SUIT_RED_OR(i: number): string {
 export const CardFaceArt = memo(function CardFaceArt({
   suit,
   rank,
-  themeId = 'classic',
   width,
   height,
+  jokerVariant = 0,
 }: {
   suit: SuitName | 'joker';
   rank: string;
   themeId?: CardThemeId;
   width: number;
   height: number;
+  /** 0 = dragon joker, 1 = phoenix joker. */
+  jokerVariant?: number;
 }) {
-  const theme = CARD_THEMES.classic;
-  const isJoker = suit === 'joker' || rank === 'JOKER' || rank === 'JK';
-  return (
-    <Svg width={width} height={height} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
-      <Rect x={0} y={0} width={W} height={H} rx={8} fill={theme.faceBg} />
-      {isJoker ? (
-        <JokerFace />
-      ) : (
-        <ClassicFace rank={rank} suit={suit as SuitName} />
-      )}
-    </Svg>
-  );
+  const isJoker = suit === 'joker' || rank === 'JOKER' || rank === 'JK' || rank === 'PJ';
+  const source = isJoker
+    ? DECK_JOKER_IMAGES[jokerVariant % DECK_JOKER_IMAGES.length]
+    : DECK_IMAGES[`${rank}_${suit}`];
+  return <Image source={source} style={{ width, height }} resizeMode="stretch" />;
 });
 
 export const CardBackArt = memo(function CardBackArt({
-  themeId = 'classic',
   width,
   height,
 }: {
@@ -118,29 +113,7 @@ export const CardBackArt = memo(function CardBackArt({
   width: number;
   height: number;
 }) {
-  const theme = CARD_THEMES.classic;
-  const pid = 'lattice-classic';
-  return (
-    <Svg width={width} height={height} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
-      <Defs>
-        <Pattern id={pid} x={0} y={0} width={12} height={12} patternUnits="userSpaceOnUse">
-          <Path d="M6 0L12 6L6 12L0 6Z" fill="none" stroke={theme.backAccent} strokeOpacity={0.45} strokeWidth={0.9} />
-          <Path d="M6 4.5L7.5 6L6 7.5L4.5 6Z" fill={theme.backAccent} fillOpacity={0.5} />
-        </Pattern>
-      </Defs>
-      <Rect x={0} y={0} width={W} height={H} rx={8} fill="#FFFFFF" />
-      <Rect x={5} y={5} width={90} height={130} rx={6} fill={theme.backBg} />
-      <Rect x={5} y={5} width={90} height={130} rx={6} fill={`url(#${pid})`} />
-      <Rect x={9} y={9} width={82} height={122} rx={5} fill="none" stroke={theme.backAccent} strokeWidth={1.4} />
-      <G>
-        <Rect x={26} y={50} width={48} height={40} rx={20} fill={theme.backBg} stroke={theme.backAccent} strokeWidth={1.6} />
-        <Path d={crownPath(50, 63, 18)} fill={theme.backAccent} />
-        <SvgText x={50} y={84} fontSize={13} fontFamily={FONT} fontWeight="bold" fill={theme.backAccent} textAnchor="middle" letterSpacing={1}>
-          RL
-        </SvgText>
-      </G>
-    </Svg>
-  );
+  return <Image source={DECK_BACK_IMAGE} style={{ width, height }} resizeMode="stretch" />;
 });
 
 /** Small badge marking a wild joker (replaces the old extracted hat image). */

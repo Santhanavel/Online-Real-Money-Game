@@ -100,6 +100,7 @@ export function DepositScreen({ navigation }: Props) {
           lockedBalancePaise: Number(res.wallet.locked_balance_paise),
           pendingDepositPaise: Number(res.wallet.pending_deposit_paise),
           pendingWithdrawalPaise: Number(res.wallet.pending_withdrawal_paise),
+          withdrawablePaise: wallet.withdrawablePaise ?? 0,
         });
       } else {
         creditWalletPaise(amountPaise);
