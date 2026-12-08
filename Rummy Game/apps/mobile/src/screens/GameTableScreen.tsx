@@ -365,6 +365,10 @@ export function GameTableScreen({ navigation, route }: Props) {
   const localMatch = tables[currentTableId] ?? null;
   const onlineMeta = useAppStore(s => s.onlineMeta[currentTableId]);
   const isOnlineTable = Boolean(onlineMeta);
+  const showHintRef = useRef<((msg: string, ms?: number) => void) | null>(null);
+  // Always act on the newest server version (closures can hold a stale one).
+  const latestOnlineVersion = () =>
+    useAppStore.getState().onlineMeta[currentTableId]?.serverVersion ?? onlineMeta?.serverVersion ?? 0;
 
   const selectedIds = useAppStore(
     s => s.selectedCardIdsByTable[currentTableId] ?? EMPTY_SELECTED_IDS,
@@ -508,19 +512,43 @@ export function GameTableScreen({ navigation, route }: Props) {
           winnerId: msg.payload.winnerId,
         });
       } else if (msg.type === 'game:action_ack' && msg.tableId === currentTableId && !msg.ok) {
-        showDialog('Action Rejected', msg.error?.message ?? 'Invalid move');
+        const text: string = msg.error?.message ?? 'Invalid move';
+        // A newer state crossed our action (timer tick, other player): the
+        // fresh state is already on its way, so just ask to repeat the move.
+        if (/version conflict/i.test(text)) {
+          showHintRef.current?.('Table updated. Please try again.', 2000);
+        } else if (/not your turn/i.test(text)) {
+          showHintRef.current?.('Please wait for your turn.', 2000);
+        } else {
+          showDialog('Action Rejected', text);
+        }
       }
     });
     return unsub;
   }, [currentTableId, isOnlineTable, onlineTableIdsKey, syncOnlineTableState, token, userId]);
 
+  // Leave for the scoreboard once per deal: every room:state while the server
+  // sits in 'scoreboard' re-runs this effect, and stacked replace() calls
+  // race the native view tree (Fabric "child already has a parent" crash).
+  const scoreboardNavRef = useRef<string | null>(null);
   useEffect(() => {
     if (!isOnlineTable || !onlineMeta) return;
     if (onlineMeta.serverPhase === 'scoreboard' || onlineMeta.serverPhase === 'completed') {
-      navigation.replace('Scoreboard', {
-        tableId: currentTableId,
-        dealNumber: localMatch?.dealNumber ?? 1,
-      });
+      const navKey = `${currentTableId}:${localMatch?.dealNumber ?? 1}:${onlineMeta.serverPhase}`;
+      if (scoreboardNavRef.current === navKey) return;
+      scoreboardNavRef.current = navKey;
+      // Stop any in-flight card animation and let that unmount commit before
+      // the screen is replaced (avoids the native "child already has a parent").
+      flyPos.stopAnimation();
+      flyScale.stopAnimation();
+      setFlyingDiscard(null);
+      setShowDeclareConfirm(false);
+      const dealNumber = localMatch?.dealNumber ?? 1;
+      // Not cleared on re-run: the next room:state re-runs this effect and must
+      // not cancel the one navigation.
+      setTimeout(() => {
+        navigation.replace('Scoreboard', { tableId: currentTableId, dealNumber });
+      }, 350);
     }
   }, [currentTableId, isOnlineTable, localMatch?.dealNumber, navigation, onlineMeta]);
 
@@ -663,6 +691,7 @@ export function GameTableScreen({ navigation, route }: Props) {
   const wildRank = localMatch?.wildRank ?? '7';
 
   const botTurnLockRef = useRef<string | null>(null);
+  const onlineSubmitSentRef = useRef(false);
 
   // Reconcile elapsed background time when mounting or switching to this table
   useEffect(() => {
@@ -695,6 +724,8 @@ export function GameTableScreen({ navigation, route }: Props) {
   }, [currentTableId, reconcileTableTimer]);
 
   useEffect(() => {
+    // Online opponents are real players: the server drives their moves.
+    if (isOnlineTable) return undefined;
     if (!localMatch || localMatch.phase !== 'draw' || localMatch.turn === 'player') {
       return undefined;
     }
@@ -777,7 +808,7 @@ export function GameTableScreen({ navigation, route }: Props) {
       clearTimeout(timer);
       flyAnim?.stop();
     };
-  }, [currentTableId, flyPos, flyScale, localMatch, updateTable]);
+  }, [currentTableId, flyPos, flyScale, isOnlineTable, localMatch, updateTable]);
 
   const hand = useMemo(() => localMatch?.playerHand ?? [], [localMatch?.playerHand]);
 
@@ -794,6 +825,7 @@ export function GameTableScreen({ navigation, route }: Props) {
     setHint(msg);
     hintTimerRef.current = setTimeout(() => setHint(null), ms);
   }, []);
+  showHintRef.current = showHint;
   useEffect(() => () => {
     if (hintTimerRef.current) clearTimeout(hintTimerRef.current);
   }, []);
@@ -804,8 +836,34 @@ export function GameTableScreen({ navigation, route }: Props) {
 
   const groupedHand = useMemo(() => getContiguousGroups(hand), [hand]);
 
+  // Online declare window: send my arranged groups (as shown in my hand).
+  const submitOnlineGroups = useCallback(() => {
+    const m = useAppStore.getState().tables[currentTableId];
+    if (!m || !m.onlineMustSubmit || m.onlineSubmitted || onlineSubmitSentRef.current) return;
+    onlineSubmitSentRef.current = true;
+    const groups = getContiguousGroups(m.playerHand).map((g, idx) => ({
+      id: `g_${idx}`,
+      cards: g.map(toSharedCard),
+    }));
+    try {
+      soundManager.playWithHaptic('declare', 35);
+      onlineMultiplayerClient.sendAction(currentTableId, latestOnlineVersion(), {
+        type: 'submit_groups',
+        groups,
+      });
+    } catch (err) {
+      onlineSubmitSentRef.current = false;
+      showDialog('Connection Error', err instanceof Error ? err.message : 'Retry');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentTableId]);
+
   const finalizeBotDeclaration = useCallback(() => {
     if (!localMatch) return;
+    if (isOnlineTable) {
+      submitOnlineGroups();
+      return;
+    }
     // A player who already dropped took their points when dropping.
     const cappedPts = localMatch.playerDropped ? 0 : evaluateHandMelds(hand, wildRank).points;
     const nextPlayerGame = localMatch.playerGameScore + cappedPts;
@@ -878,7 +936,26 @@ export function GameTableScreen({ navigation, route }: Props) {
     });
   }, [currentTableId, hand, localMatch, navigation, poolCfg.limit, updateTable, wildRank]);
 
+  // Online: the server owns the window; count down to its deadline and
+  // auto-submit the current arrangement just before it closes.
+  const declareDeadline = localMatch?.declareWaitDeadlineAt;
   useEffect(() => {
+    if (!isOnlineTable || !isBotDeclared) {
+      onlineSubmitSentRef.current = false;
+      return undefined;
+    }
+    const tick = () => {
+      const left = Math.max(0, Math.ceil(((declareDeadline ?? Date.now()) - Date.now()) / 1000));
+      setBotDeclareSeconds(left);
+      if (left <= 2) submitOnlineGroups();
+    };
+    tick();
+    const interval = setInterval(tick, 500);
+    return () => clearInterval(interval);
+  }, [isOnlineTable, isBotDeclared, declareDeadline, submitOnlineGroups]);
+
+  useEffect(() => {
+    if (isOnlineTable) return;
     if (!isBotDeclared) return;
     if (localMatch?.playerDropped) {
       // Nothing for a dropped player to arrange: settle the deal straight away.
@@ -897,7 +974,7 @@ export function GameTableScreen({ navigation, route }: Props) {
       });
     }, 1000);
     return () => clearInterval(interval);
-  }, [isBotDeclared, finalizeBotDeclaration]);
+  }, [isBotDeclared, finalizeBotDeclaration, isOnlineTable]);
 
   const toggleSelect = (id: string) => {
     soundManager.playWithHaptic('hand_action', 12);
@@ -914,7 +991,7 @@ export function GameTableScreen({ navigation, route }: Props) {
           soundManager.playWithHaptic('discard_card', 20);
         }
         try {
-          onlineMultiplayerClient.sendAction(currentTableId, onlineMeta.serverVersion, {
+          onlineMultiplayerClient.sendAction(currentTableId, latestOnlineVersion(), {
             type: 'discard',
             cardId,
           });
@@ -1267,6 +1344,121 @@ export function GameTableScreen({ navigation, route }: Props) {
     landedTimerRef.current = setTimeout(() => setLandedCardId(null), 3000);
   };
 
+  // Online tables: the server sends whole states, so derive the move that
+  // happened from the previous state and animate it (pick, discard, by anyone).
+  const prevOpenCardRef = useRef<RummyCard | null>(null);
+  const onlinePrevRef = useRef<{
+    key: string;
+    openTop?: string;
+    turn: string;
+    phase: string;
+    handIds: string[];
+  } | null>(null);
+  useEffect(() => {
+    if (!isOnlineTable || !localMatch) {
+      onlinePrevRef.current = null;
+      return;
+    }
+    const top = localMatch.openDeck[localMatch.openDeck.length - 1];
+    const key = `${currentTableId}:${localMatch.dealNumber}`;
+    const prev = onlinePrevRef.current;
+    const prevOpenCard = prevOpenCardRef.current;
+    prevOpenCardRef.current = top ?? null;
+    onlinePrevRef.current = {
+      key,
+      openTop: top?.id,
+      turn: localMatch.turn,
+      phase: localMatch.phase,
+      handIds: localMatch.playerHand.map(c => c.id),
+    };
+    if (!prev || prev.key !== key || localMatch.phase === 'ended') return;
+    if (flyingDiscard) return;
+    const rx = rootRectRef.current?.x ?? 0;
+    const ry = rootRectRef.current?.y ?? 0;
+    const oRect = openRectRef.current;
+    const fly = (
+      card: RummyCard,
+      from: { x: number; y: number; scale: number },
+      to: { x: number; y: number; scale: number },
+      done?: () => void,
+    ) => {
+      setFlyingDiscard({ tableId: currentTableId, card });
+      flyPos.setValue({ x: from.x, y: from.y });
+      flyScale.setValue(from.scale);
+      Animated.parallel([
+        Animated.timing(flyPos, { toValue: { x: to.x, y: to.y }, duration: 260, useNativeDriver: true }),
+        Animated.timing(flyScale, { toValue: to.scale, duration: 260, useNativeDriver: true }),
+      ]).start(() => {
+        setFlyingDiscard(null);
+        done?.();
+      });
+    };
+    const toOpen = oRect
+      ? {
+          x: oRect.x - rx - (HAND_CARD_W - oRect.w) / 2,
+          y: oRect.y - ry - (HAND_CARD_H - oRect.h) / 2,
+          scale: oRect.w / HAND_CARD_W,
+        }
+      : null;
+
+    // 1. A new card in my hand: I picked. Fly it from the deck it came from.
+    const prevIds = new Set(prev.handIds);
+    const picked = localMatch.playerHand.find(c => !prevIds.has(c.id));
+    if (picked && prev.handIds.length > 0 && localMatch.playerHand.length === prev.handIds.length + 1) {
+      const fromOpen = prev.openTop === picked.id;
+      const src = fromOpen ? openRectRef.current : closedRectRef.current;
+      soundManager.playWithHaptic('pick_card', 20);
+      setLandedCardId(picked.id);
+      animatePickToHandEnd(picked, src, () => setLandedCardId(null));
+      return;
+    }
+
+    const seatRect = (id: string) => botRectsRef.current[id] ?? null;
+    const seatPoint = (r: Rect) => ({
+      x: r.x - rx + Math.max(0, (r.w - HAND_CARD_W) / 2),
+      y: r.y - ry + 6,
+      scale: 0.5,
+    });
+    const deckPoint = (r: Rect) => ({
+      x: r.x - rx - (HAND_CARD_W - r.w) / 2,
+      y: r.y - ry - (HAND_CARD_H - r.h) / 2,
+      scale: r.w / HAND_CARD_W,
+    });
+
+    // 2. An opponent picked (their turn went draw -> discard).
+    if (
+      prev.turn !== 'player' &&
+      prev.turn === localMatch.turn &&
+      prev.phase === 'draw' &&
+      localMatch.phase === 'discard'
+    ) {
+      const seat = seatRect(localMatch.turn);
+      const fromOpenPick = Boolean(prev.openTop) && top?.id !== prev.openTop;
+      const src = fromOpenPick ? openRectRef.current : closedRectRef.current;
+      if (seat && src) {
+        soundManager.play('pick_card', 0.6);
+        const prevTopCard = fromOpenPick
+          ? { id: prev.openTop!, suit: 'spades', rank: 'A', groupIndex: 0 }
+          : null;
+        // Open pick shows the real card (it was public); closed pick face-down.
+        const shown = fromOpenPick
+          ? prevOpenCard ?? prevTopCard
+          : { id: `pick-${localMatch.turn}`, suit: 'spades', rank: 'A', groupIndex: 0 };
+        fly(shown as RummyCard, deckPoint(src), seatPoint(seat));
+      }
+      return;
+    }
+
+    // 3. An opponent discarded (open-pile top changed after their turn).
+    // My own discards are animated locally by the drag/button already.
+    if (top && toOpen && top.id !== prev.openTop && prev.turn !== 'player' && !prev.handIds.includes(top.id)) {
+      const seat = seatRect(prev.turn);
+      soundManager.play('discard_card', 0.75);
+      if (seat) fly(top, seatPoint(seat), toOpen);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOnlineTable, localMatch]);
+
   const animateButtonFlyToTarget = (
     cardId: string,
     targetRect: Rect | null,
@@ -1401,7 +1593,7 @@ export function GameTableScreen({ navigation, route }: Props) {
     if (isOnlineTable && onlineMeta) {
       soundManager.playWithHaptic('pick_card', 20);
       try {
-        onlineMultiplayerClient.sendAction(currentTableId, onlineMeta.serverVersion, {
+        onlineMultiplayerClient.sendAction(currentTableId, latestOnlineVersion(), {
           type: 'draw',
           source: 'closed',
         });
@@ -1446,7 +1638,7 @@ export function GameTableScreen({ navigation, route }: Props) {
     if (isOnlineTable && onlineMeta) {
       soundManager.playWithHaptic('pick_card', 20);
       try {
-        onlineMultiplayerClient.sendAction(currentTableId, onlineMeta.serverVersion, {
+        onlineMultiplayerClient.sendAction(currentTableId, latestOnlineVersion(), {
           type: 'draw',
           source: 'open',
         });
@@ -1482,7 +1674,7 @@ export function GameTableScreen({ navigation, route }: Props) {
     if (isOnlineTable && onlineMeta) {
       soundManager.playWithHaptic('drop', 30);
       try {
-        onlineMultiplayerClient.sendAction(currentTableId, onlineMeta.serverVersion, {
+        onlineMultiplayerClient.sendAction(currentTableId, latestOnlineVersion(), {
           type: 'drop',
         });
       } catch (err) {
@@ -1523,7 +1715,7 @@ export function GameTableScreen({ navigation, route }: Props) {
       }));
       try {
         soundManager.playWithHaptic('declare', 35);
-        onlineMultiplayerClient.sendAction(currentTableId, onlineMeta.serverVersion, {
+        onlineMultiplayerClient.sendAction(currentTableId, latestOnlineVersion(), {
           type: 'declare',
           groups: grouped,
           closingDiscardId: closingId,
@@ -1758,7 +1950,32 @@ export function GameTableScreen({ navigation, route }: Props) {
           </View>
         ) : null}
 
-        {isBotDeclared && !localMatch?.playerDropped ? (
+        {isOnlineTable && isBotDeclared && !localMatch?.onlineMustSubmit ? (
+          <View style={styles.botDeclareBanner}>
+            <Text style={styles.botDeclareText}>
+              {localMatch?.declaringBotId === 'player'
+                ? `Valid show! Waiting for others to group their cards (${botDeclareSeconds}s)`
+                : `${localMatch?.opponents?.find(o => o.id === localMatch?.declaringBotId)?.name ?? 'Player'} declared. Waiting for results (${botDeclareSeconds}s)`}
+            </Text>
+          </View>
+        ) : null}
+
+        {isOnlineTable && isBotDeclared && localMatch?.onlineMustSubmit ? (
+          <View style={styles.botDeclareBanner}>
+            <Text style={styles.botDeclareText}>
+              {localMatch?.onlineSubmitted
+                ? `Cards submitted. Waiting for others (${botDeclareSeconds}s)`
+                : `${localMatch?.opponents?.find(o => o.id === localMatch?.declaringBotId)?.name ?? 'Player'} declared! Group your cards and submit (${botDeclareSeconds}s)`}
+            </Text>
+            {!localMatch?.onlineSubmitted ? (
+              <Pressable style={styles.declareNowBtn} onPress={submitOnlineGroups}>
+                <Text style={styles.actionText}>Submit</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
+
+        {!isOnlineTable && isBotDeclared && !localMatch?.playerDropped ? (
           <View style={styles.botDeclareBanner}>
             <Text style={styles.botDeclareText}>
               {localMatch?.opponents?.find(o => o.id === localMatch.declaringBotId)?.name ?? 'RummyBot'} declared! Group your cards ({botDeclareSeconds}s)
@@ -2156,7 +2373,7 @@ export function GameTableScreen({ navigation, route }: Props) {
               </Pressable>
             </>
           ) : null}
-          {isBotDeclared && !localMatch?.playerDropped ? (
+          {!isOnlineTable && isBotDeclared && !localMatch?.playerDropped ? (
             <Pressable style={styles.showPillBtn} onPress={finalizeBotDeclaration}>
               <GameIcon name="show" size={16} />
               <Text style={styles.actionText}>Declare Now</Text>
@@ -2185,6 +2402,7 @@ export function GameTableScreen({ navigation, route }: Props) {
               themeId={cardTheme}
               width={HAND_CARD_W}
               height={HAND_CARD_H}
+              faceDown={flyingDiscard.card.id.startsWith('pick-')}
             />
           </Animated.View>
         ) : null}
@@ -2855,7 +3073,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    zIndex: 15,
+    // Above bottomSeatRow (22) and the hand: that full-width row otherwise
+    // covers these buttons and swallows every tap (drag still worked).
+    zIndex: 40,
+    elevation: 40,
   },
   addGamePill: {
     backgroundColor: '#2EC27E',

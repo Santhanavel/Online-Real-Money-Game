@@ -23,6 +23,7 @@
     "ios:mobile": "npm --workspace=RoyalDeckRummy run ios",
     "build:shared": "npm --workspace=@royaldeck/shared run build",
     "build:validation": "npm --workspace=@royaldeck/validation run build",
-    "build:server": "npm --workspace=@royaldeck/backend run build"
+    "build:server": "npm --workspace=@royaldeck/backend run build",
+    "bot": "npm --workspace=@royaldeck/backend run bot --"
   }
 }

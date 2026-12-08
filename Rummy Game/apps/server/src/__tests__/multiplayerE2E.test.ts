@@ -549,4 +549,60 @@ describe('Online Multiplayer End-to-End Scenarios', () => {
     expect(recoveredState.players.find(p => p.id === p1.userId)?.hand).toHaveLength(13);
     backup.roomManager.shutdown();
   });
+
+  test('10. Valid declaration opens a declare window; the opponent is scored on submitted groups', async () => {
+    const p1 = track(await authenticateUser(baseUrl, wsUrl, '+919000000071'));
+    const p2 = track(await authenticateUser(baseUrl, wsUrl, '+919000000072'));
+    const join1 = await httpJson(baseUrl, '/tables/join', 'POST',
+      { mode: 'pool_101', maxPlayers: 2, entryFeePaise: 0 }, p1.token);
+    const tableId = join1.data.state.config.tableId;
+    await httpJson(baseUrl, '/tables/join', 'POST',
+      { mode: 'pool_101', maxPlayers: 2, entryFeePaise: 0 }, p2.token);
+    p1.ws.send(JSON.stringify({ type: 'room:subscribe', tableId }));
+    p2.ws.send(JSON.stringify({ type: 'room:subscribe', tableId }));
+    await waitFor(() => Boolean(p1.latestState && p2.latestState));
+
+    // Rig a known deal (wild joker K, not in either hand).
+    let n = 0;
+    const c = (suit: string, rank: string) => ({ id: `t${n++}`, suit, rank, deckIndex: 0, isPrintedJoker: false });
+    const g = (...cards: any[]) => ({ id: `g${n++}`, cards });
+    const d1 = [
+      g(c('hearts', '2'), c('hearts', '3'), c('hearts', '4')),
+      g(c('spades', '5'), c('spades', '6'), c('spades', '7')),
+      g(c('hearts', '9'), c('spades', '9'), c('diamonds', '9')),
+      g(c('diamonds', '2'), c('diamonds', '3'), c('diamonds', '4'), c('diamonds', '5')),
+    ];
+    const closing = c('clubs', 'A');
+    const o1 = g(c('clubs', '2'), c('clubs', '3'), c('clubs', '4'));
+    const o2 = g(c('hearts', '5'), c('hearts', '6'), c('hearts', '7'));
+    const junk = g(c('spades', '9'), c('diamonds', 'J'), c('diamonds', 'Q'), c('clubs', '8'),
+      c('spades', '2'), c('hearts', 'J'), c('clubs', 'Q'));
+    const room = (roomManager as any).rooms.get(tableId);
+    room.state.jokerConfig = { wildJokerRank: 'K' };
+    const me = room.state.players.find((p: any) => p.id === p1.userId);
+    const opp = room.state.players.find((p: any) => p.id === p2.userId);
+    me.hand = [...d1.flatMap(x => x.cards), closing];
+    opp.hand = [...o1.cards, ...o2.cards, ...junk.cards];
+    room.state.turn.activePlayerId = p1.userId;
+    room.state.turn.phase = 'discard';
+
+    p1.ws.send(JSON.stringify({
+      type: 'game:action', tableId, actionId: crypto.randomUUID(), expectedVersion: room.version,
+      action: { type: 'declare', groups: d1, closingDiscardId: closing.id },
+    }));
+    await waitFor(() => p2.latestState?.phase === 'declaring');
+    expect(p2.latestState.declaration.declarerId).toBe(p1.userId);
+    expect(p2.latestState.declaration.deadlineAt).toBeGreaterThan(Date.now());
+
+    // Stale version on purpose: submissions are not version-checked.
+    p2.ws.send(JSON.stringify({
+      type: 'game:action', tableId, actionId: crypto.randomUUID(), expectedVersion: 0,
+      action: { type: 'submit_groups', groups: [o1, o2, junk] },
+    }));
+    await waitFor(() => p1.latestState?.phase === 'scoreboard' || p1.latestState?.phase === 'completed');
+    const loser = p1.latestState.players.find((p: any) => p.id === p2.userId);
+    // Pure + second sequence: only the 7 ungrouped cards count (9+10+10+8+2+10+10).
+    expect(loser.dealScore).toBe(59);
+    expect(loser.groups?.length).toBe(3);
+  });
 });

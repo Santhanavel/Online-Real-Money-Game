@@ -200,8 +200,12 @@ export function ScoreboardScreen({ navigation, route }: Props) {
     return unsub;
   }, [isOnlineTable, syncOnlineTableState, tableId, token, userId]);
 
+  // Return to the table once (each room:state re-runs this effect).
+  const tableNavRef = useRef(false);
   useEffect(() => {
     if (isOnlineTable && onlineMeta?.serverPhase === 'in_progress' && localMatch) {
+      if (tableNavRef.current) return;
+      tableNavRef.current = true;
       navigation.replace('GameTable', {
         tableId,
         mode: localMatch.mode,

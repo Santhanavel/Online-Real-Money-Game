@@ -1,6 +1,11 @@
 import React, { useEffect } from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { SocialLayer } from '../components/SocialLayer';
 import { DepositScreen } from '../screens/DepositScreen';
+import { FriendsScreen } from '../screens/FriendsScreen';
+import { FriendTableScreen } from '../screens/FriendTableScreen';
+import { MatchmakingSearchScreen } from '../screens/MatchmakingSearchScreen';
+import { MatchTypeScreen } from '../screens/MatchTypeScreen';
 import { GameTableScreen } from '../screens/GameTableScreen';
 import { LobbyScreen } from '../screens/LobbyScreen';
 import { LocationComplianceScreen } from '../screens/LocationComplianceScreen';
@@ -57,6 +62,7 @@ function MainNavigator() {
   }, []);
 
   return (
+    <>
     <MainStack.Navigator
       initialRouteName="Lobby"
       screenOptions={{ headerShown: false }}>
@@ -81,7 +87,13 @@ function MainNavigator() {
         name="ResponsibleGaming"
         component={ResponsibleGamingScreen}
       />
+      <MainStack.Screen name="Friends" component={FriendsScreen} />
+      <MainStack.Screen name="MatchType" component={MatchTypeScreen} />
+      <MainStack.Screen name="FriendTable" component={FriendTableScreen} />
+      <MainStack.Screen name="MatchmakingSearch" component={MatchmakingSearchScreen} />
     </MainStack.Navigator>
+    <SocialLayer />
+    </>
   );
 }
 

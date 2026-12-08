@@ -7,6 +7,7 @@ import type { DatabaseHandle } from '../db/client';
 import { requireAuth, type AuthenticatedRequest } from '../middleware/auth';
 import { HttpError } from '../middleware/errorHandler';
 import type { GameRoomManager } from '../services/gameRoomManager';
+import type { InvitationService } from '../services/invitationService';
 
 const joinSchema = z.object({
   mode: PoolModeSchema,
@@ -37,6 +38,7 @@ export function createTablesRouter(
   roomManager: GameRoomManager,
   features: FeatureFlags,
   platformFeeBps: number,
+  invitations?: InvitationService,
 ): Router {
   const router = Router();
 
@@ -131,6 +133,10 @@ export function createTablesRouter(
         throw new HttpError(400, 'inviteCode required');
       }
       const room = roomManager.findByInviteCode(body.inviteCode);
+      if (room.state.phase !== 'waiting_room' && !roomManager.isUserInRoom(room.state.config.tableId, req.auth!.userId)) {
+        throw new HttpError(409, room.state.phase === 'cancelled' ? 'Table is closed' : 'The game has already started');
+      }
+      if (invitations) await invitations.assertRoomCodeAccess(room, req.auth!.userId);
       const displayName = await assertEligibility(
         req.auth!.userId,
         room.state.config.entryFee,
@@ -139,7 +145,11 @@ export function createTablesRouter(
         tableId: room.state.config.tableId,
         userId: req.auth!.userId,
         displayName,
+        exclusive: true,
       });
+      if (invitations && room.state.config.isFriendTable) {
+        await invitations.markJoinedByCode(room.state.config.tableId, req.auth!.userId);
+      }
       res.status(200).json({ state });
     } catch (err) {
       next(err);

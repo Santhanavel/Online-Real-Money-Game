@@ -40,6 +40,12 @@ export const DeclareActionSchema = z.object({
   closingDiscardId: z.string().min(1).max(64).optional(),
 });
 
+/** After a valid declaration: the other players submit their arranged groups. */
+export const SubmitGroupsActionSchema = z.object({
+  type: z.literal('submit_groups'),
+  groups: z.array(MeldGroupInputSchema).min(1).max(13),
+});
+
 export const RejoinActionSchema = z.object({
   type: z.literal('rejoin'),
 });
@@ -63,6 +69,7 @@ export const ClientActionSchema = z.discriminatedUnion('type', [
   DiscardActionSchema,
   DropActionSchema,
   DeclareActionSchema,
+  SubmitGroupsActionSchema,
   RejoinActionSchema,
   SplitVoteActionSchema,
   ReadyActionSchema,

@@ -3,7 +3,7 @@ import { ENDPOINTS } from '../config/endpoints';
 export async function apiRequest<T>(
   path: string,
   options: {
-    method?: 'GET' | 'POST';
+    method?: 'GET' | 'POST' | 'DELETE';
     token?: string | null;
     body?: unknown;
   } = {},

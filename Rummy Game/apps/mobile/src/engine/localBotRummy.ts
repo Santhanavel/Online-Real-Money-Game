@@ -63,6 +63,10 @@ export interface LocalMatchState {
   botHand: RummyCard[];
   opponents?: BotPlayerState[];
   declaringBotId?: string;
+  /** Online declare window: you must submit your groups (not the declarer, still in the deal). */
+  onlineMustSubmit?: boolean;
+  /** Online declare window: your groups were received by the server. */
+  onlineSubmitted?: boolean;
   playerGameScore: number;
   botGameScore: number;
   hasPlayerDrawnThisDeal: boolean;
@@ -78,6 +82,8 @@ export interface LocalMatchState {
   lastDealtDealNumber?: number;
   lastProcessedDiscardId?: string | null;
   tossWinnerId?: string;
+  /** Online: player ids in seat order before the toss re-seat ('player' = you). */
+  tossSeatOrderBefore?: string[];
   tossCards?: Record<string, RummyCard>;
   tossDeadlineAt?: number;
   tossShown?: boolean;

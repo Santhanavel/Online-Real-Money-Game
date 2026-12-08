@@ -1,0 +1,302 @@
+RummyLife human bot x2 -> http://127.0.0.1:4100  pool_61 2p ₹0
+[bot1 player_03016271] logged in  id=RL48920977  username=player_03016271
+[bot1 player_03016271] searching: pool_61, 2 players, entry ₹0
+[bot2 player_03027602] logged in  id=RL92683224  username=player_03027602
+[bot2 player_03027602] searching: pool_61, 2 players, entry ₹0
+[bot1 player_03016271] match found -> table tbl_5747076a (2 players)
+[bot2 player_03027602] match found -> table tbl_5747076a (2 players)
+[bot1 player_03016271] picked from open 9C
+[bot1 player_03016271] discarded KD  (hand now 37 pts)
+[bot2 player_03027602] picked from closed
+[bot2 player_03027602] discarded KS  (hand now 71 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] discarded QS  (hand now 33 pts)
+[bot2 player_03027602] picked from closed
+[bot2 player_03027602] discarded QH  (hand now 71 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] discarded QS  (hand now 33 pts)
+[bot2 player_03027602] picked from closed
+[bot2 player_03027602] discarded JS  (hand now 66 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] discarded KD  (hand now 33 pts)
+[bot2 player_03027602] picked from closed
+[bot2 player_03027602] discarded JD  (hand now 66 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] discarded KH  (hand now 33 pts)
+[bot2 player_03027602] picked from closed
+[bot2 player_03027602] discarded JH  (hand now 66 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] discarded JD  (hand now 29 pts)
+[bot2 player_03027602] picked from closed
+[bot2 player_03027602] discarded 8D  (hand now 61 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] discarded 9S  (hand now 22 pts)
+[bot2 player_03027602] picked from closed
+[bot2 player_03027602] discarded 8H  (hand now 58 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] discarded 7C  (hand now 22 pts)
+[bot2 player_03027602] picked from open 7C
+[bot2 player_03027602] discarded 8H  (hand now 31 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] discarded 10S  (hand now 22 pts)
+[bot2 player_03027602] picked from closed
+[bot2 player_03027602] discarded 7S  (hand now 31 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] discarded 6D  (hand now 19 pts)
+[bot2 player_03027602] picked from open 6D
+[bot2 player_03027602] discarded 7S  (hand now 24 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] discarded JH  (hand now 19 pts)
+[bot2 player_03027602] picked from closed
+[bot2 player_03027602] discarded 9H  (hand now 24 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] discarded 6S  (hand now 15 pts)
+[bot2 player_03027602] picked from open 6S
+[bot2 player_03027602] discarded 7H  (hand now 11 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] discarded KS  (hand now 15 pts)
+[bot2 player_03027602] picked from closed
+[bot2 player_03027602] discarded 5D  (hand now 11 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] discarded 9C  (hand now 11 pts)
+[bot2 player_03027602] picked from closed
+[bot2 player_03027602] discarded 9D  (hand now 11 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] discarded 10S  (hand now 11 pts)
+[bot2 player_03027602] picked from closed
+[bot2 player_03027602] discarded 5H  (hand now 8 pts)
+[bot1 player_03016271] picked from open 5H
+[bot1 player_03016271] discarded 4S  (hand now 6 pts)
+[bot2 player_03027602] picked from closed
+[bot2 player_03027602] discarded 8S  (hand now 8 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] DECLARED: [3C 4C 5C] [JC QC KC] [2H 2D PJ] [2H 3H 5H AS] (closing 2D)
+[bot2 player_03027602] submitted groups: [5C 6C 7C] [6S 6D 6C] [2S 4S 5S AD] [2C 3H 3D]  -> 8 pts
+[bot1 player_03016271] deal 1 over: Player_0301: 0 (0) | Player_0302: 8 (8)
+[bot2 player_03027602] deal 1 over: Player_0301: 0 (0) | Player_0302: 8 (8)
+[bot2 player_03027602] picked from open JH
+[bot2 player_03027602] discarded QH  (hand now 74 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] discarded KD  (hand now 73 pts)
+[bot2 player_03027602] picked from closed
+[bot2 player_03027602] discarded JS  (hand now 68 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] discarded KD  (hand now 70 pts)
+[bot2 player_03027602] picked from closed
+[bot2 player_03027602] discarded KS  (hand now 68 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] discarded QC  (hand now 69 pts)
+[bot2 player_03027602] picked from closed
+[bot2 player_03027602] discarded JC  (hand now 68 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] discarded QS  (hand now 67 pts)
+[bot2 player_03027602] picked from closed
+[bot2 player_03027602] discarded AC  (hand now 38 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] discarded JD  (hand now 61 pts)
+[bot2 player_03027602] picked from closed
+[bot2 player_03027602] discarded AS  (hand now 16 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] discarded JC  (hand now 51 pts)
+[bot2 player_03027602] picked from closed
+[bot2 player_03027602] discarded AS  (hand now 6 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] discarded AH  (hand now 46 pts)
+[bot2 player_03027602] picked from open AH
+[bot2 player_03027602] discarded 4D  (hand now 2 pts)
+[bot1 player_03016271] picked from open 4D
+[bot1 player_03016271] discarded 9H  (hand now 41 pts)
+[bot2 player_03027602] picked from closed
+[bot2 player_03027602] discarded 2H  (hand now 2 pts)
+[bot1 player_03016271] picked from open 2H
+[bot1 player_03016271] discarded 8D  (hand now 35 pts)
+[bot2 player_03027602] picked from closed
+[bot2 player_03027602] discarded 8D  (hand now 2 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] DECLARED: [2H 3H 4H] [4D 4C PJ] [5H 7H 10H] [4C 10D PJ 10S] (closing 5H)
+[bot2 player_03027602] submitted groups: [5S 6S 7S 8S] [JH QH KH AH] [6S 6H 6D 6C] [2C]  -> 2 pts
+[bot1 player_03016271] deal 2 over: Player_0301: 0 (0) | Player_0302: 2 (10)
+[bot2 player_03027602] deal 2 over: Player_0301: 0 (0) | Player_0302: 2 (10)
+[bot1 player_03016271] picked from open 4D
+[bot1 player_03016271] discarded KD  (hand now 74 pts)
+[bot2 player_03027602] picked from closed
+[bot2 player_03027602] discarded JD  (hand now 59 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] discarded JC  (hand now 74 pts)
+[bot2 player_03027602] picked from closed
+[bot2 player_03027602] discarded 10C  (hand now 53 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] discarded 10C  (hand now 66 pts)
+[bot2 player_03027602] picked from closed
+[bot2 player_03027602] discarded 9S  (hand now 53 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] discarded 10S  (hand now 66 pts)
+[bot2 player_03027602] picked from closed
+[bot2 player_03027602] discarded 9D  (hand now 22 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] discarded 10S  (hand now 64 pts)
+[bot2 player_03027602] picked from closed
+[bot2 player_03027602] discarded 7H  (hand now 22 pts)
+[bot1 player_03016271] picked from open 7H
+[bot1 player_03016271] discarded 10H  (hand now 61 pts)
+[bot2 player_03027602] picked from open 10H
+[bot2 player_03027602] discarded 6S  (hand now 16 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] discarded 8S  (hand now 55 pts)
+[bot2 player_03027602] picked from closed
+[bot2 player_03027602] discarded KC  (hand now 16 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] discarded 7C  (hand now 50 pts)
+[bot2 player_03027602] picked from closed
+[bot2 player_03027602] discarded 3H  (hand now 5 pts)
+[bot1 player_03016271] picked from open 3H
+[bot1 player_03016271] discarded 7H  (hand now 32 pts)
+[bot2 player_03027602] picked from closed
+[bot2 player_03027602] discarded 3H  (hand now 2 pts)
+[bot1 player_03016271] picked from open 3H
+[bot1 player_03016271] discarded 6D  (hand now 29 pts)
+[bot2 player_03027602] picked from closed
+[bot2 player_03027602] DECLARED: [5H 6H 7H] [6C 7C 8C] [4S 4D 4C] [9H 10H PJ AH] (closing 2D)
+[bot1 player_03016271] submitted groups: [2H 3H 4H 5H] [5S 3S 5C 3D 4D 2C 2S 2C 3H]  -> 29 pts
+[bot1 player_03016271] deal 3 over: Player_0301: 29 (29) | Player_0302: 0 (10)
+[bot2 player_03027602] deal 3 over: Player_0301: 29 (29) | Player_0302: 0 (10)
+[bot2 player_03027602] picked from closed
+[bot2 player_03027602] discarded KC  (hand now 80 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] discarded KH  (hand now 80 pts)
+[bot2 player_03027602] picked from closed
+[bot2 player_03027602] discarded KS  (hand now 79 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] discarded QD  (hand now 80 pts)
+[bot2 player_03027602] picked from closed
+[bot2 player_03027602] discarded KC  (hand now 71 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] discarded JC  (hand now 62 pts)
+[bot2 player_03027602] picked from closed
+[bot2 player_03027602] discarded KD  (hand now 71 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] discarded JH  (hand now 62 pts)
+[bot2 player_03027602] picked from closed
+[bot2 player_03027602] discarded 10S  (hand now 70 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] discarded 10D  (hand now 62 pts)
+[bot2 player_03027602] picked from closed
+[bot2 player_03027602] discarded KH  (hand now 70 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] discarded 9D  (hand now 62 pts)
+[bot2 player_03027602] picked from open 9D
+[bot2 player_03027602] discarded 9C  (hand now 40 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] discarded 10D  (hand now 62 pts)
+[bot2 player_03027602] picked from open 10D
+[bot2 player_03027602] discarded 8C  (hand now 32 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] discarded 9D  (hand now 56 pts)
+[bot2 player_03027602] picked from closed
+[bot2 player_03027602] discarded 8H  (hand now 30 pts)
+[bot1 player_03016271] picked from open 8H
+[bot1 player_03016271] discarded 8S  (hand now 26 pts)
+[bot2 player_03027602] picked from closed
+[bot2 player_03027602] discarded QD  (hand now 22 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] discarded 8S  (hand now 26 pts)
+[bot2 player_03027602] picked from closed
+[bot2 player_03027602] discarded 8C  (hand now 22 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] discarded 7H  (hand now 13 pts)
+[bot2 player_03027602] picked from open 7H
+[bot2 player_03027602] discarded 7S  (hand now 7 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] discarded JS  (hand now 13 pts)
+[bot2 player_03027602] picked from closed
+[bot2 player_03027602] discarded 10S  (hand now 7 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] discarded JC  (hand now 13 pts)
+[bot2 player_03027602] picked from closed
+[bot2 player_03027602] discarded 3D  (hand now 2 pts)
+[bot1 player_03016271] picked from open 3D
+[bot1 player_03016271] discarded 6C  (hand now 10 pts)
+[bot2 player_03027602] picked from closed
+[bot2 player_03027602] DECLARED: [7D 8D 9D 10D] [2S 3S 4S] [6H 7H 8H] [2S AC AS] (closing 4H)
+[bot1 player_03016271] submitted groups: [6H 7H 8H 9H] [9H 10H JH] [3H 3D AH] [2C 5C 3D]  -> 10 pts
+[bot1 player_03016271] deal 4 over: Player_0301: 10 (39) | Player_0302: 0 (10)
+[bot2 player_03027602] deal 4 over: Player_0301: 10 (39) | Player_0302: 0 (10)
+[bot1 player_03016271] picked from open 7H
+[bot1 player_03016271] discarded JS  (hand now 65 pts)
+[bot2 player_03027602] picked from closed
+[bot2 player_03027602] discarded JC  (hand now 80 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] discarded AH  (hand now 62 pts)
+[bot2 player_03027602] picked from closed
+[bot2 player_03027602] discarded JC  (hand now 80 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] discarded AC  (hand now 62 pts)
+[bot2 player_03027602] picked from closed
+[bot2 player_03027602] discarded JH  (hand now 80 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] discarded AC  (hand now 58 pts)
+[bot2 player_03027602] picked from closed
+[bot2 player_03027602] discarded 10S  (hand now 78 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] discarded 9H  (hand now 53 pts)
+[bot2 player_03027602] picked from closed
+[bot2 player_03027602] discarded 10H  (hand now 70 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] discarded 5D  (hand now 4 pts)
+[bot2 player_03027602] picked from open 5D
+[bot2 player_03027602] discarded AD  (hand now 40 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] discarded 4D  (hand now 2 pts)
+[bot2 player_03027602] picked from open 4D
+[bot2 player_03027602] discarded 9C  (hand now 35 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] DECLARED: [3H 4H 5H] [7S 7H 7D] [4S 6S KS] [3C 2C KD KH] (closing 3H)
+[bot2 player_03027602] submitted groups: [4D 5D 6D] [4C 6C KC] [5S 8D 6H 8D 2S 2C 4D]  -> 35 pts
+[bot1 player_03016271] deal 5 over: Player_0301: 0 (39) | Player_0302: 35 (45)
+[bot2 player_03027602] deal 5 over: Player_0301: 0 (39) | Player_0302: 35 (45)
+[bot2 player_03027602] picked from open 4H
+[bot2 player_03027602] discarded KH  (hand now 77 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] discarded AH  (hand now 25 pts)
+[bot2 player_03027602] picked from closed
+[bot2 player_03027602] discarded JS  (hand now 76 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] discarded JH  (hand now 25 pts)
+[bot2 player_03027602] picked from closed
+[bot2 player_03027602] discarded 9C  (hand now 34 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] discarded 8C  (hand now 25 pts)
+[bot2 player_03027602] picked from closed
+[bot2 player_03027602] discarded 7C  (hand now 32 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] discarded 8H  (hand now 20 pts)
+[bot2 player_03027602] picked from open 8H
+[bot2 player_03027602] discarded 7C  (hand now 15 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] discarded 7D  (hand now 16 pts)
+[bot2 player_03027602] picked from open 7D
+[bot2 player_03027602] discarded 5S  (hand now 10 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] discarded AC  (hand now 15 pts)
+[bot2 player_03027602] picked from closed
+[bot2 player_03027602] discarded QS  (hand now 10 pts)
+[bot1 player_03016271] picked from closed
+[bot1 player_03016271] DECLARED: [JD QD KD] [QC KC AC] [6S 6H 2H] [4H AH 3H 2H] (closing 3D)
+[bot2 player_03027602] submitted groups: [7S 8S 9S] [7H 8H 9H] [4D 6D 7D 2C] [3H 3S 4H]  -> 10 pts
+[bot1 player_03016271] deal 6 over: Player_0301: 0 (39) | Player_0302: 10 (55)
+[bot2 player_03027602] deal 6 over: Player_0301: 0 (39) | Player_0302: 10 (55)
+[bot1 player_03016271] picked from open 5S
+[bot1 player_03016271] discarded KC  (hand now 25 pts)
+[bot2 player_03027602] picked from open KC
+[bot2 player_03027602] discarded KS  (hand now 38 pts)
+[bot1 player_03016271] picked from open KS
+[bot1 player_03016271] discarded 10S  (hand now 15 pts)
+[bot2 player_03027602] picked from closed
+[bot2 player_03027602] discarded AS  (hand now 28 pts)
+[bot1 player_03016271] picked from open AS
+[bot1 player_03016271] DECLARED: [8H 9H 10H] [2S 2H 2D] [AS AC 6S] [QS 10S KS PJ] (closing 5S)
+[bot2 player_03027602] submitted groups: [8D 9D 10D JD] [JC KC 6H] [4D 2D 8C 3C 8C 3S]  -> 28 pts
+[bot1 player_03016271] deal 7 over: Player_0301: 0 (39) | Player_0302: 28 (83)
+[bot1 player_03016271] I WON the match
+[bot2 player_03027602] deal 7 over: Player_0301: 0 (39) | Player_0302: 28 (83)
+[bot2 player_03027602] match over

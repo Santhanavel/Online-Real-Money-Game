@@ -10,12 +10,17 @@ import { createAdminRouter } from './routes/admin';
 import { createAuthRouter } from './routes/auth';
 import { createComplianceRouter } from './routes/compliance';
 import { healthRouter } from './routes/health';
+import { createSocialRouter } from './routes/social';
 import { createTablesRouter } from './routes/tables';
 import { createWalletRouter } from './routes/wallet';
 import { ComplianceService } from './services/complianceService';
 import { createCoordStore, type CoordStore } from './services/coordStore';
 import { DepositService } from './services/depositService';
 import { GameRoomManager, type RoomTimerConfig } from './services/gameRoomManager';
+import { InvitationService } from './services/invitationService';
+import { MatchmakingService } from './services/matchmakingService';
+import { SocialService } from './services/socialService';
+import { UserHub } from './services/userHub';
 import { SandboxPaymentProvider } from './services/paymentProvider';
 import { SettlementService } from './services/settlementService';
 import { WalletService } from './services/walletService';
@@ -28,6 +33,9 @@ export interface AppDependencies {
   coordStore?: CoordStore;
   timerConfig?: RoomTimerConfig;
   workerId?: string;
+  inviteTtlMs?: number;
+  matchmakingPartialAfterMs?: number;
+  matchmakingSweepMs?: number;
 }
 
 export function createApp(deps: AppDependencies = {}): {
@@ -40,6 +48,10 @@ export function createApp(deps: AppDependencies = {}): {
   settlementService: SettlementService;
   complianceService: ComplianceService;
   roomManager: GameRoomManager;
+  userHub: UserHub;
+  social: SocialService;
+  invitations: InvitationService;
+  matchmaking: MatchmakingService;
 } {
   const db = deps.db ?? createPgDatabaseHandle();
   const features = deps.features ?? env.features;
@@ -66,6 +78,17 @@ export function createApp(deps: AppDependencies = {}): {
     coordStore,
     workerId: deps.workerId ?? env.workerId,
     timerConfig: deps.timerConfig ?? { enableTimers: true },
+  });
+  const userHub = new UserHub();
+  const social = new SocialService(db, userHub, roomManager);
+  const invitations = new InvitationService(db, userHub, roomManager, social, features, {
+    inviteTtlMs: deps.inviteTtlMs ?? env.inviteTtlSeconds * 1000,
+    platformFeeBps: env.platformFeeBps,
+  });
+  const matchmaking = new MatchmakingService(db, userHub, roomManager, social, features, {
+    platformFeeBps: env.platformFeeBps,
+    partialMatchAfterMs: deps.matchmakingPartialAfterMs ?? env.matchmakingPartialAfterSeconds * 1000,
+    sweepIntervalMs: deps.matchmakingSweepMs ?? 2_000,
   });
 
   const app = express();
@@ -102,7 +125,8 @@ export function createApp(deps: AppDependencies = {}): {
   app.use(createAuthRouter(db, env.sandboxMode, coordStore));
   app.use(createWalletRouter(walletService, depositService, withdrawalService));
   app.use(createComplianceRouter(db, complianceService, features));
-  app.use(createTablesRouter(db, roomManager, features, env.platformFeeBps));
+  app.use(createTablesRouter(db, roomManager, features, env.platformFeeBps, invitations));
+  app.use(createSocialRouter(social, invitations, matchmaking, roomManager));
   app.use(createAdminRouter(db, withdrawalService, complianceService));
 
   app.use(notFoundHandler);
@@ -118,6 +142,10 @@ export function createApp(deps: AppDependencies = {}): {
     settlementService,
     complianceService,
     roomManager,
+    userHub,
+    social,
+    invitations,
+    matchmaking,
   };
 }
 
@@ -132,12 +160,12 @@ if (require.main === module) {
     memDb = createPgDatabaseHandle(new pg.Pool(), true);
     logger.warn('Using in-memory database: all data is lost when the server stops');
   }
-  const { app, db, roomManager, coordStore } = createApp({ db: memDb });
+  const { app, db, roomManager, coordStore, userHub, invitations, matchmaking } = createApp({ db: memDb });
   runMigrations(db)
     .then(async () => {
       await roomManager.recoverRoomsFromStore();
       const server = http.createServer(app);
-      const wss = attachWebSocketServer(server, roomManager);
+      const wss = attachWebSocketServer(server, roomManager, userHub);
       server.listen(env.port, '0.0.0.0', () => {
         logger.info(
           { port: env.port, wsPath: env.wsPath, workerId: roomManager.getWorkerId() },
@@ -148,6 +176,8 @@ if (require.main === module) {
       const gracefulShutdown = async (signal: string) => {
         logger.info({ signal }, 'Shutting down gracefully');
         roomManager.shutdown();
+        invitations.shutdown();
+        matchmaking.shutdown();
         wss.close();
         server.close(async () => {
           if (coordStore.close) {

@@ -9,12 +9,7 @@ import { getPoolConfig } from '../engine/localBotRummy';
 import { CoinStack } from './DepositScreen';
 import { POOL_MODES } from './RulesScreen';
 import type { MainStackParamList, PoolMode } from '../navigation/types';
-import {
-  mapServerStateToLocalMatchState,
-  onlineMultiplayerClient,
-} from '../services/onlineMultiplayerClient';
 import { soundManager } from '../services/soundManager';
-import { refreshWallet } from '../services/walletSync';
 import { useAppStore } from '../store/useAppStore';
 import { FONTS } from '../theme/tokens';
 
@@ -41,13 +36,12 @@ const MODE_LABELS: Record<PoolMode, string> = {
 export function TableSelectionScreen({ navigation, route }: Props) {
   const { mode, isPractice } = route.params;
   const [maxPlayers, setMaxPlayers] = useState<2 | 6 | 8>(2);
-  const [joining, setJoining] = useState(false);
+  const joining = false;
   const wallet = useAppStore(s => s.wallet);
   const tables = useAppStore(s => s.tables);
   const token = useAppStore(s => s.token);
   const userId = useAppStore(s => s.userId);
   const onlineModeEnabled = useAppStore(s => s.onlineModeEnabled);
-  const syncOnlineTableState = useAppStore(s => s.syncOnlineTableState);
   const availableInr = (wallet.availableBalancePaise / 100).toFixed(2);
 
   const handleJoin = async (entryInr: number) => {
@@ -75,39 +69,13 @@ export function TableSelectionScreen({ navigation, route }: Props) {
         );
         return;
       }
-      try {
-        setJoining(true);
-        soundManager.playWithHaptic('lobby_game_type_tab_sound', 15);
-        const res = await onlineMultiplayerClient.joinPublicTable(token, {
-          mode,
-          maxPlayers,
-          entryFeePaise: entryInr * 100,
-        });
-        refreshWallet();
-        const mapped = mapServerStateToLocalMatchState(res.state, userId);
-        syncOnlineTableState(res.state.config.tableId, mapped, {
-          serverVersion: res.state.version,
-          serverPhase: res.state.phase,
-          inviteCode: res.state.config.inviteCode,
-          winnerId: res.state.winnerId,
-        });
-        navigation.navigate('GameTable', {
-          pregame: true,
-          tableId: res.state.config.tableId,
-          mode,
-          maxPlayers,
-          entryFeePaise: res.state.config.entryFee,
-          inviteCode: res.state.config.inviteCode,
-          isOnline: true,
-        });
-      } catch (err) {
-        showDialog(
-          'Unable to Join Online Table',
-          err instanceof Error ? err.message : 'Check server connection',
-        );
-      } finally {
-        setJoining(false);
-      }
+      // Next: Play with Friends, Auto Matchmaking or a room code (same table config).
+      soundManager.playWithHaptic('lobby_game_type_tab_sound', 15);
+      navigation.navigate('MatchType', {
+        mode,
+        maxPlayers: maxPlayers === 6 ? 6 : 2,
+        entryFeePaise: entryInr * 100,
+      });
       return;
     }
 

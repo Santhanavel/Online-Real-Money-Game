@@ -88,7 +88,7 @@ export function WaitingRoomLayer({
   const [countdown, setCountdown] = useState(3);
   const [phase, setPhase] = useState<'waiting' | 'toss' | 'reseat'>('waiting');
 
-  const tossDraw = useMemo(() => {
+  const practiceToss = useMemo(() => {
     // Pick distinct random toss ranks for player + all active bots (1 or 5)
     const pool = [...TOSS_RANKS];
     for (let i = pool.length - 1; i > 0; i--) {
@@ -148,6 +148,17 @@ export function WaitingRoomLayer({
     };
   }, [maxPlayers]);
 
+  // Online: the server's real toss and seating drive the same animation.
+  const [onlineToss, setOnlineToss] = useState<typeof practiceToss | null>(null);
+  const tossDraw = onlineToss ?? practiceToss;
+  const onlineOppList = useAppStore(s => s.tables[tableId]?.opponents);
+  const waitingOppsRef = useRef<{ id: string; name: string }[]>([]);
+  useEffect(() => {
+    if (isOnline && onlineMeta?.serverPhase === 'waiting_room' && onlineOppList) {
+      waitingOppsRef.current = onlineOppList.map(o => ({ id: o.id, name: o.name }));
+    }
+  }, [isOnline, onlineMeta?.serverPhase, onlineOppList]);
+
   const onlineOpponents = useAppStore(s => s.tables[tableId]?.opponents?.length ?? 0);
   const [practiceJoined, setPracticeJoined] = useState(0);
   useEffect(() => {
@@ -197,14 +208,63 @@ export function WaitingRoomLayer({
     userId,
   ]);
 
+  const onlineTossStartedRef = useRef(false);
   useEffect(() => {
-    if (isOnline && onlineMeta?.serverPhase === 'in_progress') {
-      onStart();
+    if (!isOnline || onlineMeta?.serverPhase !== 'in_progress' || onlineTossStartedRef.current) {
+      return;
     }
-  }, [isOnline, onStart, onlineMeta?.serverPhase]);
+    const m = useAppStore.getState().tables[tableId];
+    if (!m) return;
+    onlineTossStartedRef.current = true;
+    const cards = m.tossCards;
+    const finalOpps = m.opponents ?? [];
+    // Rejoining a running match, or no toss data: straight to the table.
+    if (!cards || !cards.player || (m.dealNumber ?? 1) > 1) {
+      onStart();
+      return;
+    }
+    // Seats before the toss = join order; after = the server's toss order.
+    // Server's pre-toss seats (rotated so you are at the bottom), else what we saw.
+    const order = m.tossSeatOrderBefore;
+    const meAt = order ? order.indexOf('player') : -1;
+    const fromServer = order && meAt >= 0
+      ? [...order.slice(meAt + 1), ...order.slice(0, meAt)]
+          .map(id => finalOpps.find(o => o.id === id))
+          .filter((o): o is NonNullable<typeof o> => Boolean(o))
+          .map(o => ({ id: o.id, name: o.name }))
+      : null;
+    const before = (fromServer ?? waitingOppsRef.current).filter(w =>
+      finalOpps.some(o => o.id === w.id),
+    );
+    for (const o of finalOpps) {
+      if (!before.some(b => b.id === o.id)) before.push({ id: o.id, name: o.name });
+    }
+    type TossSuit = typeof practiceToss.playerCard.suit;
+    const botCards = before.map(b => ({
+      id: b.id,
+      name: b.name,
+      suit: (cards[b.id]?.suit ?? 'spades') as TossSuit,
+      rank: cards[b.id]?.rank ?? 'A',
+      value: 0,
+    }));
+    const newSeatOf = before.map(b => Math.max(0, finalOpps.findIndex(o => o.id === b.id)));
+    const newOrder = finalOpps.map(o => Math.max(0, before.findIndex(b => b.id === o.id)));
+    const winnerId = m.tossWinnerId ?? 'player';
+    setOnlineToss({
+      playerCard: { suit: cards.player.suit as TossSuit, rank: cards.player.rank, value: 0 },
+      botCards,
+      winnerId,
+      winnerName:
+        winnerId === 'player' ? 'You' : botCards.find(b => b.id === winnerId)?.name ?? 'Player',
+      newOrder,
+      newSeatOf,
+    } as typeof practiceToss);
+    // Same sequence as offline: "Game starts in 3..2..1", toss, re-seat.
+    setCountdown(3);
+  }, [isOnline, onStart, onlineMeta?.serverPhase, tableId]);
 
   useEffect(() => {
-    if (isOnline) {
+    if (isOnline && !onlineToss) {
       return undefined;
     }
     if (phase === 'waiting') {
@@ -266,6 +326,11 @@ export function WaitingRoomLayer({
     ]);
     moveAnim.start(({ finished }) => {
       if (!finished) return;
+      if (isOnline) {
+        // The server already dealt in toss order; just reveal the table.
+        onStart();
+        return;
+      }
       // Opponents in their new seat order; ids follow the seat (bot_0 = first
       // after you), names travel with the player.
       const seated = tossDraw.newOrder.map(botIdx => ({
@@ -320,6 +385,8 @@ export function WaitingRoomLayer({
     tableId,
     tossCardAnim,
     tossWonAnim,
+    isOnline,
+    onlineToss,
   ]);
 
     const [, orderedBots] = separateMeAndRestPlayers(
@@ -346,7 +413,11 @@ export function WaitingRoomLayer({
         <View style={styles.topSeatsRow} />
         <View style={styles.seatOverlay} pointerEvents="none">
           {seatCoords.map((seat, idx) => {
-            const botInfo = tossDraw.botCards[seat.botIdx] ?? tossDraw.botCards[0];
+            const baseInfo = tossDraw.botCards[seat.botIdx] ?? tossDraw.botCards[0];
+            const botInfo =
+              isOnline && !onlineToss
+                ? { ...baseInfo, name: onlineOppList?.[idx]?.name ?? baseInfo.name }
+                : baseInfo;
             const joined = idx < joinedCount;
             const isWinner = tossDraw.winnerId === botInfo.id;
             // Re-seat: glide from the joined seat to the seat won in the toss.
@@ -436,8 +507,16 @@ export function WaitingRoomLayer({
         <View style={styles.overlayCenter}>
           {phase === 'waiting' ? (
             <>
-              <Text style={styles.startingText}>Game starts in...</Text>
-              <Text style={styles.bigRedTimer}>{Math.max(1, countdown)}</Text>
+              {isOnline && !onlineToss ? (
+                <Text style={styles.startingText}>
+                  Waiting for players ({joinedCount + 1}/{maxPlayers})
+                </Text>
+              ) : (
+                <>
+                  <Text style={styles.startingText}>Game starts in...</Text>
+                  <Text style={styles.bigRedTimer}>{Math.max(1, countdown)}</Text>
+                </>
+              )}
               <View style={styles.pillNotice}>
                 <Text style={styles.pillNoticeText}>
                   🔒 Players are locked in. Game is about to begin.

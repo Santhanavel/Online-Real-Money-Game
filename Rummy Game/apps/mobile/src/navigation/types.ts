@@ -31,6 +31,12 @@ export type MainStackParamList = {
     inviteCode?: string;
   };
   Scoreboard: { tableId: string; dealNumber: number };
+  Friends: { tab?: 'friends' | 'requests' | 'add' | 'recent' | 'blocked' } | undefined;
+  /** After choosing mode + table: Play with Friends, Auto Matchmaking or room code. */
+  MatchType: { mode: PoolMode; maxPlayers: 2 | 6; entryFeePaise: number };
+  /** Private friends table lobby: host invites + tracks; guests wait and ready up. */
+  FriendTable: { tableId: string };
+  MatchmakingSearch: { mode: PoolMode; maxPlayers: 2 | 6; entryFeePaise: number };
   Results: { tableId: string; winnerName: string; prizeInr: number };
   Wallet: undefined;
   Deposit: undefined;

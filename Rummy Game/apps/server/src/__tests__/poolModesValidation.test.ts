@@ -140,6 +140,7 @@ describe('Pool 61 / 101 / 201 / 241 Mode Validation & DB Durability', () => {
       expect(migs.rows.map(r => r.filename)).toEqual([
         '001_initial_schema.sql',
         '002_multiplayer_tables.sql',
+        '003_social_matchmaking.sql',
       ]);
       const mp = await db.query(`SELECT * FROM match_players WHERE match_id = $1`, [tableId]);
       expect(mp.rows).toHaveLength(2);

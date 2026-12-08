@@ -32,6 +32,8 @@ export interface AppConfig {
   paymentWebhookSecret: string;
   sandboxMode: boolean;
   platformFeeBps: number;
+  inviteTtlSeconds: number;
+  matchmakingPartialAfterSeconds: number;
   features: FeatureFlags;
 }
 
@@ -57,6 +59,10 @@ export const env: AppConfig = {
     process.env.PAYMENT_WEBHOOK_SECRET ?? DEV_WEBHOOK_FALLBACK,
   sandboxMode: parseBool(process.env.SANDBOX_MODE, true),
   platformFeeBps: Number(process.env.PLATFORM_FEE_BPS ?? 1000),
+  /** How long a friend invitation stays open. */
+  inviteTtlSeconds: Number(process.env.INVITE_TTL_SECONDS ?? 60),
+  /** 6-seat matchmaking forms a smaller table after the oldest waited this long. */
+  matchmakingPartialAfterSeconds: Number(process.env.MATCHMAKING_PARTIAL_AFTER_SECONDS ?? 45),
   features: {
     CASH_GAMES_ENABLED: parseBool(process.env.CASH_GAMES_ENABLED, false),
     DEPOSITS_ENABLED: parseBool(process.env.DEPOSITS_ENABLED, false),

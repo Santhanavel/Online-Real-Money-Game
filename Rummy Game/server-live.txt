@@ -1,0 +1,20 @@
+
+> rummy-platform@1.0.0 dev:server
+> npm --workspace=@royaldeck/backend run dev
+
+
+> @royaldeck/backend@0.1.0 dev
+> tsx watch src/server.ts
+
+{"level":40,"time":1796722316733,"service":"royaldeck-backend","msg":"Using in-memory database: all data is lost when the server stops"}
+{"level":30,"time":1796722316836,"service":"royaldeck-backend","port":4100,"wsPath":"/ws","workerId":"worker-68d81973","msg":"RoyalDeck backend listening"}
+{"level":30,"time":1796722787466,"service":"royaldeck-backend","userId":"usr_d0b3f71c","key":"pool_61|2|0","online":true,"msg":"Matchmaking: enqueue"}
+{"level":30,"time":1796722787468,"service":"royaldeck-backend","key":"pool_61|2|0","queued":1,"online":1,"msg":"Matchmaking: try form"}
+{"level":30,"time":1796722787893,"service":"royaldeck-backend","userId":"usr_30cc4e70","key":"pool_61|2|0","online":true,"msg":"Matchmaking: enqueue"}
+{"level":30,"time":1796722787894,"service":"royaldeck-backend","key":"pool_61|2|0","queued":2,"online":2,"msg":"Matchmaking: try form"}
+{"level":30,"time":1796722787929,"service":"royaldeck-backend","key":"pool_61|2|0","queued":0,"online":0,"msg":"Matchmaking: try form"}
+{"level":30,"time":1796723013678,"service":"royaldeck-backend","userId":"usr_285ed541","key":"pool_61|2|0","online":true,"msg":"Matchmaking: enqueue"}
+{"level":30,"time":1796723013678,"service":"royaldeck-backend","key":"pool_61|2|0","queued":1,"online":1,"msg":"Matchmaking: try form"}
+{"level":30,"time":1796723014095,"service":"royaldeck-backend","userId":"usr_36faf35f","key":"pool_61|2|0","online":true,"msg":"Matchmaking: enqueue"}
+{"level":30,"time":1796723014096,"service":"royaldeck-backend","key":"pool_61|2|0","queued":2,"online":2,"msg":"Matchmaking: try form"}
+{"level":30,"time":1796723014126,"service":"royaldeck-backend","key":"pool_61|2|0","queued":0,"online":0,"msg":"Matchmaking: try form"}

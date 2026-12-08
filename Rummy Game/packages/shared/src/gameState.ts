@@ -16,11 +16,16 @@ export interface TableConfig {
   isPrivate: boolean;
   inviteCode?: string;
   waitingTimeoutSeconds: number;
+  /** Private table created through Play with Friends: host may invite. */
+  isFriendTable?: boolean;
+  hostUserId?: string;
 }
 
 export interface TossResult {
   winnerPlayerId: string;
   drawnCards: Record<string, Card>;
+  /** Player ids in seat order before re-seating by toss (join order). */
+  seatOrderBefore?: string[];
 }
 
 export interface GameState {
@@ -31,6 +36,7 @@ export interface GameState {
     | 'toss'
     | 'dealing'
     | 'in_progress'
+    | 'declaring'
     | 'scoreboard'
     | 'completed'
     | 'cancelled';
@@ -39,6 +45,8 @@ export interface GameState {
   jokerConfig: JokerConfig;
   turn: TurnState;
   toss?: TossResult;
+  /** Set while the other players arrange and submit after a valid declaration. */
+  declaration?: { declarerId: string; deadlineAt: number; submittedIds: string[] };
   prizePool: number;
   winnerId?: string;
 }

@@ -38,6 +38,8 @@ export interface RoomRecord {
   isExtraTime: boolean;
   firstActorIndex: number;
   createdAt: number;
+  /** Deal points of players who submitted groups during the declare window. */
+  submittedScores?: Record<string, number>;
 }
 
 export interface RoomTimerConfig {
@@ -47,9 +49,16 @@ export interface RoomTimerConfig {
   scoreboardDelayMs?: number;
   botTurnDelayMs?: number;
   leaseTtlMs?: number;
+  /** Delay before the first turn's clock (client waiting/toss/re-seat intro). */
+  matchIntroMs?: number;
+  /** Time the other players get to group and submit after a valid declaration. */
+  declareWindowMs?: number;
 }
 
 const DEFAULT_LEASE_TTL_MS = 30_000;
+
+/** Waiting countdown + toss + re-seat shown by clients before the first turn. */
+const MATCH_INTRO_MS = 7000;
 
 export class GameRoomManager {
   private readonly rooms = new Map<string, RoomRecord>();
@@ -79,6 +88,11 @@ export class GameRoomManager {
       scoreboardDelayMs: options?.timerConfig?.scoreboardDelayMs ?? 10_000,
       botTurnDelayMs: options?.timerConfig?.botTurnDelayMs ?? 1_500,
       leaseTtlMs: options?.timerConfig?.leaseTtlMs ?? DEFAULT_LEASE_TTL_MS,
+      // Real-length turns get the intro; short test clocks do not.
+      declareWindowMs: options?.timerConfig?.declareWindowMs ?? 30_000,
+      matchIntroMs:
+        options?.timerConfig?.matchIntroMs ??
+        ((options?.timerConfig?.primaryTurnMs ?? 24_000) >= 10_000 ? MATCH_INTRO_MS : 0),
     };
   }
 
@@ -169,6 +183,8 @@ export class GameRoomManager {
     platformFeeBps: number;
     isPrivate: boolean;
     waitingTimeoutSeconds?: number;
+    isFriendTable?: boolean;
+    hostUserId?: string;
   }): Promise<RoomRecord> {
     const tableId = `tbl_${crypto.randomUUID().slice(0, 8)}`;
     const inviteCode = params.isPrivate
@@ -206,6 +222,8 @@ export class GameRoomManager {
           isPrivate: params.isPrivate,
           inviteCode,
           waitingTimeoutSeconds: params.waitingTimeoutSeconds ?? 30,
+          ...(params.isFriendTable ? { isFriendTable: true } : {}),
+          ...(params.hostUserId ? { hostUserId: params.hostUserId } : {}),
         },
         dealNumber: 0,
         phase: 'waiting_room',
@@ -259,6 +277,33 @@ export class GameRoomManager {
     });
   }
 
+  /** Rooms that count as an active match for this player (rule: one at a time). */
+  findActiveRoomForUser(userId: string, exceptTableId?: string): RoomRecord | null {
+    for (const room of this.rooms.values()) {
+      if (room.state.config.tableId === exceptTableId) continue;
+      const phase = room.state.phase;
+      if (phase === 'completed' || phase === 'cancelled') continue;
+      const me = room.state.players.find(p => p.id === userId);
+      if (!me) continue;
+      if (me.status === 'eliminated') continue;
+      return room;
+    }
+    return null;
+  }
+
+  findRoom(tableId: string): RoomRecord | null {
+    return this.rooms.get(tableId) ?? null;
+  }
+
+  /** Cancel a waiting table (e.g. a matchmaking group that could not be seated). */
+  async cancelWaitingTable(tableId: string, reason: string): Promise<void> {
+    return this.withRoomLock(tableId, async () => {
+      const room = this.rooms.get(tableId);
+      if (!room || room.state.phase !== 'waiting_room') return;
+      await this.cancelWaitingTableInternal(room, reason);
+    });
+  }
+
   findByInviteCode(inviteCode: string): RoomRecord {
     const normalized = inviteCode.trim().toUpperCase();
     for (const room of this.rooms.values()) {
@@ -273,17 +318,30 @@ export class GameRoomManager {
     tableId: string;
     userId: string;
     displayName: string;
+    /** Refuse when the player already has another active match. */
+    exclusive?: boolean;
+    /** Runs inside the room lock after capacity checks, before the seat is taken. */
+    beforeSeat?: (room: RoomRecord) => Promise<void> | void;
   }): Promise<GameState> {
     return this.withRoomLock(params.tableId, async () => {
       const room = this.getRoom(params.tableId);
       if (room.state.players.some(p => p.id === params.userId)) {
         return this.getSanitizedStateForPlayer(params.tableId, params.userId);
       }
+      if (room.state.phase === 'cancelled' || room.state.phase === 'completed') {
+        throw new HttpError(410, 'Table is closed');
+      }
+      if (params.exclusive && this.findActiveRoomForUser(params.userId, params.tableId)) {
+        throw new HttpError(409, 'You are already playing another match');
+      }
       if (room.state.phase !== 'waiting_room') {
         throw new HttpError(409, 'Match already started');
       }
       if (room.state.players.length >= room.state.config.maxPlayers) {
         throw new HttpError(409, 'Table is full');
+      }
+      if (params.beforeSeat) {
+        await params.beforeSeat(room);
       }
 
       const entryFee = room.state.config.entryFee;
@@ -474,11 +532,15 @@ export class GameRoomManager {
       }
     });
 
-    room.state.toss = { winnerPlayerId: winner.id, drawnCards };
-    room.firstActorIndex = room.state.players.findIndex(p => p.id === winner.id);
-    if (room.firstActorIndex < 0) {
-      room.firstActorIndex = 0;
-    }
+    const seatOrderBefore = room.state.players.map(p => p.id);
+    room.state.toss = { winnerPlayerId: winner.id, drawnCards, seatOrderBefore };
+    // Re-seat by toss (as offline): highest card first, then descending,
+    // clockwise. Turn order follows the seats, so the winner plays first.
+    room.state.players.sort((a, b) => compareTossCards(drawnCards[b.id], drawnCards[a.id]));
+    room.state.players.forEach((p, idx) => {
+      p.seatIndex = idx;
+    });
+    room.firstActorIndex = 0;
 
     await this.db.query(`UPDATE matches SET status = 'in_progress' WHERE id = $1`, [
       room.state.config.tableId,
@@ -489,6 +551,10 @@ export class GameRoomManager {
     });
 
     await this.startNextDealInternal(room);
+    // Clients play the waiting countdown, toss and re-seat (~7s) first: the
+    // opening turn's clock starts after that, not during it.
+    room.state.turn.turnStartedAt = Date.now() + (this.timerConfig.matchIntroMs ?? 0);
+    this.scheduleTurnTimer(room);
   }
 
   startNextDeal(tableId: string): void {
@@ -504,6 +570,8 @@ export class GameRoomManager {
     room.state.phase = 'in_progress';
     room.splitVotes = {};
     room.isExtraTime = false;
+    room.submittedScores = {};
+    room.state.declaration = undefined;
 
     const activePlayers = room.state.players.filter(p => p.status !== 'eliminated');
     const shuffled = shuffleCards(createDoubleDeck(), max => crypto.randomInt(0, max));
@@ -765,14 +833,100 @@ export class GameRoomManager {
 
     player.status = 'declared';
     player.groups = validation.groups;
+    room.submittedScores = {};
+    const others = room.state.players.filter(p => p.status === 'active' && p.id !== userId);
+    const humans = others.filter(p => !room.botIds.includes(p.id));
+    if (humans.length === 0 || !this.timerConfig.enableTimers) {
+      await this.persistSnapshotAndEvent(room, 'declaration_result', userId, undefined, {
+        userId,
+        valid: true,
+        deadwoodPoints: 0,
+      });
+      await this.concludeDeal(room, player.id);
+      return { valid: true, deadwoodPoints: 0 };
+    }
+    // Valid show: everyone else gets a window to arrange and submit their
+    // cards; they are scored on what they submit (only ungrouped cards count).
+    this.clearRoomTimer(room.state.config.tableId);
+    this.clearBotTimer(room.state.config.tableId);
+    room.state.phase = 'declaring';
+    room.state.declaration = {
+      declarerId: userId,
+      deadlineAt: Date.now() + (this.timerConfig.declareWindowMs ?? 30_000),
+      submittedIds: [],
+    };
     await this.persistSnapshotAndEvent(room, 'declaration_result', userId, undefined, {
       userId,
       valid: true,
       deadwoodPoints: 0,
+      deadlineAt: room.state.declaration.deadlineAt,
     });
-
-    await this.concludeDeal(room, player.id);
+    this.scheduleDeclareTimer(room);
     return { valid: true, deadwoodPoints: 0 };
+  }
+
+  private async submitGroupsInternal(
+    room: RoomRecord,
+    userId: string,
+    groups: { id: string; cards: Card[] }[],
+  ): Promise<void> {
+    const decl = room.state.declaration;
+    if (room.state.phase !== 'declaring' || !decl) {
+      throw new HttpError(409, 'Nothing to submit: no declaration in progress');
+    }
+    const player = this.findPlayer(room, userId);
+    if (player.status !== 'active' || userId === decl.declarerId) {
+      throw new HttpError(409, 'You do not need to submit cards');
+    }
+    if (decl.submittedIds.includes(userId)) {
+      throw new HttpError(409, 'Cards already submitted');
+    }
+    if (!verifyDeclaredCardsMatchHand(groups, player.hand)) {
+      throw new HttpError(400, 'Submitted cards do not match your hand');
+    }
+    const result = validateHandDeclaration(groups, room.state.jokerConfig);
+    player.groups = result.groups;
+    room.submittedScores = room.submittedScores ?? {};
+    room.submittedScores[userId] = result.isValidDeclaration ? 0 : result.deadwoodPoints;
+    decl.submittedIds.push(userId);
+    await this.persistSnapshotAndEvent(room, 'room_state', userId, undefined, {
+      submittedGroups: userId,
+    });
+    const pending = room.state.players.filter(
+      p =>
+        p.status === 'active' &&
+        p.id !== decl.declarerId &&
+        !room.botIds.includes(p.id) &&
+        !decl.submittedIds.includes(p.id),
+    );
+    if (pending.length === 0) {
+      await this.finishDeclaration(room);
+    }
+  }
+
+  private async finishDeclaration(room: RoomRecord): Promise<void> {
+    const decl = room.state.declaration;
+    if (room.state.phase !== 'declaring' || !decl) return;
+    this.clearRoomTimer(room.state.config.tableId);
+    room.state.phase = 'in_progress';
+    room.state.declaration = undefined;
+    await this.concludeDeal(room, decl.declarerId);
+  }
+
+  private scheduleDeclareTimer(room: RoomRecord): void {
+    const tableId = room.state.config.tableId;
+    this.clearRoomTimer(tableId);
+    const decl = room.state.declaration;
+    if (!decl) return;
+    const timer = setTimeout(() => {
+      void this.withRoomLock(tableId, async () => {
+        const current = this.rooms.get(tableId);
+        if (!current || current.state.phase !== 'declaring') return;
+        await this.finishDeclaration(current);
+      }).catch(err => logger.error({ err, tableId }, 'Declare window timer error'));
+    }, Math.max(0, decl.deadlineAt - Date.now()) + 300);
+    timer.unref();
+    this.activeTimers.set(tableId, timer);
   }
 
   async rejoinPlayer(tableId: string, userId: string): Promise<void> {
@@ -913,7 +1067,8 @@ export class GameRoomManager {
       }
 
       const room = this.getRoom(tableId);
-      if (envelope.expectedVersion !== room.version) {
+      // Group submissions race each other by design: no version check.
+      if (envelope.action.type !== 'submit_groups' && envelope.expectedVersion !== room.version) {
         throw new HttpError(
           409,
           `State version conflict: expected ${envelope.expectedVersion}, actual ${room.version}`,
@@ -947,6 +1102,8 @@ export class GameRoomManager {
         await this.dropPlayerInternal(room, userId, false);
       } else if (act.type === 'declare') {
         await this.declareHandInternal(room, userId, act.groups, act.closingDiscardId);
+      } else if (act.type === 'submit_groups') {
+        await this.submitGroupsInternal(room, userId, act.groups as { id: string; cards: Card[] }[]);
       } else if (act.type === 'rejoin') {
         await this.rejoinPlayerInternal(room, userId);
       } else if (act.type === 'split_vote') {
@@ -1038,6 +1195,7 @@ export class GameRoomManager {
         displayName:
           p.isMaskedBeforeToss && p.id !== viewerId ? 'Player' : p.displayName,
         hand: p.id === viewerId || revealHands ? p.hand : [],
+        groups: p.id === viewerId || revealHands ? p.groups : undefined,
       })),
     };
   }
@@ -1088,10 +1246,12 @@ export class GameRoomManager {
         continue;
       }
       if (p.status === 'active') {
-        const pts = validateHandDeclaration(
-          [{ id: 'raw', cards: p.hand }],
-          room.state.jokerConfig,
-        ).deadwoodPoints;
+        const submitted = room.submittedScores?.[p.id];
+        const pts =
+          submitted !== undefined
+            ? submitted
+            : validateHandDeclaration([{ id: 'raw', cards: p.hand }], room.state.jokerConfig)
+                .deadwoodPoints;
         p.dealScore = pts;
         p.totalScore += pts;
         if (isPlayerEliminated(p.totalScore, room.state.config.mode)) {
@@ -1223,9 +1383,9 @@ export class GameRoomManager {
       return;
     }
     const activeId = room.state.turn.activePlayerId;
-    const delayMs = room.isExtraTime
-      ? this.timerConfig.extraTurnMs
-      : this.timerConfig.primaryTurnMs;
+    const delayMs =
+      (room.isExtraTime ? this.timerConfig.extraTurnMs : this.timerConfig.primaryTurnMs) +
+      Math.max(0, room.state.turn.turnStartedAt - Date.now());
 
     const timer = setTimeout(() => {
       void this.withRoomLock(tableId, async () => {

@@ -5,6 +5,7 @@ import { env } from '../config/env';
 import { logger } from '../config/logger';
 import { verifyAuthToken } from '../middleware/auth';
 import type { GameRoomManager } from '../services/gameRoomManager';
+import type { UserHub } from '../services/userHub';
 
 export interface AuthenticatedSocket extends WebSocket {
   userId?: string;
@@ -15,6 +16,7 @@ export interface AuthenticatedSocket extends WebSocket {
 export function attachWebSocketServer(
   server: HttpServer,
   roomManager?: GameRoomManager,
+  userHub?: UserHub,
 ): WebSocketServer {
   const wss = new WebSocketServer({
     server,
@@ -84,6 +86,8 @@ export function attachWebSocketServer(
       const auth = verifyAuthToken(token);
       socket.userId = auth.userId;
       socket.isAlive = true;
+      // One live session per player: a new connection replaces the old one.
+      userHub?.register(auth.userId, socket);
 
       socket.on('pong', () => {
         socket.isAlive = true;
@@ -192,6 +196,9 @@ export function attachWebSocketServer(
       });
 
       socket.on('close', () => {
+        if (socket.userId) userHub?.unregister(socket.userId, socket);
+        // A replaced session must not mark the player disconnected.
+        if (socket.userId && userHub?.isOnline(socket.userId)) return;
         if (socket.tableId && socket.userId && roomManager) {
           roomManager.setConnectionState(socket.tableId, socket.userId, false);
         }

@@ -111,6 +111,12 @@ export function LobbyScreen({ navigation }: Props) {
           <View style={styles.headerRight}>
             <Pressable
               style={styles.addCashPill}
+              onPress={() => navigation.navigate('Friends')}>
+              <GameIcon name="user" size={16} color="#E8B84A" />
+              <Text style={styles.addCashLabel}>Friends</Text>
+            </Pressable>
+            <Pressable
+              style={styles.addCashPill}
               onPress={() => navigation.navigate('Deposit')}>
               <GameIcon name="coins" size={16} color="#E8B84A" />
               <Text style={styles.addCashLabel}>₹{availableInr}</Text>
